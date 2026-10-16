@@ -218,3 +218,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Local medical images, downloaded weights and generated results
+/data/
+/outputs/
+/models/
+/third_party_cache/
+~$*

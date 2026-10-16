@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "med3d-imaging"
+version = "0.1.0"
+description = "Spatially explicit medical imaging and segmentation module for Med3D"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26,<3",
+    "scipy>=1.11,<2",
+    "nibabel>=5.2,<6",
+    "SimpleITK>=2.3,<3",
+    "pydicom>=3,<4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10"]
+ai = ["TotalSegmentator==2.18.0"]
+
+[project.scripts]
+med3d = "backend.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["backend*"]
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+addopts = "-ra"

@@ -1,0 +1,108 @@
+import argparse
+import json
+from pathlib import Path
+import sys
+
+from backend.algorithms.metrics import evaluate
+from backend.algorithms import preprocess
+from backend.io_formats.dicom import list_dicom_series
+from backend.io_formats.images import read_image, write_image
+from backend.pipeline import run_segmentation, write_json
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(description="Med3D imaging and segmentation (RAS mm, xyz arrays)")
+    sub = parser.add_subparsers(dest="command", required=True)
+    series = sub.add_parser("series", help="List DICOM series without exporting patient identifiers")
+    series.add_argument("directory", type=Path)
+    inspect = sub.add_parser("inspect", help="Inspect volume spatial metadata")
+    inspect.add_argument("input", type=Path)
+    inspect.add_argument("--modality", choices=["CT", "MR", "UNKNOWN"], default="UNKNOWN")
+    inspect.add_argument("--series-uid")
+    segment = sub.add_parser("segment", help="Segment and export a mask on the original input grid")
+    segment.add_argument("input", type=Path)
+    segment.add_argument("--output", type=Path, required=True, help="New directory; existing runs are never overwritten")
+    segment.add_argument("--method", choices=["threshold", "region-grow", "liver-ai"], default="threshold")
+    segment.add_argument("--modality", choices=["CT", "MR", "UNKNOWN"], default="UNKNOWN")
+    segment.add_argument("--series-uid")
+    segment.add_argument("--lower", type=float)
+    segment.add_argument("--upper", type=float)
+    segment.add_argument("--seed-ras", type=float, nargs=3, action="append", default=[], metavar=("R", "A", "S"))
+    segment.add_argument("--label-id", type=int, default=1)
+    segment.add_argument("--label-name", default="target")
+    segment.add_argument("--roi", type=Path)
+    segment.add_argument("--spacing", nargs=3, type=float, metavar=("X", "Y", "Z"))
+    segment.add_argument("--orient-ras", action="store_true")
+    segment.add_argument("--denoise", choices=["gaussian", "median"])
+    segment.add_argument("--keep-components", type=int, help="Default: retain all components")
+    segment.add_argument("--fill-holes", action="store_true")
+    segment.add_argument("--min-volume-mm3", type=float, default=0)
+    segment.add_argument("--max-volume-mm3", type=float)
+    segment.add_argument("--model-cache", type=Path, default=Path("models/totalsegmentator"))
+    segment.add_argument("--device", choices=["cpu", "gpu", "mps"], default="cpu")
+    segment.add_argument("--full-resolution", action="store_true", help="AI: use 1.5mm instead of fast 3mm model")
+    prep = sub.add_parser("preprocess", help="Orient/resample/denoise/normalize an image")
+    prep.add_argument("input", type=Path)
+    prep.add_argument("--output", type=Path, required=True, help="New directory")
+    prep.add_argument("--modality", choices=["CT", "MR", "UNKNOWN"], default="UNKNOWN")
+    prep.add_argument("--series-uid")
+    prep.add_argument("--spacing", type=float, nargs=3)
+    prep.add_argument("--orient-ras", action="store_true")
+    prep.add_argument("--denoise", choices=["gaussian", "median"])
+    prep.add_argument("--normalize", choices=["window", "zscore"])
+    prep.add_argument("--window", type=float, nargs=2, default=[-160, 240])
+    metrics = sub.add_parser("evaluate", help="Compare aligned labelmaps (no implicit registration)")
+    metrics.add_argument("prediction", type=Path)
+    metrics.add_argument("truth", type=Path)
+    metrics.add_argument("--label-id", type=int, default=1)
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        if args.command == "series":
+            if not args.directory.is_dir():
+                raise ValueError("DICOM input must be a directory.")
+            result = list_dicom_series(args.directory)
+        elif args.command == "inspect":
+            result = read_image(args.input, modality=args.modality, series_uid=args.series_uid).metadata()
+        elif args.command == "segment":
+            report = run_segmentation(
+                args.input, args.output, modality=args.modality, method=args.method,
+                lower=args.lower, upper=args.upper, seeds_ras_mm=args.seed_ras,
+                label_id=args.label_id, label_name=args.label_name, spacing=args.spacing,
+                orient=args.orient_ras, denoise=args.denoise, keep_components=args.keep_components,
+                fill_holes=args.fill_holes, min_volume_mm3=args.min_volume_mm3,
+                max_volume_mm3=args.max_volume_mm3, series_uid=args.series_uid, roi_path=args.roi,
+                model_cache=args.model_cache, device=args.device, fast=not args.full_resolution,
+            )
+            result = {"status": report["status"], "output": str(args.output), "target": report["target"]}
+        elif args.command == "preprocess":
+            if args.output.exists():
+                raise FileExistsError("Output directory already exists; choose a new run directory.")
+            volume = read_image(args.input, modality=args.modality, series_uid=args.series_uid)
+            if args.orient_ras:
+                volume = preprocess.orient_ras(volume)
+            if args.spacing is not None:
+                volume = preprocess.resample_spacing(volume, args.spacing)
+            if args.denoise:
+                volume = preprocess.denoise(volume, method=args.denoise)
+            if args.normalize:
+                volume = preprocess.normalize(volume, method=args.normalize, lower=args.window[0], upper=args.window[1])
+            args.output.mkdir(parents=True, exist_ok=False)
+            write_image(volume, args.output / "image.nii.gz")
+            write_json(args.output / "metadata.json", volume.metadata())
+            result = {"output": str(args.output), **volume.metadata()}
+        elif args.command == "evaluate":
+            result = evaluate(read_image(args.prediction, kind="label"), read_image(args.truth, kind="label"), label_id=args.label_id)
+        print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+        return 0
+    except (ValueError, OSError, RuntimeError, ImportError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
