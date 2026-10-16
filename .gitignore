@@ -225,3 +225,8 @@ __marimo__/
 /models/
 /third_party_cache/
 ~$*
+
+# Frontend dependencies and local build cache
+node_modules/
+.vite/
+*.tsbuildinfo
