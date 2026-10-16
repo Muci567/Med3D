@@ -29,6 +29,12 @@ AI 是可选依赖。新 CPU 环境可先安装 CPU PyTorch，再安装适配包
 
 GPU 环境按 PyTorch 官方说明选择对应 CUDA 版本，然后使用 `--device gpu`。AI 首次运行会联网下载官方权重，后续复用 `models/totalsegmentator/` 中的缓存。当前默认 CPU 和 3 mm 快速模型；完整分辨率使用 `--full-resolution`，显著增加资源消耗。
 
+如果官方自动下载过慢，可以先执行以下分块预取。它只下载本适配器默认快速模式需要的两个官方模型，合计约 270 MB；支持重复执行续传，并检查分块范围、文件长度和 ZIP CRC。
+
+```powershell
+./.venv/Scripts/python.exe scripts/prefetch_liver_weights.py
+```
+
 ## 下载公开样例
 
 ```powershell

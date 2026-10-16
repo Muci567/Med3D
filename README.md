@@ -5,6 +5,8 @@
 
 从这里开始：[影像与算法开发指南](docs/imaging-guide.md)。
 
+实际运行与测试范围见 [首版验证记录](docs/verification.md)。
+
 开源来源及修改说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。原技术文档描述的是完整目标，不代表全部能力已经实现。
 
 开发约定：每次较大改动前确认已有 Git 检查点；完成并测试后提交新的检查点。原始影像、模型权重、运行结果保存在本地忽略目录，不提交到 Git。

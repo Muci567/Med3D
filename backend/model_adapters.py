@@ -29,6 +29,11 @@ def liver_ai(volume, *, cache_dir="models/totalsegmentator", device="cpu", fast=
         raise RuntimeError(f"MODEL_NOT_AVAILABLE: expected TotalSegmentator 2.18.0; found {installed}.")
     if device not in {"cpu", "gpu", "mps"}:
         raise ValueError("Device must be cpu, gpu or mps.")
+    import torch
+    if device == "gpu" and not torch.cuda.is_available():
+        raise ValueError("INPUT_NOT_SUPPORTED: CUDA GPU unavailable; use --device cpu.")
+    if device == "mps" and not torch.backends.mps.is_available():
+        raise ValueError("INPUT_NOT_SUPPORTED: MPS unavailable; use --device cpu.")
     cache = Path(cache_dir).resolve()
     cache.mkdir(parents=True, exist_ok=True)
     # Keep downloads/config inside the project cache, not in the user's global home.
@@ -52,14 +57,18 @@ def liver_ai(volume, *, cache_dir="models/totalsegmentator", device="cpu", fast=
     mask = (prediction.data == liver_id).astype(np.uint8)
     if not mask.any():
         raise RuntimeError("EMPTY_RESULT: model produced no liver; check image coverage and input modality.")
-    weights = [{"path": str(p.relative_to(cache)), "sha256": sha256_file(p)}
-               for p in sorted(cache.rglob("*.pth"))]
-    if not weights:
-        raise RuntimeError("MODEL_NOT_AVAILABLE: could not identify loaded model checkpoints for provenance.")
+    model_ids = (297, 298) if fast else (291, 298)
+    weights = []
+    for model_id in model_ids:
+        checkpoints = sorted((cache / "nnunet" / "results").glob(f"Dataset{model_id}_*/**/checkpoint_final.pth"))
+        if not checkpoints:
+            raise RuntimeError(f"MODEL_NOT_AVAILABLE: checkpoint provenance missing for Dataset{model_id}.")
+        weights.extend({"path": str(p.relative_to(cache)), "sha256": sha256_file(p)} for p in checkpoints)
     provenance = {
         "adapter": "totalsegmentator_liver", "package_version": installed,
         "nnunet_version": version("nnunetv2"), "torch_version": version("torch"),
-        "task": "total", "modality": "CT", "fast": fast, "requested_device": device,
+        "task": "total", "modality": "CT", "fast": fast, "device": device,
+        "preprocessing": "upstream TotalSegmentator training pipeline, unchanged",
         "upstream_label": liver_id, "project_label": 1, "weights": weights,
         "confidence": "not exported by this adapter", "validation": "requires independent held-out data",
         "license": "Apache-2.0 (upstream total task)",

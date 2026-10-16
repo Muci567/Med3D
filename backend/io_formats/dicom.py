@@ -68,6 +68,11 @@ def read_dicom_series(directory, *, series_uid=None, kind="image"):
                 raise ValueError(f"DICOM {tag} differs across slices.")
         if ds.Modality != first.Modality:
             raise ValueError("DICOM modality differs across slices.")
+        if ds.Modality == "CT":
+            if not all(hasattr(ds, tag) for tag in ["RescaleSlope", "RescaleIntercept"]):
+                raise ValueError("CT rescale tags are missing; HU calibration cannot be verified.")
+            if not np.isfinite([float(ds.RescaleSlope), float(ds.RescaleIntercept)]).all() or float(ds.RescaleSlope) <= 0:
+                raise ValueError("Invalid CT rescale slope/intercept.")
     orientation = np.asarray(first.ImageOrientationPatient, float).reshape(2, 3)
     if not np.allclose(orientation @ orientation.T, np.eye(2), atol=1e-5, rtol=0):
         raise ValueError("DICOM slice orientation is not orthonormal.")

@@ -89,3 +89,8 @@ def test_grid_mismatch_is_rejected(volume):
     shifted[0, 3] += .1
     with pytest.raises(ValueError, match="different grids"):
         assert_same_grid(volume, ImageVolume(volume.data, shifted))
+
+
+def test_unreasonably_fine_spacing_is_rejected_before_allocation(volume):
+    with pytest.raises(ValueError, match="million voxels"):
+        resample_spacing(volume, [1e-20, 1e-20, 1e-20])

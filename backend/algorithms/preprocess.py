@@ -50,9 +50,10 @@ def resample_spacing(volume, spacing=(1, 1, 1)):
     spacing = np.asarray(spacing, float)
     if spacing.shape != (3,) or not np.isfinite(spacing).all() or np.any(spacing <= 0):
         raise ValueError("Target spacing must be three finite positive millimetre values.")
-    size = np.ceil((np.array(volume.data.shape) - 1) * volume.spacing / spacing).astype(int) + 1
-    if int(np.prod(size, dtype=np.int64)) > 256_000_000:
+    target_size = np.ceil((np.array(volume.data.shape) - 1) * volume.spacing / spacing) + 1
+    if not np.isfinite(target_size).all() or np.prod(target_size) > 256_000_000:
         raise ValueError("Resampled grid exceeds 256 million voxels; choose larger spacing.")
+    size = target_size.astype(int)
     affine = volume.affine.copy()
     affine[:3, :3] = affine[:3, :3] / volume.spacing * spacing
     reference = ImageVolume(np.zeros(tuple(size), np.uint8), affine)

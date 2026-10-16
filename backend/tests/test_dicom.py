@@ -1,6 +1,7 @@
 import json
 
 import numpy as np
+import pydicom
 from pydicom.dataset import FileDataset, FileMetaDataset
 from pydicom.uid import CTImageStorage, ExplicitVRLittleEndian, generate_uid
 import pytest
@@ -63,3 +64,23 @@ def test_multiple_series_require_selection(tmp_path):
     assert len(list_dicom_series(tmp_path)["series"]) == 2
     result = read_dicom_series(tmp_path, series_uid=selected)
     assert result.data.shape == (4, 3, 3)
+
+
+def test_per_slice_rescale_applied_once(tmp_path):
+    make_series(tmp_path)
+    path = tmp_path / "slice_2.dcm"
+    ds = pydicom.dcmread(path)
+    ds.RescaleSlope, ds.RescaleIntercept = 3, -900
+    ds.save_as(path, enforce_file_format=True)
+    volume = read_dicom_series(tmp_path)
+    assert volume.data[0, 0, 1] == 101 * 3 - 900
+
+
+def test_missing_hu_calibration_rejected(tmp_path):
+    make_series(tmp_path)
+    path = tmp_path / "slice_2.dcm"
+    ds = pydicom.dcmread(path)
+    del ds.RescaleSlope
+    ds.save_as(path, enforce_file_format=True)
+    with pytest.raises(ValueError, match="HU calibration"):
+        read_dicom_series(tmp_path)

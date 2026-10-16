@@ -37,3 +37,16 @@ def test_empty_result_has_no_success_artifact(tmp_path):
     with pytest.raises(ValueError, match="EMPTY_RESULT"):
         run_segmentation(source, output, lower=300, upper=1000)
     assert not output.exists()
+
+
+def test_preprocess_cli_preserves_normalization_history(tmp_path):
+    source = tmp_path / "source.nii.gz"
+    write_image(ImageVolume(np.arange(125).reshape(5, 5, 5), np.eye(4), "CT", "HU"), source)
+    output = tmp_path / "prep"
+    command = ["preprocess", str(source), "--output", str(output), "--modality", "CT", "--orient-ras",
+               "--denoise", "median", "--normalize", "window", "--window", "0", "100"]
+    assert main(command) == 0
+    metadata = json.loads((output / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["intensity_unit"] == "normalized"
+    assert metadata["history"][-1]["op"] == "normalize"
+    assert main(command) == 2

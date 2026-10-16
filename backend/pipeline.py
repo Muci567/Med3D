@@ -20,6 +20,7 @@ def write_json(path, value):
 
 def volume_digest(volume):
     digest = hashlib.sha256()
+    digest.update(np.asarray(volume.data.shape, dtype="<i8").tobytes())
     digest.update(np.asarray(volume.data, dtype="<f4").tobytes(order="C"))
     digest.update(np.asarray(volume.affine, dtype="<f8").tobytes(order="C"))
     return digest.hexdigest()
@@ -43,6 +44,8 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
     output = Path(output_dir)
     if output.exists():
         raise FileExistsError(f"Output already exists; choose a new run directory: {output}")
+    if method == "threshold" and (seeds_ras_mm or max_volume_mm3 is not None):
+        raise ValueError("Seeds and maximum grown volume apply only to region-grow.")
     original = read_image(input_path, modality=modality, series_uid=series_uid)
     processed = original
     roi = read_image(roi_path, kind="label") if roi_path else None

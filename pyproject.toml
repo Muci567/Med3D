@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<10"]
+dev = ["pytest>=8,<10", "pytest-cov>=5,<8"]
 ai = ["TotalSegmentator==2.18.0"]
 
 [project.scripts]
@@ -28,3 +28,6 @@ include = ["backend*"]
 [tool.pytest.ini_options]
 testpaths = ["backend/tests"]
 addopts = "-ra"
+
+[tool.coverage.run]
+omit = ["backend/tests/*"]

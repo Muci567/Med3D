@@ -25,7 +25,11 @@ def read_image(path, *, modality="UNKNOWN", kind="image", series_uid=None):
             warnings.warn("NIfTI has no spatial unit; assuming millimetres.", stacklevel=2)
         factor = {"unknown": 1, "mm": 1, "meter": 1000, "micron": 0.001}[spatial_unit]
         affine[:3, :] *= factor
-        return ImageVolume(nii.get_fdata(dtype=np.float32), affine, modality, unit, kind)
+        history = ({"op": "read_nifti", "params": {
+            "header_spatial_unit": spatial_unit, "assumed_mm": spatial_unit == "unknown",
+            "spatial_scale_to_mm": factor, "modality_declared_by_caller": modality,
+        }},)
+        return ImageVolume(nii.get_fdata(dtype=np.float32), affine, modality, unit, kind, history)
     if name.endswith((".nrrd", ".nhdr", ".mha", ".mhd")):
         return from_sitk(sitk.ReadImage(str(path)), modality=modality, intensity_unit=unit, kind=kind)
     raise ValueError("Supported inputs: NIfTI, NRRD, MetaImage, or a DICOM directory.")
