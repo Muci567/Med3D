@@ -30,17 +30,21 @@ def render_preview(row, pred_ids, truth_ids, destination):
     prediction = np.isin(np.asanyarray(canonical[1].dataobj), pred_ids)
     truth = np.isin(np.asanyarray(canonical[2].dataobj), truth_ids)
     fn = truth & ~prediction
+    fp = prediction & ~truth
     coords = np.nonzero(prediction | truth)
     if not len(coords[0]):
         return False
     spacing = canonical[0].header.get_zooms()
-    fig, axes = plt.subplots(2, 3, figsize=(14, 10), layout="constrained", facecolor="#111827")
+    fig, axes = plt.subplots(3, 3, figsize=(14, 14), layout="constrained", facecolor="#111827")
     for col, (axis, name) in enumerate(((2, "Axial"), (1, "Coronal"), (0, "Sagittal"))):
         fn_profile = fn.sum(axis=tuple(i for i in range(3) if i != axis))
+        fp_profile = fp.sum(axis=tuple(i for i in range(3) if i != axis))
         centre = int(np.median(coords[axis]))
         worst = int(np.argmax(fn_profile)) if fn_profile.any() else centre
+        excess = int(np.argmax(fp_profile)) if fp_profile.any() else centre
         dims = [i for i in range(3) if i != axis]
-        for r, (index, selection) in enumerate(((centre, "target centre"), (worst, "most missed voxels"))):
+        for r, (index, selection) in enumerate(((centre, "target centre"), (worst, "most missed voxels"),
+                                               (excess, "most excess voxels"))):
             ax = axes[r, col]
             plane = [slice(None)] * 3
             plane[axis] = index

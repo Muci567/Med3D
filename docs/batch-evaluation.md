@@ -43,7 +43,7 @@ MSD 标签 1 为肝脏、2 为肿瘤。这里的目标是**包括肿瘤的整个
 ./.venv/Scripts/python.exe scripts/analyze_liver_validation.py outputs/liver_validation_10_01/report.json --output outputs/liver_analysis_10_previews --previews 3 --preview-case msd_liver_45
 ```
 
-每份预览包含目标中心与漏分最多切面的轴向、冠状、矢状视图。红色是人工全肝轮廓，绿色是模型预测；抽样切面用于定位误差，不能代替逐层人工审阅。正式的 10 例运行和分析记录见 [10 例验证说明](liver-validation-10.md)。
+每份预览包含目标中心、漏分最多与误分最多切面的轴向、冠状、矢状视图，共九个面板。红色是人工全肝轮廓，绿色是模型预测；抽样切面用于定位误差，不能代替逐层人工审阅。正式的 10 例运行和分析记录见 [10 例验证说明](liver-validation-10.md)。
 
 按小文件挑选会偏向较短的扫描或较低压缩体积，因此这 10 例仍是便利取样的流程验证子集；增加例数并未消除取样偏差或预训练数据重叠的不确定性。误差分析只能区分可观察的几何和标注差异，不能单靠 Dice 证明临床或模型训练层面的根因。
 
