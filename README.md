@@ -7,6 +7,8 @@
 
 从这里开始：[影像与算法开发指南](docs/imaging-guide.md)。
 
+成员 1 的新增验证流程：[带人工标注的肝脏 CT 与批量评测](docs/batch-evaluation.md)。
+
 实际运行与测试范围见 [首版验证记录](docs/verification.md)。
 
 开源来源及修改说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。原技术文档描述的是完整目标，不代表全部能力已经实现。

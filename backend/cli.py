@@ -5,6 +5,7 @@ import sys
 
 from backend.algorithms.metrics import evaluate
 from backend.algorithms import preprocess
+from backend.batch import run_batch
 from backend.io_formats.dicom import list_dicom_series
 from backend.io_formats.images import read_image, write_image
 from backend.pipeline import run_segmentation, write_json
@@ -55,6 +56,15 @@ def build_parser():
     metrics.add_argument("prediction", type=Path)
     metrics.add_argument("truth", type=Path)
     metrics.add_argument("--label-id", type=int, default=1)
+    metrics.add_argument("--prediction-labels", type=int, nargs="+", help="Union of target labels in prediction")
+    metrics.add_argument("--truth-labels", type=int, nargs="+", help="Union of target labels in human annotation")
+    batch = sub.add_parser("batch-evaluate", help="Evaluate a case manifest and write JSON/CSV reports")
+    batch.add_argument("manifest", type=Path)
+    batch.add_argument("--output", type=Path, required=True, help="New directory")
+    batch.add_argument("--infer-liver", action="store_true", help="Run CT liver AI before evaluation")
+    batch.add_argument("--model-cache", type=Path, default=Path("models/totalsegmentator"))
+    batch.add_argument("--device", choices=["cpu", "gpu", "mps"], default="cpu")
+    batch.add_argument("--full-resolution", action="store_true")
     return parser
 
 
@@ -96,7 +106,14 @@ def main(argv=None):
             write_json(args.output / "metadata.json", volume.metadata())
             result = {"output": str(args.output), **volume.metadata()}
         elif args.command == "evaluate":
-            result = evaluate(read_image(args.prediction, kind="label"), read_image(args.truth, kind="label"), label_id=args.label_id)
+            result = evaluate(read_image(args.prediction, kind="label"), read_image(args.truth, kind="label"),
+                              label_id=args.label_id, prediction_labels=args.prediction_labels, truth_labels=args.truth_labels)
+        elif args.command == "batch-evaluate":
+            report = run_batch(args.manifest, args.output, infer_liver=args.infer_liver,
+                               model_cache=args.model_cache, device=args.device, fast=not args.full_resolution)
+            result = {"status": report["status"], "output": str(args.output), "summary": report["summary"]}
+            print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+            return 2 if report["summary"]["counts"]["error"] else 0
         print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
         return 0
     except (ValueError, OSError, RuntimeError, ImportError) as exc:

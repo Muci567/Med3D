@@ -37,6 +37,7 @@ Med3D/
 │   │   └── platform/              # 成员 3：接口与任务测试，占位
 │   ├── model_adapters.py          # 成员 1：模型加载与推理，已有实现
 │   ├── pipeline.py                # 成员 1：影像分割流程，已有实现
+│   ├── batch.py                   # 成员 1：批量推理、评测与报告，已有实现
 │   └── cli.py                     # 成员 1：独立命令行，已有实现
 ├── frontend/                      # 成员 3：Web 前端，占位
 │   ├── public/
@@ -74,7 +75,7 @@ Med3D/
 
 ## 成员 1 影像与算法
 
-主责为影像读取、空间信息、预处理、分割与分割精度评测。主要维护 `volume.py`、`preprocess.py`、`segmentation.py`、`metrics.py`、`model_adapters.py`、`pipeline.py`、`cli.py` 以及 `io_formats/images.py`、`io_formats/dicom.py`。
+主责为影像读取、空间信息、预处理、分割与分割精度评测。主要维护 `volume.py`、`preprocess.py`、`segmentation.py`、`metrics.py`、`model_adapters.py`、`pipeline.py`、`batch.py`、`cli.py` 以及 `io_formats/images.py`、`io_formats/dicom.py`。
 
 已有功能及运行方法见 [影像与算法开发指南](imaging-guide.md)，已验证范围见 [首版验证记录](verification.md)。不要把技术文档里的所有算法目标视为已经完成。
 

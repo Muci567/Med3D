@@ -29,3 +29,13 @@
 - 用途是功能回归和环境验证。仓库代码许可为 Apache-2.0，此处不推定影像另有明确的独立许可，不随项目重新分发样例。
 - 上游 `example_seg*.nii.gz` 是回归参考预测，不能当独立人工真值计算医学分割精度。
 - 后续正式实验可从官方数据集入口了解病例、标注及其使用条件：https://doi.org/10.5281/zenodo.6802613 。训练、验证、测试须按患者划分，并核对任务标签。
+
+## Medical Segmentation Decathlon 肝脏人工标注样例
+
+- 原项目：http://medicaldecathlon.com/ ，Task03 Liver，数据包内部 `dataset.json` 标明 CT、标签 1 liver、2 cancer，以及 CC-BY-SA 4.0。
+- 引用：Simpson et al., *A large annotated medical image dataset for the development and evaluation of segmentation algorithms*, 2019，https://arxiv.org/abs/1902.09063 。
+- 下载镜像：https://huggingface.co/datasets/Novel-BioMedAI/Medical_Segmentation_Decathlon ，固定提交 `f2f9890b0576b5dbae03368dff005cc6e93c9512`。
+- 镜像许可文本随附于 `third_party/CC-BY-SA-4.0.txt`；许可说明：https://creativecommons.org/licenses/by-sa/4.0/ 。
+- 新增 `scripts/fetch_liver_validation.py`，按 HTTP Range 读取未压缩 TAR 中的原始 NIfTI 成员，不改写或重新分发影像/人工标签。固定成员偏移、大小及 SHA256 记录于 `scripts/liver_validation_sources.json`；不把上游整包 SHA 当成本地已验证的整包哈希。
+- 选择压缩 CT 文件最小的两例公开训练病例 `liver_0`、`liver_45` 进行带人工标注的功能验证，未按预测分数选样。评测全肝时合并人工标签 `{1,2}`，预测使用 `{1}`；标签合并是评测目标定义，不改变源标签。
+- 本项目未用这些病例训练；预训练模型训练数据与其是否重叠仍未知，不能称为独立留出集。详见 `docs/batch-evaluation.md`。
