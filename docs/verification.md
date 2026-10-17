@@ -1,4 +1,4 @@
-# 首版运行验证记录
+# 影像与算法运行验证记录
 
 验证日期为 2026-10-16，环境为 Windows、Python 3.13.12、CPU PyTorch 2.13.0。使用工作区 `.venv`，AI 包固定为 TotalSegmentator 2.18.0，底层 nnunetv2 2.8.1。
 
@@ -31,3 +31,31 @@
 `pip check` 检出了复用系统包时已有的两项版本冲突：moviepy 要求 Pillow <12，但电脑已有 Pillow 12.3.0；numba 要求 NumPy <2.5，但电脑已有 NumPy 2.5.1。本次基础测试和实际肝脏推理已通过，没有改动这些全局安装。换电脑或扩展到依赖 numba 的功能时，应按开发指南创建完全隔离的环境并核验依赖。
 
 SimpleITK 导入有三个 SWIG 类型的弃用告警，未影响本次测试结果。GPU、MR AI、全分辨率模型、临床真实采集异常覆盖与推理性能目标尚未验证。
+
+## 2026-10-17：人工标注样例与批量评测
+
+本次先执行 `git pull --ff-only origin main`，结果为 Already up to date；远端 `main` 与 `feat/imaging-algorithms` 均在 `cc56d10`，未发现他人新增提交。后续批量流程与下载脚本提交为 `05bea64`，以下实际运行均基于该提交，批量报告和两个推理报告中的 `git.dirty` 均为 `false`。
+
+通过固定镜像取得 MSD Task03 Liver 两例公开训练部分的 CT 和人工标签：`liver_0` 为 `(512,512,75)`、间距 `(0.703125,0.703125,5)` mm；`liver_45` 为 `(512,512,74)`、头部记录间距 `(1,1,1)` mm。原始 NIfTI 均声明毫米单位；沿用源文件空间信息，不自行推定或修正层间距。每例影像与人工标签的 shape/affine 一致，标签集合均为 `{0,1,2}`。
+
+这两例是按压缩 CT 文件大小预先选择的最小两例，未按模型分数筛选。本项目未用它们训练，但尚未证明与预训练模型训练集无重叠，属于**带人工标注的功能验证子集**，不能视为独立留出集。
+
+运行命令：
+
+```powershell
+./.venv/Scripts/python.exe scripts/fetch_liver_validation.py
+./.venv/Scripts/python.exe -m backend batch-evaluate data/msd_liver/liver-validation.json --infer-liver --device cpu --output outputs/liver_validation_20261017
+```
+
+继续使用 TotalSegmentator 2.18.0 的 `total` 任务、3 mm 快速模式、CPU 和缓存权重。预测使用项目标签 1，人工真值取标签 `{1,2}` 的并集，目标是含肿瘤的整个肝脏。
+
+- `msd_liver_0`：Dice **0.946543**，IoU 0.898512，ASSD 1.127622 mm，HD95 5 mm；预测体积 1309.907 mL、真值体积 1366.052 mL；推理及导出 59.681 秒，评测 1.577 秒，总计 61.287 秒。
+- `msd_liver_45`：Dice **0.905526**，IoU 0.827361，ASSD 2.620406 mm，HD95 9 mm；预测体积 1099.514 mL、真值体积 1220.564 mL；推理及导出 46.279 秒，评测 2.430 秒，总计 48.736 秒。
+
+共 2 例完成，`ok=2`、`one_empty=0`、`both_empty=0`、`error=0`。病例宏平均 Dice **0.926034**，总体标准差 0.020509；IoU 0.862937，ASSD 1.874014 mm，HD95 7 mm；各指标有效样本数均为 2，最差病例均为 `msd_liver_45`。两例总耗时 110.023 秒，包含文件哈希、模型加载和导出，不是纯模型前向耗时。
+
+本地完整报告为 `outputs/liver_validation_20261017/report.json` 和 `cases.csv`；逐例 `run.json` 保留实际权重 SHA256。`annotation-preview.png` 提供两例轴向、冠状、矢状原图与人工/预测轮廓叠加，已查看，确认叠加坐标一致，同时可见病例 45 局部欠分割。预览使用无插值的 RAS 方向重排，未对源数据重新采样。抽样切面查看不等同于逐层人工审阅。
+
+下载脚本从空目录实际下载了数据集元信息和两份人工标签，HTTP 范围及固定哈希均通过；完整 CT 文件同样从固定镜像范围取得并逐文件核对哈希，二次执行下载脚本复用正确缓存。来源、成员偏移、字节数及固定哈希见 `scripts/liver_validation_sources.json`，数据使用说明见 [批量评测指南](batch-evaluation.md)。
+
+回归测试新增标签并集合并、各向异性与边界处裁剪距离等价性、跨目录清单解析、空结果分母、缺失文件、错网格、失败后继续、输出保护、中断后保留报告、HTTP 忽略 Range/范围错误/短响应、续传与哈希失败保护。当前 **63 项全部通过**，业务代码覆盖率 **87%**，批量模块为 **94%**。保留此前的 3 项 SWIG 弃用告警；未验证 GPU 和全分辨率推理。
