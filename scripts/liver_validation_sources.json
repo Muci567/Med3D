@@ -17,16 +17,88 @@
       "sha256": "da3c97af43a8fcb9788299769f82d0d977fcc57d4ece272dd8fa889a01a828ed"
     },
     {
+      "name": "Task03_Liver/imagesTr/liver_0.nii.gz",
+      "offset": 9765691904,
+      "size": 21048864,
+      "sha256": "ffc5bbc51875660f7e72a8b3b5391a8b256e3b83edffc7428041a54422d3fec7"
+    },
+    {
       "name": "Task03_Liver/imagesTr/liver_45.nii.gz",
       "offset": 7875952128,
       "size": 23075884,
       "sha256": "b1c37c7bb86bd8364c8ed839625ea6c12488ea07caad724f0206b16ad3ef4d65"
     },
     {
-      "name": "Task03_Liver/imagesTr/liver_0.nii.gz",
-      "offset": 9765691904,
-      "size": 21048864,
-      "sha256": "ffc5bbc51875660f7e72a8b3b5391a8b256e3b83edffc7428041a54422d3fec7"
+      "name": "Task03_Liver/imagesTr/liver_54.nii.gz",
+      "offset": 15932451328,
+      "size": 27689322,
+      "sha256": "029fa4d85222c665e45b43707254f82f23378964782aa3344fbfc90bfcfb205b"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_77.nii.gz",
+      "offset": 303361024,
+      "size": 28269023,
+      "sha256": "122a6b1e2eaff24dbc9c00a507c03752af73a9e6c5bd15770bea7324a8f94c13"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_53.nii.gz",
+      "offset": 1540835840,
+      "size": 28808539,
+      "sha256": "fb2c353bc4cc35aedd9c8070883791c2241beb36bf7e5f884cd8a0f418226b9d"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_72.nii.gz",
+      "offset": 18374378496,
+      "size": 28959118,
+      "sha256": "48e6ee63a54378a34221cb2745e5110510682164030f637989942e9eb19533e1"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_31.nii.gz",
+      "offset": 10839488512,
+      "size": 30623721,
+      "sha256": "86c8f3b6ef777ef98f900c85676e5585b3298ecc53b827bccf7a53fde8b51cec"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_75.nii.gz",
+      "offset": 4020169728,
+      "size": 31479316,
+      "sha256": "ad7f47600291b87f46c31ee99e97f271bbcc5cc37810f55cceb993eefb873e02"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_63.nii.gz",
+      "offset": 7222415872,
+      "size": 31788164,
+      "sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_66.nii.gz",
+      "offset": 13601736192,
+      "size": 31929118,
+      "sha256": "87790bc9e2e24c7136555b43f1f1e0997c59173509132406c1f7bbc0a2cde888"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_77.nii.gz",
+      "offset": 28895521792,
+      "size": 48836,
+      "sha256": "c42b025701fc4ebc7a475b84f91ef684e11336370efb22492e7dbdc574ed785c"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_53.nii.gz",
+      "offset": 28897463808,
+      "size": 51949,
+      "sha256": "56282d27ae73a4ea808311dc54363fa344eee473c9af184f069ab94e97a70dae"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_75.nii.gz",
+      "offset": 28901123584,
+      "size": 48411,
+      "sha256": "6e8d4c91089ec7514b90237f0392e428f6be00b1d5322daeb85b993c1afe0cc9"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_63.nii.gz",
+      "offset": 28906313216,
+      "size": 59052,
+      "sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c"
     },
     {
       "name": "Task03_Liver/labelsTr/liver_45.nii.gz",
@@ -39,6 +111,54 @@
       "offset": 28910295040,
       "size": 42025,
       "sha256": "8915868143a1f73096c8068f80049c41f09466abce2bb6731f60c3a4e4e2a0cb"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_31.nii.gz",
+      "offset": 28912015872,
+      "size": 75571,
+      "sha256": "b80998498bf9fb1210ee6690432fab58cd9dc1eeb06fe84c74b881922eedb8d9"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_66.nii.gz",
+      "offset": 28916289024,
+      "size": 49017,
+      "sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_54.nii.gz",
+      "offset": 28919715840,
+      "size": 50269,
+      "sha256": "fa2e2dcb89b441e516c88d577e0dfdf51f97da242ee3ec91cbe883ed383ad74a"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_72.nii.gz",
+      "offset": 28923601408,
+      "size": 75363,
+      "sha256": "4979265e65205484b6385f09d39f825ff61073b9ef34886367f5b976793c2e6e"
     }
-  ]
+  ],
+  "cohorts": {
+    "smoke2": {
+      "case_ids": [
+        0,
+        45
+      ],
+      "selection": "Two smallest compressed training CT files"
+    },
+    "validation10": {
+      "case_ids": [
+        0,
+        45,
+        54,
+        77,
+        53,
+        72,
+        31,
+        75,
+        63,
+        66
+      ],
+      "selection": "Ten smallest compressed training CT files, ordered by (byte size, TAR member name); fixed before new inference; first two cases were measured in the earlier smoke run; eight additions fixed before their inference"
+    }
+  }
 }

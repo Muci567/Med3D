@@ -39,3 +39,4 @@
 - 新增 `scripts/fetch_liver_validation.py`，按 HTTP Range 读取未压缩 TAR 中的原始 NIfTI 成员，不改写或重新分发影像/人工标签。固定成员偏移、大小及 SHA256 记录于 `scripts/liver_validation_sources.json`；不把上游整包 SHA 当成本地已验证的整包哈希。
 - 选择压缩 CT 文件最小的两例公开训练病例 `liver_0`、`liver_45` 进行带人工标注的功能验证，未按预测分数选样。评测全肝时合并人工标签 `{1,2}`，预测使用 `{1}`；标签合并是评测目标定义，不改变源标签。
 - 本项目未用这些病例训练；预训练模型训练数据与其是否重叠仍未知，不能称为独立留出集。详见 `docs/batch-evaluation.md`。
+- 后续扩展沿用同一压缩文件大小排序规则，固定选择最小 10 例；新增八例在其首次推理前确定。`--cohort validation10` 下载 10 例，默认 `smoke2` 仍保留两例，清单分别保存。病例和取样局限见 `docs/liver-validation-10.md`。

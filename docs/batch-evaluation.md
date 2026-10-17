@@ -18,6 +18,35 @@ MSD 标签 1 为肝脏、2 为肿瘤。这里的目标是**包括肿瘤的整个
 
 这两例来自公开训练部分，本项目未用它们训练，但尚未确认与预训练模型的数据重叠情况。结果只能作为带人工标注的流程验证，不能证明留出集泛化性能。正式实验须另行确认患者级训练/验证/测试划分和训练数据重叠。
 
+## 扩展到 10 例并分析误差
+
+保留默认两例下载和原清单。扩展验证使用独立的 10 例清单，延续按压缩训练 CT 文件大小排序的规则，名单为 `0,45,54,77,53,72,31,75,63,66`。前两例已在首轮测量，新增八例在推理前固定，未按分数替换病例。总下载约 284 MB，已存在的正确文件会复用。
+
+```powershell
+./.venv/Scripts/python.exe scripts/fetch_liver_validation.py --cohort validation10
+./.venv/Scripts/python.exe -m backend batch-evaluate data/msd_liver/liver-validation-10.json --infer-liver --device cpu --output outputs/liver_validation_10_01
+./.venv/Scripts/python.exe scripts/analyze_liver_validation.py outputs/liver_validation_10_01/report.json --output outputs/liver_analysis_10_01
+```
+
+分析会再次校验预测/人工标签哈希和网格，拒绝把后来修改过的掩膜当成原测量输入。输出 `analysis.json` 和 `diagnostics.csv`，保留失败病例；分析不会修改掩膜或切换模型。分析指标包括：
+
+- 漏分、误分体积，precision、recall 与相对体积误差。
+- 6 邻域连通域数、最大连通域占比、接触图像边界的面；这些是复核提示，不是临床异常判定。
+- 各人工标签被器官预测覆盖的比例。人工标签 2 的覆盖率用于检查病灶所在区域是否被全肝预测包含，不能称为肿瘤分割精度。
+- 原始 xyz 轴逐切面误差和漏分最多的切面位置，使用源 affine 解释坐标。
+- 保留最大连通域、填洞两项既有后处理的反事实 Dice，以及移除真阳性、恢复漏分、增加误分的体积。这只是该验证子集上的描述性对比，不据此自动设置默认后处理。
+
+需要 CT 叠加预览时安装可选绘图库，再显式选择最差病例数；也可追加指定病例。不会对 CT 或标签插值，显示使用 RAS 方向重排、源间距和 CT 窗口 `[-160,240]` HU。
+
+```powershell
+./.venv/Scripts/python.exe -m pip install -e ".[analysis]"
+./.venv/Scripts/python.exe scripts/analyze_liver_validation.py outputs/liver_validation_10_01/report.json --output outputs/liver_analysis_10_previews --previews 3 --preview-case msd_liver_45
+```
+
+每份预览包含目标中心与漏分最多切面的轴向、冠状、矢状视图。红色是人工全肝轮廓，绿色是模型预测；抽样切面用于定位误差，不能代替逐层人工审阅。正式的 10 例运行和分析记录见 [10 例验证说明](liver-validation-10.md)。
+
+按小文件挑选会偏向较短的扫描或较低压缩体积，因此这 10 例仍是便利取样的流程验证子集；增加例数并未消除取样偏差或预训练数据重叠的不确定性。误差分析只能区分可观察的几何和标注差异，不能单靠 Dice 证明临床或模型训练层面的根因。
+
 ## 推理并批量评测
 
 安装 AI 依赖、准备权重的方法见 [影像与算法指南](imaging-guide.md)。执行：

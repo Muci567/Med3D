@@ -1,4 +1,4 @@
-"""Download two pinned, human-annotated MSD liver CT cases using HTTP ranges."""
+"""Download a pinned cohort of human-annotated MSD liver CT cases using HTTP ranges."""
 import argparse
 import hashlib
 import json
@@ -61,11 +61,22 @@ def fetch_member(member, output, url, total):
     partial.replace(destination)
 
 
-def fetch(output):
+def fetch(output, *, cohort="smoke2"):
     config = json.loads(SOURCES.read_text(encoding="utf-8"))
+    if cohort not in config["cohorts"]:
+        raise ValueError(f"Unknown cohort: {cohort}")
+    selection = config["cohorts"][cohort]
+    case_ids = selection["case_ids"]
+    names = {"Task03_Liver/dataset.json"} | {
+        f"Task03_Liver/{folder}/liver_{case_id}.nii.gz"
+        for folder in ("imagesTr", "labelsTr") for case_id in case_ids
+    }
+    members = [member for member in config["members"] if member["name"] in names]
+    if {member["name"] for member in members} != names or len(members) != len(names):
+        raise ValueError("Pinned sources must contain exactly one image and annotation per selected case.")
     output = Path(output)
     output.mkdir(parents=True, exist_ok=True)
-    for member in config["members"]:
+    for member in members:
         fetch_member(member, output, config["archive_url"], config["archive_bytes"])
     manifest = {
         "schema_version": "1.0", "prediction_labels": [1], "truth_labels": [1, 2],
@@ -74,22 +85,25 @@ def fetch(output):
             "mirror": config["archive_url"], "mirror_revision": config["mirror_revision"],
             "license": "CC-BY-SA-4.0", "upstream_split": "training (public human annotations)",
             "purpose": "Small annotated functional validation subset; not an independent test benchmark",
-            "selection": "Two smallest compressed training CT files; selected before measuring predictions",
+            "cohort": cohort, "selection": selection["selection"],
             "pretrained_training_overlap": "unknown; not established to be held out",
             "target": "whole liver including tumour: reference labels 1 and 2; prediction label 1",
         },
         "cases": [{"case_id": f"msd_liver_{case_id}",
                    "image": f"Task03_Liver/imagesTr/liver_{case_id}.nii.gz",
-                   "truth": f"Task03_Liver/labelsTr/liver_{case_id}.nii.gz"} for case_id in (0, 45)],
+                   "truth": f"Task03_Liver/labelsTr/liver_{case_id}.nii.gz"} for case_id in case_ids],
     }
-    path = output / "liver-validation.json"
+    suffix = "" if cohort == "smoke2" else "-10"
+    path = output / f"liver-validation{suffix}.json"
     path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
-    (output / "source.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
+    source = {**config, "selected_cohort": cohort, "members": members}
+    (output / f"source{suffix}.json").write_text(json.dumps(source, indent=2), encoding="utf-8")
     return path
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, default=Path("data/msd_liver"))
+    parser.add_argument("--cohort", choices=["smoke2", "validation10"], default="smoke2")
     args = parser.parse_args()
-    print(fetch(args.output))
+    print(fetch(args.output, cohort=args.cohort))
