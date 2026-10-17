@@ -1,0 +1,3303 @@
+{
+  "schema_version": "1.0",
+  "date": "2026-10-17",
+  "purpose": "Ten-case descriptive annotated validation, not independent held-out accuracy",
+  "inference_git": {
+    "commit": "79a5bee3e2e576ebdfcb7ea60624e75a64ea339e",
+    "dirty": false
+  },
+  "analysis_git": {
+    "commit": "041aa17648772cf8005f399d1f1c1506d1d95f67",
+    "dirty": false
+  },
+  "manifest_sha256": "8e323b8794c7829bc223340a6b46b8a6b26111a359cad8f6e258ce5a6c6a0cd8",
+  "full_batch_report_sha256": "4e0926f74a973bec7cd2baecab447594b09e5ec64096002f8f01673ea592b7c7",
+  "full_analysis_report_sha256": "9353856a9c5703940b81c6f49176ef4672934a763e1900e74e295172067fca8b",
+  "dataset": {
+    "name": "Medical Segmentation Decathlon Task03 Liver",
+    "source": "http://medicaldecathlon.com/",
+    "mirror": "https://huggingface.co/datasets/Novel-BioMedAI/Medical_Segmentation_Decathlon/resolve/f2f9890b0576b5dbae03368dff005cc6e93c9512/Task03_Liver.tar",
+    "mirror_revision": "f2f9890b0576b5dbae03368dff005cc6e93c9512",
+    "license": "CC-BY-SA-4.0",
+    "upstream_split": "training (public human annotations)",
+    "purpose": "Small annotated functional validation subset; not an independent test benchmark",
+    "cohort": "validation10",
+    "selection": "Ten smallest compressed training CT files, ordered by (byte size, TAR member name); fixed before new inference; first two cases were measured in the earlier smoke run; eight additions fixed before their inference",
+    "pretrained_training_overlap": "unknown; not established to be held out",
+    "target": "whole liver including tumour: reference labels 1 and 2; prediction label 1"
+  },
+  "model": {
+    "adapter": "totalsegmentator_liver",
+    "package_version": "2.18.0",
+    "nnunet_version": "2.8.1",
+    "torch_version": "2.13.0",
+    "task": "total",
+    "modality": "CT",
+    "fast": true,
+    "device": "cpu",
+    "preprocessing": "upstream TotalSegmentator training pipeline, unchanged",
+    "upstream_label": 5,
+    "project_label": 1,
+    "weights": [
+      {
+        "path": "nnunet\\results\\Dataset297_TotalSegmentator_total_3mm_1559subj\\nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres\\fold_0\\checkpoint_final.pth",
+        "sha256": "1e38e40356adc2706a662e365405a97f862d62a7da65f6bf81d025aee1b979ac"
+      },
+      {
+        "path": "nnunet\\results\\Dataset298_TotalSegmentator_total_6mm_1559subj\\nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres\\fold_0\\checkpoint_final.pth",
+        "sha256": "3489323a4b759506ab46b489eb78b72142f2143aea6e6d828604d754bd7a9270"
+      }
+    ],
+    "confidence": "not exported by this adapter",
+    "validation": "requires independent held-out data",
+    "license": "Apache-2.0 (upstream total task)"
+  },
+  "dependencies": {
+    "med3d-imaging": "0.1.0",
+    "numpy": "2.5.1",
+    "scipy": "1.17.1",
+    "nibabel": "5.4.2"
+  },
+  "summary": {
+    "total": 10,
+    "evaluated": 10,
+    "counts": {
+      "ok": 10,
+      "one_empty": 0,
+      "both_empty": 0,
+      "error": 0
+    },
+    "aggregation": "macro per case; null excluded per metric; population standard deviation",
+    "metrics": {
+      "dice": {
+        "count": 10,
+        "mean": 0.9453179868859738,
+        "std": 0.015415556175737312,
+        "min": 0.9055255900879194,
+        "max": 0.9600069841235905,
+        "worst_case_id": "msd_liver_45"
+      },
+      "iou": {
+        "count": 10,
+        "mean": 0.8967022817119833,
+        "std": 0.027104603632244366,
+        "min": 0.8273611350681653,
+        "max": 0.9230898375933667,
+        "worst_case_id": "msd_liver_45"
+      },
+      "assd_mm": {
+        "count": 10,
+        "mean": 1.449907423968808,
+        "std": 0.4710092997751145,
+        "min": 0.8160086727791634,
+        "max": 2.620405841304149,
+        "worst_case_id": "msd_liver_45"
+      },
+      "hd95_mm": {
+        "count": 10,
+        "mean": 5.3199892597116865,
+        "std": 1.3178089204023222,
+        "min": 4.140625,
+        "max": 9.0,
+        "worst_case_id": "msd_liver_45"
+      }
+    },
+    "total_seconds": 511.62878310000815
+  },
+  "analysis_summary": {
+    "total": 10,
+    "analyzed": 10,
+    "source_errors": 0,
+    "analysis_errors": 0,
+    "preview_errors": 0,
+    "worst_first": [
+      "msd_liver_45",
+      "msd_liver_31",
+      "msd_liver_77",
+      "msd_liver_0",
+      "msd_liver_72",
+      "msd_liver_63",
+      "msd_liver_75",
+      "msd_liver_66",
+      "msd_liver_54",
+      "msd_liver_53"
+    ]
+  },
+  "postprocessing_comparisons": {
+    "keep_largest": {
+      "case_count": 10,
+      "macro_dice": 0.9453423084588952,
+      "mean_delta": 2.4321572921082168e-05,
+      "improved": 3,
+      "worsened": 0,
+      "unchanged": 7,
+      "max_delta": 0.00021169839768464538,
+      "min_delta": 0.0
+    },
+    "fill_holes": {
+      "case_count": 10,
+      "macro_dice": 0.945345120805462,
+      "mean_delta": 2.7133919488042668e-05,
+      "improved": 6,
+      "worsened": 2,
+      "unchanged": 2,
+      "max_delta": 0.0001101176955263794,
+      "min_delta": -7.215849989083978e-06
+    }
+  },
+  "header_source_checks": [
+    {
+      "case_id": "msd_liver_31",
+      "source": "https://msd-for-monai.s3-us-west-2.amazonaws.com/Task03_Liver.tar",
+      "offset": 10839488512,
+      "prefix_bytes": 65536,
+      "sha256": "c9e98fe946d9c65dae5e8a00179f086499d72b39b6db4a1fb57787084fb18876",
+      "matches_local_pinned_mirror": true,
+      "scope": "Compressed file prefix including NIfTI header only; not a full-file cross-mirror verification"
+    },
+    {
+      "case_id": "msd_liver_45",
+      "source": "https://msd-for-monai.s3-us-west-2.amazonaws.com/Task03_Liver.tar",
+      "offset": 7875952128,
+      "prefix_bytes": 65536,
+      "sha256": "042bf38e5c397741a28d6225a21280d79444d6fb2f87b6e3ceeb59f7b915ff05",
+      "matches_local_pinned_mirror": true,
+      "scope": "Compressed file prefix including NIfTI header only; not a full-file cross-mirror verification"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "msd_liver_0",
+      "status": "ok",
+      "input_sha256": {
+        "image": "ffc5bbc51875660f7e72a8b3b5391a8b256e3b83edffc7428041a54422d3fec7",
+        "truth": "8915868143a1f73096c8068f80049c41f09466abce2bb6731f60c3a4e4e2a0cb",
+        "prediction": "f79037be4c8db1289dd439a95ec97170c60dab3dcf27e0eb094c0c5834afe871"
+      },
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          1,
+          2
+        ],
+        "prediction_voxels": 529914,
+        "truth_voxels": 552627,
+        "prediction_volume_mm3": 1309907.0434570312,
+        "truth_volume_mm3": 1366051.8493652344,
+        "dice": 0.9465433641774307,
+        "iou": 0.8985119386887173,
+        "assd_mm": 1.1276220338244762,
+        "hd95_mm": 5.0,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "inference_seconds": 60.31815330000245,
+      "evaluation_seconds": 1.5968808999969042,
+      "total_seconds": 61.943804000002274,
+      "diagnostics": {
+        "prediction_quality": {
+          "labels": [
+            1
+          ],
+          "voxel_count": 529914,
+          "volume_ml": 1309.9070434570312,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "truth_quality": {
+          "labels": [
+            1,
+            2
+          ],
+          "voxel_count": 552627,
+          "volume_ml": 1366.0518493652344,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "overlap": {
+          "tp_voxels": 512336,
+          "fp_voxels": 17578,
+          "fn_voxels": 40291,
+          "false_positive_ml": 43.45147705078125,
+          "false_negative_ml": 99.59628295898438,
+          "precision": 0.9668285797318056,
+          "recall": 0.9270918720945592,
+          "dice": 0.9465433641774307,
+          "relative_volume_error": -0.04110005482902573
+        },
+        "reference_label_coverage": {
+          "1": {
+            "voxel_count": 550036,
+            "covered_voxels": 509993,
+            "coverage_fraction": 0.9271993105905795,
+            "missed_ml": 98.98324584960938,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          },
+          "2": {
+            "voxel_count": 2591,
+            "covered_voxels": 2343,
+            "coverage_fraction": 0.9042840602084138,
+            "missed_ml": 0.613037109375,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          }
+        },
+        "worst_fn_slices": {
+          "x": [
+            {
+              "index": 303,
+              "prediction_voxels": 1540,
+              "truth_voxels": 2167,
+              "dice": 0.8055031022390072,
+              "false_negative_ml": 1.66607666015625,
+              "false_positive_ml": 0.116180419921875
+            },
+            {
+              "index": 302,
+              "prediction_voxels": 1540,
+              "truth_voxels": 2089,
+              "dice": 0.8035271424634886,
+              "false_negative_ml": 1.559783935546875,
+              "false_positive_ml": 0.20269775390625
+            },
+            {
+              "index": 298,
+              "prediction_voxels": 1314,
+              "truth_voxels": 1880,
+              "dice": 0.7946149029430182,
+              "false_negative_ml": 1.510345458984375,
+              "false_positive_ml": 0.111236572265625
+            }
+          ],
+          "y": [
+            {
+              "index": 255,
+              "prediction_voxels": 2522,
+              "truth_voxels": 3053,
+              "dice": 0.8868161434977578,
+              "false_negative_ml": 1.436187744140625,
+              "false_positive_ml": 0.12359619140625
+            },
+            {
+              "index": 259,
+              "prediction_voxels": 2587,
+              "truth_voxels": 3093,
+              "dice": 0.8915492957746479,
+              "false_negative_ml": 1.386749267578125,
+              "false_positive_ml": 0.135955810546875
+            },
+            {
+              "index": 254,
+              "prediction_voxels": 2522,
+              "truth_voxels": 3032,
+              "dice": 0.890169247389269,
+              "false_negative_ml": 1.38427734375,
+              "false_positive_ml": 0.12359619140625
+            }
+          ],
+          "z": [
+            {
+              "index": 71,
+              "prediction_voxels": 9867,
+              "truth_voxels": 12445,
+              "dice": 0.8598960200788813,
+              "false_negative_ml": 7.0499267578125,
+              "false_positive_ml": 0.67730712890625
+            },
+            {
+              "index": 57,
+              "prediction_voxels": 22571,
+              "truth_voxels": 24347,
+              "dice": 0.9213095187348139,
+              "false_negative_ml": 6.75823974609375,
+              "false_positive_ml": 2.36810302734375
+            },
+            {
+              "index": 68,
+              "prediction_voxels": 26328,
+              "truth_voxels": 28724,
+              "dice": 0.9453244205478457,
+              "false_negative_ml": 6.681610107421875,
+              "false_positive_ml": 0.758880615234375
+            }
+          ]
+        },
+        "postprocessing_counterfactuals": {
+          "baseline_dice": 0.9465433641774307,
+          "keep_largest": {
+            "dice": 0.9465433641774307,
+            "removed_tp_ml": 0.0,
+            "removed_fp_ml": 0.0
+          },
+          "fill_holes": {
+            "dice": 0.9465433641774307,
+            "recovered_fn_ml": 0.0,
+            "added_fp_ml": 0.0,
+            "fraction_of_fn_recovered": 0.0
+          },
+          "interpretation": "Descriptive ablation on these validation cases, not a tuned or validated default policy."
+        },
+        "slice_coordinate_system": "native xyz array indices; affine in source grid metadata",
+        "grid": {
+          "shape": [
+            512,
+            512,
+            75
+          ],
+          "spacing_mm": [
+            0.703125,
+            0.703125,
+            5.0
+          ],
+          "affine_ras_mm": [
+            [
+              0.703125,
+              0.0,
+              0.0,
+              -186.39688110351562
+            ],
+            [
+              0.0,
+              0.703125,
+              0.0,
+              -179.296875
+            ],
+            [
+              0.0,
+              0.0,
+              5.0,
+              -368.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      },
+      "worst_fp_slices": {
+        "x": [
+          {
+            "index": 428,
+            "prediction_voxels": 1666,
+            "truth_voxels": 1360,
+            "dice": 0.8975545274289491,
+            "false_negative_ml": 0.00494384765625,
+            "false_positive_ml": 0.7613525390625
+          },
+          {
+            "index": 432,
+            "prediction_voxels": 1038,
+            "truth_voxels": 744,
+            "dice": 0.8327721661054994,
+            "false_negative_ml": 0.00494384765625,
+            "false_positive_ml": 0.731689453125
+          },
+          {
+            "index": 299,
+            "prediction_voxels": 1540,
+            "truth_voxels": 1900,
+            "dice": 0.7709302325581395,
+            "false_negative_ml": 1.41888427734375,
+            "false_positive_ml": 0.52899169921875
+          }
+        ],
+        "y": [
+          {
+            "index": 359,
+            "prediction_voxels": 1506,
+            "truth_voxels": 992,
+            "dice": 0.7822257806244995,
+            "false_negative_ml": 0.037078857421875,
+            "false_positive_ml": 1.307647705078125
+          },
+          {
+            "index": 358,
+            "prediction_voxels": 1506,
+            "truth_voxels": 1129,
+            "dice": 0.8296015180265655,
+            "false_negative_ml": 0.0889892578125,
+            "false_positive_ml": 1.020904541015625
+          },
+          {
+            "index": 354,
+            "prediction_voxels": 2331,
+            "truth_voxels": 2063,
+            "dice": 0.9098771051433774,
+            "false_negative_ml": 0.158203125,
+            "false_positive_ml": 0.8206787109375
+          }
+        ],
+        "z": [
+          {
+            "index": 61,
+            "prediction_voxels": 30959,
+            "truth_voxels": 31586,
+            "dice": 0.950995283395955,
+            "false_negative_ml": 4.56317138671875,
+            "false_positive_ml": 3.013275146484375
+          },
+          {
+            "index": 62,
+            "prediction_voxels": 31972,
+            "truth_voxels": 32737,
+            "dice": 0.9507487366517795,
+            "false_negative_ml": 4.884521484375,
+            "false_positive_ml": 2.993499755859375
+          },
+          {
+            "index": 66,
+            "prediction_voxels": 31976,
+            "truth_voxels": 32908,
+            "dice": 0.95487331237285,
+            "false_negative_ml": 4.77081298828125,
+            "false_positive_ml": 2.46697998046875
+          }
+        ]
+      },
+      "intensity_check": {
+        "threshold_hu": -500,
+        "prediction_low_hu_voxels": 0,
+        "truth_low_hu_voxels": 1,
+        "fp_low_hu_voxels": 0,
+        "note": "Descriptive CT intensity check; not an automatic rejection or postprocessing rule."
+      },
+      "preview_file": null
+    },
+    {
+      "case_id": "msd_liver_45",
+      "status": "ok",
+      "input_sha256": {
+        "image": "b1c37c7bb86bd8364c8ed839625ea6c12488ea07caad724f0206b16ad3ef4d65",
+        "truth": "32758c831ed05591d423b6cd9b65c021b434a8d9d3c9e97a4430e6bc05f2f5f8",
+        "prediction": "075a54cab4f2e74f43806112ec70da7ff4f78dde02ec508806ce8028313c2c40"
+      },
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          1,
+          2
+        ],
+        "prediction_voxels": 1099514,
+        "truth_voxels": 1220564,
+        "prediction_volume_mm3": 1099514.0,
+        "truth_volume_mm3": 1220564.0,
+        "dice": 0.9055255900879194,
+        "iou": 0.8273611350681653,
+        "assd_mm": 2.620405841304149,
+        "hd95_mm": 9.0,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "inference_seconds": 46.230818199997884,
+      "evaluation_seconds": 2.4900355999998283,
+      "total_seconds": 48.75036120000004,
+      "diagnostics": {
+        "prediction_quality": {
+          "labels": [
+            1
+          ],
+          "voxel_count": 1099514,
+          "volume_ml": 1099.514,
+          "component_connectivity": 6,
+          "component_count": 7,
+          "largest_component_fraction": 0.9998281058722308,
+          "outside_largest_component_ml": 0.189,
+          "boundary_faces": [],
+          "review_flags": [
+            "multiple_components"
+          ],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "truth_quality": {
+          "labels": [
+            1,
+            2
+          ],
+          "voxel_count": 1220564,
+          "volume_ml": 1220.564,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "overlap": {
+          "tp_voxels": 1050445,
+          "fp_voxels": 49069,
+          "fn_voxels": 170119,
+          "false_positive_ml": 49.069,
+          "false_negative_ml": 170.119,
+          "precision": 0.9553721007645196,
+          "recall": 0.8606226301939104,
+          "dice": 0.9055255900879194,
+          "relative_volume_error": -0.09917546314654536
+        },
+        "reference_label_coverage": {
+          "1": {
+            "voxel_count": 1216025,
+            "covered_voxels": 1046326,
+            "coverage_fraction": 0.8604477703994573,
+            "missed_ml": 169.699,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          },
+          "2": {
+            "voxel_count": 4539,
+            "covered_voxels": 4119,
+            "coverage_fraction": 0.907468605419696,
+            "missed_ml": 0.42,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          }
+        },
+        "worst_fn_slices": {
+          "x": [
+            {
+              "index": 429,
+              "prediction_voxels": 132,
+              "truth_voxels": 1618,
+              "dice": 0.144,
+              "false_negative_ml": 1.492,
+              "false_positive_ml": 0.006
+            },
+            {
+              "index": 179,
+              "prediction_voxels": 9,
+              "truth_voxels": 1316,
+              "dice": 0.013584905660377358,
+              "false_negative_ml": 1.307,
+              "false_positive_ml": 0.0
+            },
+            {
+              "index": 178,
+              "prediction_voxels": 9,
+              "truth_voxels": 1300,
+              "dice": 0.013750954927425516,
+              "false_negative_ml": 1.291,
+              "false_positive_ml": 0.0
+            }
+          ],
+          "y": [
+            {
+              "index": 310,
+              "prediction_voxels": 4757,
+              "truth_voxels": 6583,
+              "dice": 0.8128747795414462,
+              "false_negative_ml": 1.974,
+              "false_positive_ml": 0.148
+            },
+            {
+              "index": 311,
+              "prediction_voxels": 4757,
+              "truth_voxels": 6544,
+              "dice": 0.8140872489160251,
+              "false_negative_ml": 1.944,
+              "false_positive_ml": 0.157
+            },
+            {
+              "index": 313,
+              "prediction_voxels": 4685,
+              "truth_voxels": 6491,
+              "dice": 0.8154974946313529,
+              "false_negative_ml": 1.934,
+              "false_positive_ml": 0.128
+            }
+          ],
+          "z": [
+            {
+              "index": 57,
+              "prediction_voxels": 28653,
+              "truth_voxels": 37236,
+              "dice": 0.8684909468955364,
+              "false_negative_ml": 8.624,
+              "false_positive_ml": 0.041
+            },
+            {
+              "index": 60,
+              "prediction_voxels": 21031,
+              "truth_voxels": 29590,
+              "dice": 0.8291815649631575,
+              "false_negative_ml": 8.603,
+              "false_positive_ml": 0.044
+            },
+            {
+              "index": 44,
+              "prediction_voxels": 30800,
+              "truth_voxels": 38518,
+              "dice": 0.8859459303499813,
+              "false_negative_ml": 7.812,
+              "false_positive_ml": 0.094
+            }
+          ]
+        },
+        "postprocessing_counterfactuals": {
+          "baseline_dice": 0.9055255900879194,
+          "keep_largest": {
+            "dice": 0.9055450497847095,
+            "removed_tp_ml": 0.063,
+            "removed_fp_ml": 0.126
+          },
+          "fill_holes": {
+            "dice": 0.9056050655649672,
+            "recovered_fn_ml": 0.19,
+            "added_fp_ml": 0.026000000000000002,
+            "fraction_of_fn_recovered": 0.001116865253146327
+          },
+          "interpretation": "Descriptive ablation on these validation cases, not a tuned or validated default policy."
+        },
+        "slice_coordinate_system": "native xyz array indices; affine in source grid metadata",
+        "grid": {
+          "shape": [
+            512,
+            512,
+            74
+          ],
+          "spacing_mm": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "affine_ras_mm": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      },
+      "worst_fp_slices": {
+        "x": [
+          {
+            "index": 359,
+            "prediction_voxels": 7931,
+            "truth_voxels": 7600,
+            "dice": 0.9430171914236044,
+            "false_negative_ml": 0.277,
+            "false_positive_ml": 0.608
+          },
+          {
+            "index": 347,
+            "prediction_voxels": 7070,
+            "truth_voxels": 6720,
+            "dice": 0.9377810007251631,
+            "false_negative_ml": 0.254,
+            "false_positive_ml": 0.604
+          },
+          {
+            "index": 356,
+            "prediction_voxels": 7739,
+            "truth_voxels": 7416,
+            "dice": 0.9441108545034642,
+            "false_negative_ml": 0.262,
+            "false_positive_ml": 0.585
+          }
+        ],
+        "y": [
+          {
+            "index": 259,
+            "prediction_voxels": 6652,
+            "truth_voxels": 7089,
+            "dice": 0.9002256022123571,
+            "false_negative_ml": 0.904,
+            "false_positive_ml": 0.467
+          },
+          {
+            "index": 261,
+            "prediction_voxels": 6652,
+            "truth_voxels": 7025,
+            "dice": 0.9054617240622944,
+            "false_negative_ml": 0.833,
+            "false_positive_ml": 0.46
+          },
+          {
+            "index": 260,
+            "prediction_voxels": 6652,
+            "truth_voxels": 7047,
+            "dice": 0.9041535878531279,
+            "false_negative_ml": 0.854,
+            "false_positive_ml": 0.459
+          }
+        ],
+        "z": [
+          {
+            "index": 65,
+            "prediction_voxels": 13993,
+            "truth_voxels": 10467,
+            "dice": 0.850204415372036,
+            "false_negative_ml": 0.069,
+            "false_positive_ml": 3.595
+          },
+          {
+            "index": 62,
+            "prediction_voxels": 21031,
+            "truth_voxels": 19341,
+            "dice": 0.8763499455067869,
+            "false_negative_ml": 1.651,
+            "false_positive_ml": 3.341
+          },
+          {
+            "index": 68,
+            "prediction_voxels": 7131,
+            "truth_voxels": 4355,
+            "dice": 0.7551802193975274,
+            "false_negative_ml": 0.018000000000000002,
+            "false_positive_ml": 2.794
+          }
+        ]
+      },
+      "intensity_check": {
+        "threshold_hu": -500,
+        "prediction_low_hu_voxels": 1523,
+        "truth_low_hu_voxels": 0,
+        "fp_low_hu_voxels": 1523,
+        "note": "Descriptive CT intensity check; not an automatic rejection or postprocessing rule."
+      },
+      "preview_file": "preview-01.png"
+    },
+    {
+      "case_id": "msd_liver_54",
+      "status": "ok",
+      "input_sha256": {
+        "image": "029fa4d85222c665e45b43707254f82f23378964782aa3344fbfc90bfcfb205b",
+        "truth": "fa2e2dcb89b441e516c88d577e0dfdf51f97da242ee3ec91cbe883ed383ad74a",
+        "prediction": "fd45bf6e47db4cd5025f0c2ba29c7329ddf3f572104d96ea9c2176cf843bc1c9"
+      },
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          1,
+          2
+        ],
+        "prediction_voxels": 526926,
+        "truth_voxels": 526006,
+        "prediction_volume_mm3": 1806805.5834960933,
+        "truth_volume_mm3": 1803650.9448242183,
+        "dice": 0.959991718363579,
+        "iou": 0.9230616095220527,
+        "assd_mm": 0.8160086727791634,
+        "hd95_mm": 4.140625,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "inference_seconds": 49.40597720000369,
+      "evaluation_seconds": 1.794409900001483,
+      "total_seconds": 51.236764300003415,
+      "diagnostics": {
+        "prediction_quality": {
+          "labels": [
+            1
+          ],
+          "voxel_count": 526926,
+          "volume_ml": 1806.8055834960933,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "truth_quality": {
+          "labels": [
+            1,
+            2
+          ],
+          "voxel_count": 526006,
+          "volume_ml": 1803.6509448242182,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "overlap": {
+          "tp_voxels": 505403,
+          "fp_voxels": 21523,
+          "fn_voxels": 20603,
+          "false_positive_ml": 73.80140014648435,
+          "false_negative_ml": 70.64676147460936,
+          "precision": 0.9591536572497846,
+          "recall": 0.9608312452709665,
+          "dice": 0.959991718363579,
+          "relative_volume_error": 0.001749029478751193
+        },
+        "reference_label_coverage": {
+          "1": {
+            "voxel_count": 525493,
+            "covered_voxels": 504890,
+            "coverage_fraction": 0.9607930077089514,
+            "missed_ml": 70.64676147460936,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          },
+          "2": {
+            "voxel_count": 513,
+            "covered_voxels": 513,
+            "coverage_fraction": 1.0,
+            "missed_ml": 0.0,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          }
+        },
+        "worst_fn_slices": {
+          "x": [
+            {
+              "index": 292,
+              "prediction_voxels": 1468,
+              "truth_voxels": 1755,
+              "dice": 0.8879925535215638,
+              "false_negative_ml": 1.1109814453124998,
+              "false_positive_ml": 0.12687133789062496
+            },
+            {
+              "index": 295,
+              "prediction_voxels": 1570,
+              "truth_voxels": 1829,
+              "dice": 0.8937922918505443,
+              "false_negative_ml": 1.0629760742187497,
+              "false_positive_ml": 0.17487670898437496
+            },
+            {
+              "index": 294,
+              "prediction_voxels": 1570,
+              "truth_voxels": 1804,
+              "dice": 0.8962655601659751,
+              "false_negative_ml": 1.0012548828124996,
+              "false_positive_ml": 0.19887939453124995
+            }
+          ],
+          "y": [
+            {
+              "index": 269,
+              "prediction_voxels": 3062,
+              "truth_voxels": 3261,
+              "dice": 0.9368970425430966,
+              "false_negative_ml": 1.0252575683593748,
+              "false_positive_ml": 0.3428955078124999
+            },
+            {
+              "index": 361,
+              "prediction_voxels": 2206,
+              "truth_voxels": 2459,
+              "dice": 0.9337620578778135,
+              "false_negative_ml": 0.9635363769531248,
+              "false_positive_ml": 0.09601074218749997
+            },
+            {
+              "index": 268,
+              "prediction_voxels": 3062,
+              "truth_voxels": 3211,
+              "dice": 0.9386258568468038,
+              "false_negative_ml": 0.9155310058593747,
+              "false_positive_ml": 0.4046166992187499
+            }
+          ],
+          "z": [
+            {
+              "index": 72,
+              "prediction_voxels": 30790,
+              "truth_voxels": 31974,
+              "dice": 0.9611879421324326,
+              "false_negative_ml": 6.206408691406248,
+              "false_positive_ml": 2.1465258789062496
+            },
+            {
+              "index": 73,
+              "prediction_voxels": 32098,
+              "truth_voxels": 32864,
+              "dice": 0.9605307718358425,
+              "false_negative_ml": 5.709210205078124,
+              "false_positive_ml": 3.082630615234374
+            },
+            {
+              "index": 74,
+              "prediction_voxels": 32571,
+              "truth_voxels": 33179,
+              "dice": 0.9620380228136882,
+              "false_negative_ml": 5.321738281249998,
+              "false_positive_ml": 3.236933593749999
+            }
+          ]
+        },
+        "postprocessing_counterfactuals": {
+          "baseline_dice": 0.959991718363579,
+          "keep_largest": {
+            "dice": 0.959991718363579,
+            "removed_tp_ml": 0.0,
+            "removed_fp_ml": 0.0
+          },
+          "fill_holes": {
+            "dice": 0.959991718363579,
+            "recovered_fn_ml": 0.0,
+            "added_fp_ml": 0.0,
+            "fraction_of_fn_recovered": 0.0
+          },
+          "interpretation": "Descriptive ablation on these validation cases, not a tuned or validated default policy."
+        },
+        "slice_coordinate_system": "native xyz array indices; affine in source grid metadata",
+        "grid": {
+          "shape": [
+            512,
+            512,
+            96
+          ],
+          "spacing_mm": [
+            0.828125,
+            0.828125,
+            5.0
+          ],
+          "affine_ras_mm": [
+            [
+              0.828125,
+              0.0,
+              0.0,
+              -221.07186889648438
+            ],
+            [
+              0.0,
+              0.828125,
+              0.0,
+              -220.3718719482422
+            ],
+            [
+              0.0,
+              0.0,
+              5.0,
+              -648.25
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      },
+      "worst_fp_slices": {
+        "x": [
+          {
+            "index": 325,
+            "prediction_voxels": 2948,
+            "truth_voxels": 2820,
+            "dice": 0.9368932038834952,
+            "false_negative_ml": 0.4046166992187499,
+            "false_positive_ml": 0.8435229492187498
+          },
+          {
+            "index": 340,
+            "prediction_voxels": 3307,
+            "truth_voxels": 3196,
+            "dice": 0.9478702137475011,
+            "false_negative_ml": 0.3909008789062499,
+            "false_positive_ml": 0.7715148925781248
+          },
+          {
+            "index": 318,
+            "prediction_voxels": 2612,
+            "truth_voxels": 2520,
+            "dice": 0.9333593141075605,
+            "false_negative_ml": 0.4286193847656249,
+            "false_positive_ml": 0.7440832519531249
+          }
+        ],
+        "y": [
+          {
+            "index": 295,
+            "prediction_voxels": 3114,
+            "truth_voxels": 3022,
+            "dice": 0.9520860495436767,
+            "false_negative_ml": 0.3463244628906249,
+            "false_positive_ml": 0.6617883300781249
+          },
+          {
+            "index": 390,
+            "prediction_voxels": 783,
+            "truth_voxels": 605,
+            "dice": 0.8515850144092219,
+            "false_negative_ml": 0.048005371093749985,
+            "false_positive_ml": 0.6583593749999999
+          },
+          {
+            "index": 294,
+            "prediction_voxels": 3114,
+            "truth_voxels": 3044,
+            "dice": 0.9564793764209158,
+            "false_negative_ml": 0.3394665527343749,
+            "false_positive_ml": 0.5794934082031249
+          }
+        ],
+        "z": [
+          {
+            "index": 68,
+            "prediction_voxels": 24638,
+            "truth_voxels": 23377,
+            "dice": 0.9572008747266479,
+            "false_negative_ml": 1.3612951660156247,
+            "false_positive_ml": 5.685207519531248
+          },
+          {
+            "index": 65,
+            "prediction_voxels": 12044,
+            "truth_voxels": 10967,
+            "dice": 0.908956585980618,
+            "false_negative_ml": 1.7453381347656245,
+            "false_positive_ml": 5.438322753906249
+          },
+          {
+            "index": 64,
+            "prediction_voxels": 7520,
+            "truth_voxels": 6213,
+            "dice": 0.8810893468288066,
+            "false_negative_ml": 0.5589196777343749,
+            "false_positive_ml": 5.040563964843749
+          }
+        ]
+      },
+      "intensity_check": {
+        "threshold_hu": -500,
+        "prediction_low_hu_voxels": 0,
+        "truth_low_hu_voxels": 0,
+        "fp_low_hu_voxels": 0,
+        "note": "Descriptive CT intensity check; not an automatic rejection or postprocessing rule."
+      },
+      "preview_file": null
+    },
+    {
+      "case_id": "msd_liver_77",
+      "status": "ok",
+      "input_sha256": {
+        "image": "122a6b1e2eaff24dbc9c00a507c03752af73a9e6c5bd15770bea7324a8f94c13",
+        "truth": "c42b025701fc4ebc7a475b84f91ef684e11336370efb22492e7dbdc574ed785c",
+        "prediction": "9110c6db2c8ef177274002d4a2ac676a1b924844321cf69a77af242091cf1a00"
+      },
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          1,
+          2
+        ],
+        "prediction_voxels": 631322,
+        "truth_voxels": 622918,
+        "prediction_volume_mm3": 1925409.0815519956,
+        "truth_volume_mm3": 1899778.5191426973,
+        "dice": 0.9451859293277204,
+        "iou": 0.8960687533541448,
+        "assd_mm": 1.6141847966663314,
+        "hd95_mm": 5.060628521073558,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "inference_seconds": 49.42522949999693,
+      "evaluation_seconds": 2.0963990000018384,
+      "total_seconds": 51.55962770000042,
+      "diagnostics": {
+        "prediction_quality": {
+          "labels": [
+            1
+          ],
+          "voxel_count": 631322,
+          "volume_ml": 1925.4090815519955,
+          "component_connectivity": 6,
+          "component_count": 2,
+          "largest_component_fraction": 0.9999746563560276,
+          "outside_largest_component_ml": 0.04879688226425173,
+          "boundary_faces": [],
+          "review_flags": [
+            "multiple_components"
+          ],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "truth_quality": {
+          "labels": [
+            1,
+            2
+          ],
+          "voxel_count": 622918,
+          "volume_ml": 1899.7785191426974,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "overlap": {
+          "tp_voxels": 592745,
+          "fp_voxels": 38577,
+          "fn_voxels": 30173,
+          "false_positive_ml": 117.65233294425244,
+          "false_negative_ml": 92.02177053495421,
+          "precision": 0.9388948904045796,
+          "recall": 0.9515618428107713,
+          "dice": 0.9451859293277204,
+          "relative_volume_error": 0.013491342359668528
+        },
+        "reference_label_coverage": {
+          "1": {
+            "voxel_count": 618684,
+            "covered_voxels": 588511,
+            "coverage_fraction": 0.9512303534599246,
+            "missed_ml": 92.02177053495421,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          },
+          "2": {
+            "voxel_count": 4234,
+            "covered_voxels": 4234,
+            "coverage_fraction": 1.0,
+            "missed_ml": 0.0,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          }
+        },
+        "worst_fn_slices": {
+          "x": [
+            {
+              "index": 280,
+              "prediction_voxels": 1477,
+              "truth_voxels": 1786,
+              "dice": 0.8599448360404536,
+              "false_negative_ml": 1.168075369200526,
+              "false_positive_ml": 0.22568558047216425
+            },
+            {
+              "index": 284,
+              "prediction_voxels": 1582,
+              "truth_voxels": 1863,
+              "dice": 0.871988388969521,
+              "false_negative_ml": 1.1009796560871796,
+              "false_positive_ml": 0.24398441132125864
+            },
+            {
+              "index": 283,
+              "prediction_voxels": 1582,
+              "truth_voxels": 1847,
+              "dice": 0.8719743365412657,
+              "false_negative_ml": 1.073531409813538,
+              "false_positive_ml": 0.2653330473118688
+            }
+          ],
+          "y": [
+            {
+              "index": 293,
+              "prediction_voxels": 3539,
+              "truth_voxels": 3682,
+              "dice": 0.9358814568619305,
+              "false_negative_ml": 0.9240909578792672,
+              "false_positive_ml": 0.4879688226425173
+            },
+            {
+              "index": 294,
+              "prediction_voxels": 3539,
+              "truth_voxels": 3681,
+              "dice": 0.93601108033241,
+              "false_negative_ml": 0.9210411527377514,
+              "false_positive_ml": 0.4879688226425173
+            },
+            {
+              "index": 295,
+              "prediction_voxels": 3539,
+              "truth_voxels": 3679,
+              "dice": 0.9365475200886673,
+              "false_negative_ml": 0.9118917373132043,
+              "false_positive_ml": 0.4849190175010016
+            }
+          ],
+          "z": [
+            {
+              "index": 84,
+              "prediction_voxels": 25641,
+              "truth_voxels": 28150,
+              "dice": 0.941421427376327,
+              "false_negative_ml": 8.630948550489524,
+              "false_positive_ml": 0.9789874504265503
+            },
+            {
+              "index": 86,
+              "prediction_voxels": 19407,
+              "truth_voxels": 21354,
+              "dice": 0.9264738352837271,
+              "false_negative_ml": 7.539118309826892,
+              "false_positive_ml": 1.6011476992957598
+            },
+            {
+              "index": 85,
+              "prediction_voxels": 23329,
+              "truth_voxels": 24942,
+              "dice": 0.9400261026289076,
+              "false_negative_ml": 6.874260788976462,
+              "false_positive_ml": 1.954925095711585
+            }
+          ]
+        },
+        "postprocessing_counterfactuals": {
+          "baseline_dice": 0.9451859293277204,
+          "keep_largest": {
+            "dice": 0.9451979869624565,
+            "removed_tp_ml": 0.0,
+            "removed_fp_ml": 0.04879688226425173
+          },
+          "fill_holes": {
+            "dice": 0.9451993851334974,
+            "recovered_fn_ml": 0.04879688226425173,
+            "added_fp_ml": 0.0,
+            "fraction_of_fn_recovered": 0.0005302754117919995
+          },
+          "interpretation": "Descriptive ablation on these validation cases, not a tuned or validated default policy."
+        },
+        "slice_coordinate_system": "native xyz array indices; affine in source grid metadata",
+        "grid": {
+          "shape": [
+            512,
+            512,
+            94
+          ],
+          "spacing_mm": [
+            0.781000018119812,
+            0.781000018119812,
+            5.0
+          ],
+          "affine_ras_mm": [
+            [
+              0.781000018119812,
+              0.0,
+              0.0,
+              -199.48170471191406
+            ],
+            [
+              0.0,
+              0.781000018119812,
+              0.0,
+              -199.48170471191406
+            ],
+            [
+              0.0,
+              0.0,
+              5.0,
+              1249.5
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      },
+      "worst_fp_slices": {
+        "x": [
+          {
+            "index": 440,
+            "prediction_voxels": 2733,
+            "truth_voxels": 1991,
+            "dice": 0.8314987298899238,
+            "false_negative_ml": 0.0823447388209248,
+            "false_positive_ml": 2.345300153825599
+          },
+          {
+            "index": 444,
+            "prediction_voxels": 1974,
+            "truth_voxels": 1281,
+            "dice": 0.77357910906298,
+            "false_negative_ml": 0.06709571311334613,
+            "false_positive_ml": 2.180610676183749
+          },
+          {
+            "index": 439,
+            "prediction_voxels": 2733,
+            "truth_voxels": 2202,
+            "dice": 0.8725430597771023,
+            "false_negative_ml": 0.14944045193427094,
+            "false_positive_ml": 1.7688869820791253
+          }
+        ],
+        "y": [
+          {
+            "index": 413,
+            "prediction_voxels": 1096,
+            "truth_voxels": 750,
+            "dice": 0.8125677139761647,
+            "false_negative_ml": 0.0,
+            "false_positive_ml": 1.0552325789644437
+          },
+          {
+            "index": 416,
+            "prediction_voxels": 858,
+            "truth_voxels": 521,
+            "dice": 0.7556200145032632,
+            "false_negative_ml": 0.0,
+            "false_positive_ml": 1.027784332690802
+          },
+          {
+            "index": 266,
+            "prediction_voxels": 3765,
+            "truth_voxels": 3569,
+            "dice": 0.9408235614944096,
+            "false_negative_ml": 0.36292681184037223,
+            "false_positive_ml": 0.960688619577456
+          }
+        ],
+        "z": [
+          {
+            "index": 74,
+            "prediction_voxels": 27789,
+            "truth_voxels": 24158,
+            "dice": 0.8939496024794502,
+            "false_negative_ml": 2.8637670278832736,
+            "false_positive_ml": 13.937609496726902
+          },
+          {
+            "index": 75,
+            "prediction_voxels": 32550,
+            "truth_voxels": 31735,
+            "dice": 0.9352415026833631,
+            "false_negative_ml": 5.1053738068973376,
+            "false_positive_ml": 7.59096499723266
+          },
+          {
+            "index": 72,
+            "prediction_voxels": 20184,
+            "truth_voxels": 18479,
+            "dice": 0.9421927941442723,
+            "false_negative_ml": 0.8081983625016693,
+            "false_positive_ml": 6.0081161287859945
+          }
+        ]
+      },
+      "intensity_check": {
+        "threshold_hu": -500,
+        "prediction_low_hu_voxels": 3,
+        "truth_low_hu_voxels": 0,
+        "fp_low_hu_voxels": 3,
+        "note": "Descriptive CT intensity check; not an automatic rejection or postprocessing rule."
+      },
+      "preview_file": "preview-03.png"
+    },
+    {
+      "case_id": "msd_liver_53",
+      "status": "ok",
+      "input_sha256": {
+        "image": "fb2c353bc4cc35aedd9c8070883791c2241beb36bf7e5f884cd8a0f418226b9d",
+        "truth": "56282d27ae73a4ea808311dc54363fa344eee473c9af184f069ab94e97a70dae",
+        "prediction": "9a178e7c3ebf8d645f761c1c98b231050a537ecd14b8797442d6c0d8e42ebce0"
+      },
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          1,
+          2
+        ],
+        "prediction_voxels": 563395,
+        "truth_voxels": 559151,
+        "prediction_volume_mm3": 1628211.6413402092,
+        "truth_volume_mm3": 1615946.480652152,
+        "dice": 0.9600069841235905,
+        "iou": 0.9230898375933667,
+        "assd_mm": 1.275456263069528,
+        "hd95_mm": 4.2500001192092896,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "inference_seconds": 49.90833709999424,
+      "evaluation_seconds": 1.9836696999991545,
+      "total_seconds": 51.928698600000644,
+      "diagnostics": {
+        "prediction_quality": {
+          "labels": [
+            1
+          ],
+          "voxel_count": 563395,
+          "volume_ml": 1628.211641340209,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "truth_quality": {
+          "labels": [
+            1,
+            2
+          ],
+          "voxel_count": 559151,
+          "volume_ml": 1615.946480652152,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "overlap": {
+          "tp_voxels": 538826,
+          "fp_voxels": 24569,
+          "fn_voxels": 20325,
+          "false_positive_ml": 71.00441398324017,
+          "false_negative_ml": 58.73925329518322,
+          "precision": 0.9563911642808332,
+          "recall": 0.9636502483229038,
+          "dice": 0.9600069841235905,
+          "relative_volume_error": 0.0075900785297710275
+        },
+        "reference_label_coverage": {
+          "1": {
+            "voxel_count": 556890,
+            "covered_voxels": 536565,
+            "coverage_fraction": 0.9635026665948392,
+            "missed_ml": 58.73925329518322,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          },
+          "2": {
+            "voxel_count": 2261,
+            "covered_voxels": 2261,
+            "coverage_fraction": 1.0,
+            "missed_ml": 0.0,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          }
+        },
+        "worst_fn_slices": {
+          "x": [
+            {
+              "index": 285,
+              "prediction_voxels": 2764,
+              "truth_voxels": 3127,
+              "dice": 0.9244610422678662,
+              "false_negative_ml": 1.1675600654983527,
+              "false_positive_ml": 0.11849000664711005
+            },
+            {
+              "index": 288,
+              "prediction_voxels": 2931,
+              "truth_voxels": 3252,
+              "dice": 0.9228529839883551,
+              "false_negative_ml": 1.1531100646877295,
+              "false_positive_ml": 0.22542001264572156
+            },
+            {
+              "index": 287,
+              "prediction_voxels": 2931,
+              "truth_voxels": 3200,
+              "dice": 0.919262763007666,
+              "false_negative_ml": 1.1039800619316107,
+              "false_positive_ml": 0.3265700183200838
+            }
+          ],
+          "y": [
+            {
+              "index": 296,
+              "prediction_voxels": 3284,
+              "truth_voxels": 3587,
+              "dice": 0.9326153398340853,
+              "false_negative_ml": 1.1068700620937355,
+              "false_positive_ml": 0.23120001296997084
+            },
+            {
+              "index": 299,
+              "prediction_voxels": 3284,
+              "truth_voxels": 3565,
+              "dice": 0.9300627828880128,
+              "false_negative_ml": 1.0982000616073615,
+              "false_positive_ml": 0.2861100160503389
+            },
+            {
+              "index": 300,
+              "prediction_voxels": 3223,
+              "truth_voxels": 3534,
+              "dice": 0.9335503921858813,
+              "false_negative_ml": 1.0982000616073615,
+              "false_positive_ml": 0.19941001118659984
+            }
+          ],
+          "z": [
+            {
+              "index": 78,
+              "prediction_voxels": 16338,
+              "truth_voxels": 17232,
+              "dice": 0.9522788203753351,
+              "false_negative_ml": 3.606720202331545,
+              "false_positive_ml": 1.023060057392121
+            },
+            {
+              "index": 79,
+              "prediction_voxels": 17486,
+              "truth_voxels": 18342,
+              "dice": 0.9543373897510327,
+              "false_negative_ml": 3.600940202007296,
+              "false_positive_ml": 1.127100063228608
+            },
+            {
+              "index": 81,
+              "prediction_voxels": 20242,
+              "truth_voxels": 20918,
+              "dice": 0.9601068999028183,
+              "false_negative_ml": 3.3495101879024527,
+              "false_positive_ml": 1.395870078306199
+            }
+          ]
+        },
+        "postprocessing_counterfactuals": {
+          "baseline_dice": 0.9600069841235905,
+          "keep_largest": {
+            "dice": 0.9600069841235905,
+            "removed_tp_ml": 0.0,
+            "removed_fp_ml": 0.0
+          },
+          "fill_holes": {
+            "dice": 0.9600034207190459,
+            "recovered_fn_ml": 0.028900001621246355,
+            "added_fp_ml": 0.04335000243186953,
+            "fraction_of_fn_recovered": 0.0004920049200492004
+          },
+          "interpretation": "Descriptive ablation on these validation cases, not a tuned or validated default policy."
+        },
+        "slice_coordinate_system": "native xyz array indices; affine in source grid metadata",
+        "grid": {
+          "shape": [
+            512,
+            512,
+            105
+          ],
+          "spacing_mm": [
+            0.8500000238418579,
+            0.8500000238418579,
+            4.0
+          ],
+          "affine_ras_mm": [
+            [
+              0.8500000238418579,
+              0.0,
+              0.0,
+              -234.15499877929688
+            ],
+            [
+              0.0,
+              0.8500000238418579,
+              0.0,
+              -216.57701110839844
+            ],
+            [
+              0.0,
+              0.0,
+              4.0,
+              1319.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      },
+      "worst_fp_slices": {
+        "x": [
+          {
+            "index": 389,
+            "prediction_voxels": 2153,
+            "truth_voxels": 1702,
+            "dice": 0.8824902723735408,
+            "false_negative_ml": 0.0028900001621246355,
+            "false_positive_ml": 1.3062800732803352
+          },
+          {
+            "index": 385,
+            "prediction_voxels": 2977,
+            "truth_voxels": 2554,
+            "dice": 0.9209907792442596,
+            "false_negative_ml": 0.020230001134872447,
+            "false_positive_ml": 1.2427000697135933
+          },
+          {
+            "index": 392,
+            "prediction_voxels": 1446,
+            "truth_voxels": 1042,
+            "dice": 0.8352090032154341,
+            "false_negative_ml": 0.008670000486373907,
+            "false_positive_ml": 1.1762300659847267
+          }
+        ],
+        "y": [
+          {
+            "index": 371,
+            "prediction_voxels": 2750,
+            "truth_voxels": 2084,
+            "dice": 0.8618121638394705,
+            "false_negative_ml": 0.0028900001621246355,
+            "false_positive_ml": 1.9276301081371319
+          },
+          {
+            "index": 374,
+            "prediction_voxels": 1789,
+            "truth_voxels": 1257,
+            "dice": 0.8200919238345371,
+            "false_negative_ml": 0.023120001296997084,
+            "false_positive_ml": 1.5606000875473032
+          },
+          {
+            "index": 367,
+            "prediction_voxels": 3403,
+            "truth_voxels": 2954,
+            "dice": 0.9290545854963033,
+            "false_negative_ml": 0.0028900001621246355,
+            "false_positive_ml": 1.300500072956086
+          }
+        ],
+        "z": [
+          {
+            "index": 95,
+            "prediction_voxels": 8459,
+            "truth_voxels": 8043,
+            "dice": 0.8681371954914556,
+            "false_negative_ml": 2.5432001426696793,
+            "false_positive_ml": 3.745440210113528
+          },
+          {
+            "index": 94,
+            "prediction_voxels": 13394,
+            "truth_voxels": 12606,
+            "dice": 0.9313846153846154,
+            "false_negative_ml": 1.4392200807380684,
+            "false_positive_ml": 3.7165402084922814
+          },
+          {
+            "index": 97,
+            "prediction_voxels": 1548,
+            "truth_voxels": 661,
+            "dice": 0.5414214576731553,
+            "false_negative_ml": 0.18207001021385205,
+            "false_positive_ml": 2.7455001540184036
+          }
+        ]
+      },
+      "intensity_check": {
+        "threshold_hu": -500,
+        "prediction_low_hu_voxels": 15,
+        "truth_low_hu_voxels": 1,
+        "fp_low_hu_voxels": 15,
+        "note": "Descriptive CT intensity check; not an automatic rejection or postprocessing rule."
+      },
+      "preview_file": null
+    },
+    {
+      "case_id": "msd_liver_72",
+      "status": "ok",
+      "input_sha256": {
+        "image": "48e6ee63a54378a34221cb2745e5110510682164030f637989942e9eb19533e1",
+        "truth": "4979265e65205484b6385f09d39f825ff61073b9ef34886367f5b976793c2e6e",
+        "prediction": "6be37e9ca59275fd5cffdbcdf91cc3803570eb0729a283995646f1df732f40d3"
+      },
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          1,
+          2
+        ],
+        "prediction_voxels": 1293775,
+        "truth_voxels": 1243555,
+        "prediction_volume_mm3": 1485652.8240998513,
+        "truth_volume_mm3": 1427984.7714428634,
+        "dice": 0.9468914173560397,
+        "iou": 0.8991393983123285,
+        "assd_mm": 1.6062346845883755,
+        "hd95_mm": 6.008828578826238,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "inference_seconds": 45.450771600000735,
+      "evaluation_seconds": 2.7960766999967746,
+      "total_seconds": 48.28655840000283,
+      "diagnostics": {
+        "prediction_quality": {
+          "labels": [
+            1
+          ],
+          "voxel_count": 1293775,
+          "volume_ml": 1485.6528240998514,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "truth_quality": {
+          "labels": [
+            1,
+            2
+          ],
+          "voxel_count": 1243555,
+          "volume_ml": 1427.9847714428633,
+          "component_connectivity": 6,
+          "component_count": 2,
+          "largest_component_fraction": 0.9999991958538224,
+          "outside_largest_component_ml": 0.001148308495758421,
+          "boundary_faces": [],
+          "review_flags": [
+            "multiple_components"
+          ],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "overlap": {
+          "tp_voxels": 1201288,
+          "fp_voxels": 92487,
+          "fn_voxels": 42267,
+          "false_positive_ml": 106.20360784720908,
+          "false_negative_ml": 48.53555519022118,
+          "precision": 0.928513845143089,
+          "recall": 0.9660111535074846,
+          "dice": 0.9468914173560397,
+          "relative_volume_error": 0.040384221043701325
+        },
+        "reference_label_coverage": {
+          "1": {
+            "voxel_count": 1221191,
+            "covered_voxels": 1178985,
+            "coverage_fraction": 0.9654386578348514,
+            "missed_ml": 48.46550837197992,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          },
+          "2": {
+            "voxel_count": 22364,
+            "covered_voxels": 22303,
+            "coverage_fraction": 0.997272402074763,
+            "missed_ml": 0.07004681824126369,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          }
+        },
+        "worst_fn_slices": {
+          "x": [
+            {
+              "index": 457,
+              "prediction_voxels": 1849,
+              "truth_voxels": 2577,
+              "dice": 0.7880704925440578,
+              "false_negative_ml": 0.9565409769667648,
+              "false_positive_ml": 0.12057239205463421
+            },
+            {
+              "index": 439,
+              "prediction_voxels": 6202,
+              "truth_voxels": 6438,
+              "dice": 0.955379746835443,
+              "false_negative_ml": 0.45932339830336844,
+              "false_positive_ml": 0.18832259330438106
+            },
+            {
+              "index": 313,
+              "prediction_voxels": 4466,
+              "truth_voxels": 4459,
+              "dice": 0.9113725490196078,
+              "false_negative_ml": 0.45013693033730107,
+              "false_positive_ml": 0.45817508980761
+            }
+          ],
+          "y": [
+            {
+              "index": 358,
+              "prediction_voxels": 4606,
+              "truth_voxels": 4880,
+              "dice": 0.9323213156230234,
+              "false_negative_ml": 0.5259252910573569,
+              "false_positive_ml": 0.21128876321954948
+            },
+            {
+              "index": 354,
+              "prediction_voxels": 4824,
+              "truth_voxels": 5043,
+              "dice": 0.9313874531265836,
+              "false_negative_ml": 0.5144422060997726,
+              "false_positive_ml": 0.26296264552867843
+            },
+            {
+              "index": 359,
+              "prediction_voxels": 4606,
+              "truth_voxels": 4833,
+              "dice": 0.9339972454709186,
+              "false_negative_ml": 0.48803111069732896,
+              "false_positive_ml": 0.22736508216016738
+            }
+          ],
+          "z": [
+            {
+              "index": 77,
+              "prediction_voxels": 18592,
+              "truth_voxels": 20758,
+              "dice": 0.8778653113087674,
+              "false_negative_ml": 4.003003416213856,
+              "false_positive_ml": 1.5157672144011158
+            },
+            {
+              "index": 76,
+              "prediction_voxels": 23398,
+              "truth_voxels": 25160,
+              "dice": 0.9268915523703612,
+              "false_negative_ml": 3.0499073647343664,
+              "false_positive_ml": 1.0265877952080285
+            },
+            {
+              "index": 56,
+              "prediction_voxels": 36155,
+              "truth_voxels": 35511,
+              "dice": 0.9349482320765774,
+              "false_negative_ml": 2.306951767978668,
+              "false_positive_ml": 3.046462439247091
+            }
+          ]
+        },
+        "postprocessing_counterfactuals": {
+          "baseline_dice": 0.9468914173560397,
+          "keep_largest": {
+            "dice": 0.9468914173560397,
+            "removed_tp_ml": 0.0,
+            "removed_fp_ml": 0.0
+          },
+          "fill_holes": {
+            "dice": 0.9469080189329897,
+            "recovered_fn_ml": 0.045932339830336844,
+            "added_fp_ml": 0.0,
+            "fraction_of_fn_recovered": 0.000946364776303026
+          },
+          "interpretation": "Descriptive ablation on these validation cases, not a tuned or validated default policy."
+        },
+        "slice_coordinate_system": "native xyz array indices; affine in source grid metadata",
+        "grid": {
+          "shape": [
+            512,
+            512,
+            93
+          ],
+          "spacing_mm": [
+            0.6777340173721313,
+            0.6777340173721313,
+            2.5
+          ],
+          "affine_ras_mm": [
+            [
+              0.6777340173721313,
+              0.0,
+              0.0,
+              -176.62208557128906
+            ],
+            [
+              0.0,
+              0.6777340173721313,
+              0.0,
+              -178.82208251953125
+            ],
+            [
+              0.0,
+              0.0,
+              2.5,
+              -453.75
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      },
+      "worst_fp_slices": {
+        "x": [
+          {
+            "index": 301,
+            "prediction_voxels": 4107,
+            "truth_voxels": 3100,
+            "dice": 0.8053281531844041,
+            "false_negative_ml": 0.22736508216016738,
+            "false_positive_ml": 1.3837117373888974
+          },
+          {
+            "index": 296,
+            "prediction_voxels": 3754,
+            "truth_voxels": 2729,
+            "dice": 0.8125867653863952,
+            "false_negative_ml": 0.10908930709705,
+            "false_positive_ml": 1.2861055152494316
+          },
+          {
+            "index": 302,
+            "prediction_voxels": 4107,
+            "truth_voxels": 3205,
+            "dice": 0.8216630196936543,
+            "false_negative_ml": 0.23081000764744264,
+            "false_positive_ml": 1.2665842708215385
+          }
+        ],
+        "y": [
+          {
+            "index": 281,
+            "prediction_voxels": 7643,
+            "truth_voxels": 6467,
+            "dice": 0.900921332388377,
+            "false_negative_ml": 0.12746224302918474,
+            "false_positive_ml": 1.477873034041088
+          },
+          {
+            "index": 277,
+            "prediction_voxels": 7731,
+            "truth_voxels": 6575,
+            "dice": 0.9018593597092129,
+            "false_negative_ml": 0.14239025347404421,
+            "false_positive_ml": 1.469834874570779
+          },
+          {
+            "index": 280,
+            "prediction_voxels": 7643,
+            "truth_voxels": 6490,
+            "dice": 0.9011533290879502,
+            "false_negative_ml": 0.14009363648252737,
+            "false_positive_ml": 1.4640933320919869
+          }
+        ],
+        "z": [
+          {
+            "index": 55,
+            "prediction_voxels": 36155,
+            "truth_voxels": 32172,
+            "dice": 0.9236465818783204,
+            "false_negative_ml": 0.7085063418829458,
+            "false_positive_ml": 5.282219080488737
+          },
+          {
+            "index": 60,
+            "prediction_voxels": 42357,
+            "truth_voxels": 40264,
+            "dice": 0.9414313552244586,
+            "false_negative_ml": 1.5766275646763122,
+            "false_positive_ml": 3.9800372462986875
+          },
+          {
+            "index": 62,
+            "prediction_voxels": 42443,
+            "truth_voxels": 40439,
+            "dice": 0.9418209020052605,
+            "false_negative_ml": 1.6179666705236153,
+            "false_positive_ml": 3.919176896023491
+          }
+        ]
+      },
+      "intensity_check": {
+        "threshold_hu": -500,
+        "prediction_low_hu_voxels": 12,
+        "truth_low_hu_voxels": 7,
+        "fp_low_hu_voxels": 12,
+        "note": "Descriptive CT intensity check; not an automatic rejection or postprocessing rule."
+      },
+      "preview_file": null
+    },
+    {
+      "case_id": "msd_liver_31",
+      "status": "ok",
+      "input_sha256": {
+        "image": "86c8f3b6ef777ef98f900c85676e5585b3298ecc53b827bccf7a53fde8b51cec",
+        "truth": "b80998498bf9fb1210ee6690432fab58cd9dc1eeb06fe84c74b881922eedb8d9",
+        "prediction": "43c317e3f3c89e37a3622848f5cf3de120cafc215940d9948259eb77b7b45590"
+      },
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          1,
+          2
+        ],
+        "prediction_voxels": 1243865,
+        "truth_voxels": 1132432,
+        "prediction_volume_mm3": 1243865.0,
+        "truth_volume_mm3": 1132432.0,
+        "dice": 0.931377685533416,
+        "iou": 0.8715686289952917,
+        "assd_mm": 1.5943171801004838,
+        "hd95_mm": 5.0,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "inference_seconds": 47.085187299999234,
+      "evaluation_seconds": 2.6062655999994604,
+      "total_seconds": 49.729919999997946,
+      "diagnostics": {
+        "prediction_quality": {
+          "labels": [
+            1
+          ],
+          "voxel_count": 1243865,
+          "volume_ml": 1243.865,
+          "component_connectivity": 6,
+          "component_count": 2,
+          "largest_component_fraction": 0.999565869286458,
+          "outside_largest_component_ml": 0.54,
+          "boundary_faces": [
+            "z_max"
+          ],
+          "review_flags": [
+            "multiple_components",
+            "touches_image_boundary"
+          ],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "truth_quality": {
+          "labels": [
+            1,
+            2
+          ],
+          "voxel_count": 1132432,
+          "volume_ml": 1132.432,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "overlap": {
+          "tp_voxels": 1106615,
+          "fp_voxels": 137250,
+          "fn_voxels": 25817,
+          "false_positive_ml": 137.25,
+          "false_negative_ml": 25.817,
+          "precision": 0.8896584436413919,
+          "recall": 0.977202163132091,
+          "dice": 0.931377685533416,
+          "relative_volume_error": 0.09840149342300465
+        },
+        "reference_label_coverage": {
+          "1": {
+            "voxel_count": 1125696,
+            "covered_voxels": 1100412,
+            "coverage_fraction": 0.9775392290636193,
+            "missed_ml": 25.284,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          },
+          "2": {
+            "voxel_count": 6736,
+            "covered_voxels": 6203,
+            "coverage_fraction": 0.9208729216152018,
+            "missed_ml": 0.533,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          }
+        },
+        "worst_fn_slices": {
+          "x": [
+            {
+              "index": 435,
+              "prediction_voxels": 0,
+              "truth_voxels": 404,
+              "dice": 0.0,
+              "false_negative_ml": 0.404,
+              "false_positive_ml": 0.0
+            },
+            {
+              "index": 432,
+              "prediction_voxels": 846,
+              "truth_voxels": 1089,
+              "dice": 0.820671834625323,
+              "false_negative_ml": 0.295,
+              "false_positive_ml": 0.052000000000000005
+            },
+            {
+              "index": 414,
+              "prediction_voxels": 6365,
+              "truth_voxels": 6483,
+              "dice": 0.9654420921544209,
+              "false_negative_ml": 0.281,
+              "false_positive_ml": 0.163
+            }
+          ],
+          "y": [
+            {
+              "index": 396,
+              "prediction_voxels": 735,
+              "truth_voxels": 1003,
+              "dice": 0.7123130034522439,
+              "false_negative_ml": 0.384,
+              "false_positive_ml": 0.116
+            },
+            {
+              "index": 307,
+              "prediction_voxels": 6970,
+              "truth_voxels": 6413,
+              "dice": 0.9078681909885676,
+              "false_negative_ml": 0.338,
+              "false_positive_ml": 0.895
+            },
+            {
+              "index": 306,
+              "prediction_voxels": 6970,
+              "truth_voxels": 6350,
+              "dice": 0.9088588588588589,
+              "false_negative_ml": 0.297,
+              "false_positive_ml": 0.917
+            }
+          ],
+          "z": [
+            {
+              "index": 77,
+              "prediction_voxels": 27379,
+              "truth_voxels": 28873,
+              "dice": 0.9422598307615729,
+              "false_negative_ml": 2.371,
+              "false_positive_ml": 0.877
+            },
+            {
+              "index": 78,
+              "prediction_voxels": 27379,
+              "truth_voxels": 26349,
+              "dice": 0.9255881477069684,
+              "false_negative_ml": 1.484,
+              "false_positive_ml": 2.5140000000000002
+            },
+            {
+              "index": 73,
+              "prediction_voxels": 31918,
+              "truth_voxels": 32525,
+              "dice": 0.9711838368791025,
+              "false_negative_ml": 1.232,
+              "false_positive_ml": 0.625
+            }
+          ]
+        },
+        "postprocessing_counterfactuals": {
+          "baseline_dice": 0.931377685533416,
+          "keep_largest": {
+            "dice": 0.9315893839311007,
+            "removed_tp_ml": 0.0,
+            "removed_fp_ml": 0.54
+          },
+          "fill_holes": {
+            "dice": 0.931370469683427,
+            "recovered_fn_ml": 0.004,
+            "added_fp_ml": 0.023,
+            "fraction_of_fn_recovered": 0.00015493666963628617
+          },
+          "interpretation": "Descriptive ablation on these validation cases, not a tuned or validated default policy."
+        },
+        "slice_coordinate_system": "native xyz array indices; affine in source grid metadata",
+        "grid": {
+          "shape": [
+            512,
+            512,
+            91
+          ],
+          "spacing_mm": [
+            1.0,
+            1.0,
+            1.0
+          ],
+          "affine_ras_mm": [
+            [
+              1.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              1.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              1.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      },
+      "worst_fp_slices": {
+        "x": [
+          {
+            "index": 309,
+            "prediction_voxels": 5136,
+            "truth_voxels": 4230,
+            "dice": 0.8853299167200512,
+            "false_negative_ml": 0.084,
+            "false_positive_ml": 0.99
+          },
+          {
+            "index": 345,
+            "prediction_voxels": 8855,
+            "truth_voxels": 8016,
+            "dice": 0.9391263114219667,
+            "false_negative_ml": 0.094,
+            "false_positive_ml": 0.933
+          },
+          {
+            "index": 324,
+            "prediction_voxels": 6588,
+            "truth_voxels": 5802,
+            "dice": 0.9158999192897498,
+            "false_negative_ml": 0.128,
+            "false_positive_ml": 0.914
+          }
+        ],
+        "y": [
+          {
+            "index": 317,
+            "prediction_voxels": 7897,
+            "truth_voxels": 6852,
+            "dice": 0.9134178588378873,
+            "false_negative_ml": 0.116,
+            "false_positive_ml": 1.161
+          },
+          {
+            "index": 318,
+            "prediction_voxels": 7897,
+            "truth_voxels": 6867,
+            "dice": 0.9147927390950962,
+            "false_negative_ml": 0.114,
+            "false_positive_ml": 1.1440000000000001
+          },
+          {
+            "index": 314,
+            "prediction_voxels": 7783,
+            "truth_voxels": 6757,
+            "dice": 0.9154057771664375,
+            "false_negative_ml": 0.10200000000000001,
+            "false_positive_ml": 1.1280000000000001
+          }
+        ],
+        "z": [
+          {
+            "index": 85,
+            "prediction_voxels": 13816,
+            "truth_voxels": 932,
+            "dice": 0.12639001898562516,
+            "false_negative_ml": 0.0,
+            "false_positive_ml": 12.884
+          },
+          {
+            "index": 84,
+            "prediction_voxels": 13816,
+            "truth_voxels": 3740,
+            "dice": 0.42606516290726815,
+            "false_negative_ml": 0.0,
+            "false_positive_ml": 10.076
+          },
+          {
+            "index": 82,
+            "prediction_voxels": 21082,
+            "truth_voxels": 13024,
+            "dice": 0.7637365859379581,
+            "false_negative_ml": 0.0,
+            "false_positive_ml": 8.058
+          }
+        ]
+      },
+      "intensity_check": {
+        "threshold_hu": -500,
+        "prediction_low_hu_voxels": 3103,
+        "truth_low_hu_voxels": 0,
+        "fp_low_hu_voxels": 3103,
+        "note": "Descriptive CT intensity check; not an automatic rejection or postprocessing rule."
+      },
+      "preview_file": "preview-02.png"
+    },
+    {
+      "case_id": "msd_liver_75",
+      "status": "ok",
+      "input_sha256": {
+        "image": "ad7f47600291b87f46c31ee99e97f271bbcc5cc37810f55cceb993eefb873e02",
+        "truth": "6e8d4c91089ec7514b90237f0392e428f6be00b1d5322daeb85b993c1afe0cc9",
+        "prediction": "47ba79c789ebb3fd79245cf55f2e9a5ee33eea6ed39ab54e0b7697657436eb87"
+      },
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          1,
+          2
+        ],
+        "prediction_voxels": 605600,
+        "truth_voxels": 611837,
+        "prediction_volume_mm3": 1738919.1894531248,
+        "truth_volume_mm3": 1756828.1045532224,
+        "dice": 0.9525355316127241,
+        "iou": 0.9093726425673334,
+        "assd_mm": 1.6030877502589918,
+        "hd95_mm": 5.0,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "inference_seconds": 49.68313710000075,
+      "evaluation_seconds": 1.83578519999719,
+      "total_seconds": 51.55989270000282,
+      "diagnostics": {
+        "prediction_quality": {
+          "labels": [
+            1
+          ],
+          "voxel_count": 605600,
+          "volume_ml": 1738.9191894531248,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "truth_quality": {
+          "labels": [
+            1,
+            2
+          ],
+          "voxel_count": 611837,
+          "volume_ml": 1756.8281045532224,
+          "component_connectivity": 6,
+          "component_count": 3,
+          "largest_component_fraction": 0.9999869246220807,
+          "outside_largest_component_ml": 0.022971191406249997,
+          "boundary_faces": [],
+          "review_flags": [
+            "multiple_components"
+          ],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "overlap": {
+          "tp_voxels": 579826,
+          "fp_voxels": 25774,
+          "fn_voxels": 32011,
+          "false_positive_ml": 74.00743591308593,
+          "false_negative_ml": 91.91635101318359,
+          "precision": 0.9574405548216645,
+          "recall": 0.9476805096782313,
+          "dice": 0.9525355316127241,
+          "relative_volume_error": -0.010193891510320558
+        },
+        "reference_label_coverage": {
+          "1": {
+            "voxel_count": 609134,
+            "covered_voxels": 577149,
+            "coverage_fraction": 0.9474910282466583,
+            "missed_ml": 91.84169464111326,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          },
+          "2": {
+            "voxel_count": 2703,
+            "covered_voxels": 2677,
+            "coverage_fraction": 0.9903810580836108,
+            "missed_ml": 0.07465637207031249,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          }
+        },
+        "worst_fn_slices": {
+          "x": [
+            {
+              "index": 311,
+              "prediction_voxels": 1404,
+              "truth_voxels": 1682,
+              "dice": 0.863253402462735,
+              "false_negative_ml": 1.0049896240234373,
+              "false_positive_ml": 0.20674072265625
+            },
+            {
+              "index": 319,
+              "prediction_voxels": 1456,
+              "truth_voxels": 1731,
+              "dice": 0.8672732977721995,
+              "false_negative_ml": 1.0021182250976561,
+              "false_positive_ml": 0.21248352050781247
+            },
+            {
+              "index": 310,
+              "prediction_voxels": 1404,
+              "truth_voxels": 1684,
+              "dice": 0.8659326424870466,
+              "false_negative_ml": 0.9963754272460936,
+              "false_positive_ml": 0.19238372802734371
+            }
+          ],
+          "y": [
+            {
+              "index": 412,
+              "prediction_voxels": 724,
+              "truth_voxels": 1398,
+              "dice": 0.6361922714420358,
+              "false_negative_ml": 2.0760214233398435,
+              "false_positive_ml": 0.14069854736328125
+            },
+            {
+              "index": 413,
+              "prediction_voxels": 724,
+              "truth_voxels": 1112,
+              "dice": 0.7167755991285403,
+              "false_negative_ml": 1.3036151123046873,
+              "false_positive_ml": 0.1895123291015625
+            },
+            {
+              "index": 408,
+              "prediction_voxels": 1756,
+              "truth_voxels": 2122,
+              "dice": 0.8782877772047447,
+              "false_negative_ml": 1.2031161499023435,
+              "false_positive_ml": 0.15218414306640624
+            }
+          ],
+          "z": [
+            {
+              "index": 80,
+              "prediction_voxels": 10448,
+              "truth_voxels": 15804,
+              "dice": 0.7959012646655493,
+              "false_negative_ml": 15.382084045410155,
+              "false_positive_ml": 0.0028713989257812497
+            },
+            {
+              "index": 81,
+              "prediction_voxels": 3808,
+              "truth_voxels": 6735,
+              "dice": 0.7223750355686237,
+              "false_negative_ml": 8.404584655761719,
+              "false_positive_ml": 0.0
+            },
+            {
+              "index": 69,
+              "prediction_voxels": 25984,
+              "truth_voxels": 28264,
+              "dice": 0.936255714496387,
+              "false_negative_ml": 8.238043518066405,
+              "false_positive_ml": 1.691253967285156
+            }
+          ]
+        },
+        "postprocessing_counterfactuals": {
+          "baseline_dice": 0.9525355316127241,
+          "keep_largest": {
+            "dice": 0.9525355316127241,
+            "removed_tp_ml": 0.0,
+            "removed_fp_ml": 0.0
+          },
+          "fill_holes": {
+            "dice": 0.9526456493082505,
+            "recovered_fn_ml": 0.36753906249999996,
+            "added_fp_ml": 0.0,
+            "fraction_of_fn_recovered": 0.00399862547249383
+          },
+          "interpretation": "Descriptive ablation on these validation cases, not a tuned or validated default policy."
+        },
+        "slice_coordinate_system": "native xyz array indices; affine in source grid metadata",
+        "grid": {
+          "shape": [
+            512,
+            512,
+            89
+          ],
+          "spacing_mm": [
+            0.7578125,
+            0.7578125,
+            5.0
+          ],
+          "affine_ras_mm": [
+            [
+              0.7578125,
+              0.0,
+              0.0,
+              -201.62109375
+            ],
+            [
+              0.0,
+              0.7578125,
+              0.0,
+              -63.62109375
+            ],
+            [
+              0.0,
+              0.0,
+              5.0,
+              -765.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      },
+      "worst_fp_slices": {
+        "x": [
+          {
+            "index": 439,
+            "prediction_voxels": 3832,
+            "truth_voxels": 3527,
+            "dice": 0.9558363908139693,
+            "false_negative_ml": 0.028713989257812496,
+            "false_positive_ml": 0.9044906616210936
+          },
+          {
+            "index": 443,
+            "prediction_voxels": 3504,
+            "truth_voxels": 3215,
+            "dice": 0.95043905343057,
+            "false_negative_ml": 0.06317077636718749,
+            "false_positive_ml": 0.8930050659179687
+          },
+          {
+            "index": 463,
+            "prediction_voxels": 856,
+            "truth_voxels": 554,
+            "dice": 0.7858156028368795,
+            "false_negative_ml": 0.0,
+            "false_positive_ml": 0.8671624755859374
+          }
+        ],
+        "y": [
+          {
+            "index": 415,
+            "prediction_voxels": 724,
+            "truth_voxels": 294,
+            "dice": 0.34577603143418467,
+            "false_negative_ml": 0.33882507324218747,
+            "false_positive_ml": 1.5735266113281248
+          },
+          {
+            "index": 399,
+            "prediction_voxels": 3272,
+            "truth_voxels": 3012,
+            "dice": 0.9373010821133037,
+            "false_negative_ml": 0.19238372802734371,
+            "false_positive_ml": 0.9389474487304686
+          },
+          {
+            "index": 364,
+            "prediction_voxels": 4420,
+            "truth_voxels": 4380,
+            "dice": 0.9370454545454545,
+            "false_negative_ml": 0.7379495239257812,
+            "false_positive_ml": 0.8528054809570311
+          }
+        ],
+        "z": [
+          {
+            "index": 77,
+            "prediction_voxels": 31104,
+            "truth_voxels": 30156,
+            "dice": 0.9469147894221351,
+            "false_negative_ml": 3.3078515625,
+            "false_positive_ml": 6.029937744140624
+          },
+          {
+            "index": 65,
+            "prediction_voxels": 21376,
+            "truth_voxels": 19978,
+            "dice": 0.95952023988006,
+            "false_negative_ml": 0.39625305175781245,
+            "false_positive_ml": 4.41046875
+          },
+          {
+            "index": 62,
+            "prediction_voxels": 16592,
+            "truth_voxels": 15205,
+            "dice": 0.951284712394251,
+            "false_negative_ml": 0.23258331298828122,
+            "false_positive_ml": 4.215213623046875
+          }
+        ]
+      },
+      "intensity_check": {
+        "threshold_hu": -500,
+        "prediction_low_hu_voxels": 0,
+        "truth_low_hu_voxels": 12,
+        "fp_low_hu_voxels": 0,
+        "note": "Descriptive CT intensity check; not an automatic rejection or postprocessing rule."
+      },
+      "preview_file": null
+    },
+    {
+      "case_id": "msd_liver_63",
+      "status": "ok",
+      "input_sha256": {
+        "image": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3",
+        "truth": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c",
+        "prediction": "da928f3338783e834480c569fe47ae11ce373082fc1d6b52eb9a1ffe3cf7c594"
+      },
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          1,
+          2
+        ],
+        "prediction_voxels": 660838,
+        "truth_voxels": 636397,
+        "prediction_volume_mm3": 1810519.0169851098,
+        "truth_volume_mm3": 1743557.2271150765,
+        "dice": 0.9507529476155053,
+        "iou": 0.906128776301869,
+        "assd_mm": 1.1164830122557048,
+        "hd95_mm": 4.739810378007783,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "inference_seconds": 46.54237260000082,
+      "evaluation_seconds": 2.1431962000060594,
+      "total_seconds": 48.72487189999811,
+      "diagnostics": {
+        "prediction_quality": {
+          "labels": [
+            1
+          ],
+          "voxel_count": 660838,
+          "volume_ml": 1810.5190169851098,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "truth_quality": {
+          "labels": [
+            1,
+            2
+          ],
+          "voxel_count": 636397,
+          "volume_ml": 1743.5572271150766,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "overlap": {
+          "tp_voxels": 616675,
+          "fp_voxels": 44163,
+          "fn_voxels": 19722,
+          "false_positive_ml": 120.9947844208617,
+          "false_negative_ml": 54.0329945508284,
+          "precision": 0.933171215940972,
+          "recall": 0.9690099104804076,
+          "dice": 0.9507529476155053,
+          "relative_volume_error": 0.038405272180729956
+        },
+        "reference_label_coverage": {
+          "1": {
+            "voxel_count": 635709,
+            "covered_voxels": 616171,
+            "coverage_fraction": 0.9692658118730425,
+            "missed_ml": 53.5288838623915,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          },
+          "2": {
+            "voxel_count": 688,
+            "covered_voxels": 504,
+            "coverage_fraction": 0.7325581395348837,
+            "missed_ml": 0.5041106884368941,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          }
+        },
+        "worst_fn_slices": {
+          "x": [
+            {
+              "index": 292,
+              "prediction_voxels": 1568,
+              "truth_voxels": 1829,
+              "dice": 0.8595819841036209,
+              "false_negative_ml": 1.0109611088761625,
+              "false_positive_ml": 0.29589105625643786
+            },
+            {
+              "index": 291,
+              "prediction_voxels": 1568,
+              "truth_voxels": 1801,
+              "dice": 0.8601959038290294,
+              "false_negative_ml": 0.9643856648357974,
+              "false_positive_ml": 0.3260281082825565
+            },
+            {
+              "index": 446,
+              "prediction_voxels": 811,
+              "truth_voxels": 1145,
+              "dice": 0.8220858895705522,
+              "false_negative_ml": 0.9342486128096787,
+              "false_positive_ml": 0.01917812401662097
+            }
+          ],
+          "y": [
+            {
+              "index": 230,
+              "prediction_voxels": 3742,
+              "truth_voxels": 4009,
+              "dice": 0.9369113662753193,
+              "false_negative_ml": 1.0356186968975325,
+              "false_positive_ml": 0.3041102522635611
+            },
+            {
+              "index": 226,
+              "prediction_voxels": 3663,
+              "truth_voxels": 3878,
+              "dice": 0.9301153693144145,
+              "false_negative_ml": 1.0164405728809114,
+              "false_positive_ml": 0.4273981923704102
+            },
+            {
+              "index": 229,
+              "prediction_voxels": 3742,
+              "truth_voxels": 3961,
+              "dice": 0.9326236531221602,
+              "false_negative_ml": 1.0109611088761625,
+              "false_positive_ml": 0.41095980035616364
+            }
+          ],
+          "z": [
+            {
+              "index": 82,
+              "prediction_voxels": 35019,
+              "truth_voxels": 35355,
+              "dice": 0.955239150822747,
+              "false_negative_ml": 4.775352880138621,
+              "false_positive_ml": 3.854802927340815
+            },
+            {
+              "index": 81,
+              "prediction_voxels": 34658,
+              "truth_voxels": 34732,
+              "dice": 0.9521256665225537,
+              "false_negative_ml": 4.652064940031773,
+              "false_positive_ml": 4.449324771856065
+            },
+            {
+              "index": 84,
+              "prediction_voxels": 34432,
+              "truth_voxels": 34588,
+              "dice": 0.9582439872500724,
+              "false_negative_ml": 4.16165291160675,
+              "false_positive_ml": 3.7342547192363402
+            }
+          ]
+        },
+        "postprocessing_counterfactuals": {
+          "baseline_dice": 0.9507529476155053,
+          "keep_largest": {
+            "dice": 0.9507529476155053,
+            "removed_tp_ml": 0.0,
+            "removed_fp_ml": 0.0
+          },
+          "fill_holes": {
+            "dice": 0.9507658887909896,
+            "recovered_fn_ml": 0.04383571203799079,
+            "added_fp_ml": 0.0,
+            "fraction_of_fn_recovered": 0.0008112767467802454
+          },
+          "interpretation": "Descriptive ablation on these validation cases, not a tuned or validated default policy."
+        },
+        "slice_coordinate_system": "native xyz array indices; affine in source grid metadata",
+        "grid": {
+          "shape": [
+            512,
+            512,
+            104
+          ],
+          "spacing_mm": [
+            0.7402340173721313,
+            0.7402340173721313,
+            5.0
+          ],
+          "affine_ras_mm": [
+            [
+              0.7402340173721313,
+              0.0,
+              0.0,
+              -173.95957946777344
+            ],
+            [
+              0.0,
+              0.7402340173721313,
+              0.0,
+              -188.75958251953125
+            ],
+            [
+              0.0,
+              0.0,
+              5.0,
+              -593.75
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      },
+      "worst_fp_slices": {
+        "x": [
+          {
+            "index": 424,
+            "prediction_voxels": 4353,
+            "truth_voxels": 3974,
+            "dice": 0.9544854089107722,
+            "false_negative_ml": 0.0,
+            "false_positive_ml": 1.0383584288999068
+          },
+          {
+            "index": 420,
+            "prediction_voxels": 4795,
+            "truth_voxels": 4453,
+            "dice": 0.9617214532871973,
+            "false_negative_ml": 0.016438392014246545,
+            "false_positive_ml": 0.9534267368262996
+          },
+          {
+            "index": 428,
+            "prediction_voxels": 3814,
+            "truth_voxels": 3486,
+            "dice": 0.9545205479452055,
+            "false_negative_ml": 0.005479464004748849,
+            "false_positive_ml": 0.90411156078356
+          }
+        ],
+        "y": [
+          {
+            "index": 358,
+            "prediction_voxels": 814,
+            "truth_voxels": 293,
+            "dice": 0.5293586269196026,
+            "false_negative_ml": 0.0,
+            "false_positive_ml": 1.427400373237075
+          },
+          {
+            "index": 267,
+            "prediction_voxels": 4361,
+            "truth_voxels": 4069,
+            "dice": 0.9449584816132859,
+            "false_negative_ml": 0.2356169522042005,
+            "false_positive_ml": 1.0356186968975325
+          },
+          {
+            "index": 258,
+            "prediction_voxels": 4424,
+            "truth_voxels": 4268,
+            "dice": 0.93235158766682,
+            "false_negative_ml": 0.5917821125128757,
+            "false_positive_ml": 1.019180304883286
+          }
+        ],
+        "z": [
+          {
+            "index": 88,
+            "prediction_voxels": 26786,
+            "truth_voxels": 24708,
+            "dice": 0.9303608187361634,
+            "false_negative_ml": 2.065757929790316,
+            "false_positive_ml": 7.75892103072437
+          },
+          {
+            "index": 87,
+            "prediction_voxels": 30349,
+            "truth_voxels": 28541,
+            "dice": 0.9465444048225505,
+            "false_negative_ml": 1.8356204415908643,
+            "false_positive_ml": 6.789055901883824
+          },
+          {
+            "index": 76,
+            "prediction_voxels": 23728,
+            "truth_voxels": 22041,
+            "dice": 0.9317223448185453,
+            "false_negative_ml": 1.969867309707211,
+            "false_positive_ml": 6.591795197712865
+          }
+        ]
+      },
+      "intensity_check": {
+        "threshold_hu": -500,
+        "prediction_low_hu_voxels": 5,
+        "truth_low_hu_voxels": 0,
+        "fp_low_hu_voxels": 5,
+        "note": "Descriptive CT intensity check; not an automatic rejection or postprocessing rule."
+      },
+      "preview_file": null
+    },
+    {
+      "case_id": "msd_liver_66",
+      "status": "ok",
+      "input_sha256": {
+        "image": "87790bc9e2e24c7136555b43f1f1e0997c59173509132406c1f7bbc0a2cde888",
+        "truth": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29",
+        "prediction": "beed15ab1ca0a30a040b7c4ea964a42fb8a6ac16d4914f4b8718285d521cc414"
+      },
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          1,
+          2
+        ],
+        "prediction_voxels": 676795,
+        "truth_voxels": 674339,
+        "prediction_volume_mm3": 1719781.9583926136,
+        "truth_volume_mm3": 1713541.0959603966,
+        "dice": 0.9543687006618145,
+        "iou": 0.9127200967165633,
+        "assd_mm": 1.1252740048408758,
+        "hd95_mm": 5.0,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "inference_seconds": 45.92560080000112,
+      "evaluation_seconds": 1.9431191999974544,
+      "total_seconds": 47.90828429999965,
+      "diagnostics": {
+        "prediction_quality": {
+          "labels": [
+            1
+          ],
+          "voxel_count": 676795,
+          "volume_ml": 1719.7819583926137,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "truth_quality": {
+          "labels": [
+            1,
+            2
+          ],
+          "voxel_count": 674339,
+          "volume_ml": 1713.5410959603967,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "overlap": {
+          "tp_voxels": 644740,
+          "fp_voxels": 32055,
+          "fn_voxels": 29599,
+          "false_positive_ml": 81.45392722504633,
+          "false_negative_ml": 75.21306479282939,
+          "precision": 0.9526370614440118,
+          "recall": 0.9561066466569486,
+          "dice": 0.9543687006618145,
+          "relative_volume_error": 0.00364208506404049
+        },
+        "reference_label_coverage": {
+          "1": {
+            "voxel_count": 672006,
+            "covered_voxels": 642553,
+            "coverage_fraction": 0.9561715222780749,
+            "missed_ml": 74.84206889905754,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          },
+          "2": {
+            "voxel_count": 2333,
+            "covered_voxels": 2187,
+            "coverage_fraction": 0.9374196313759109,
+            "missed_ml": 0.3709958937718535,
+            "note": "Organ prediction coverage of this reference label; not tumour segmentation accuracy."
+          }
+        },
+        "worst_fn_slices": {
+          "x": [
+            {
+              "index": 465,
+              "prediction_voxels": 0,
+              "truth_voxels": 479,
+              "dice": 0.0,
+              "false_negative_ml": 1.2171714597035466,
+              "false_positive_ml": 0.0
+            },
+            {
+              "index": 456,
+              "prediction_voxels": 961,
+              "truth_voxels": 1426,
+              "dice": 0.8051948051948052,
+              "false_negative_ml": 1.1815965109856976,
+              "false_positive_ml": 0.0
+            },
+            {
+              "index": 461,
+              "prediction_voxels": 476,
+              "truth_voxels": 881,
+              "dice": 0.7015475313190862,
+              "false_negative_ml": 1.0291324450520594,
+              "false_positive_ml": 0.0
+            }
+          ],
+          "y": [
+            {
+              "index": 234,
+              "prediction_voxels": 4003,
+              "truth_voxels": 4221,
+              "dice": 0.9511186770428015,
+              "false_negative_ml": 0.7877310073237984,
+              "false_positive_ml": 0.2337782344315789
+            },
+            {
+              "index": 233,
+              "prediction_voxels": 4003,
+              "truth_voxels": 4203,
+              "dice": 0.9512551791372167,
+              "false_negative_ml": 0.7623203296681921,
+              "false_positive_ml": 0.254106776556064
+            },
+            {
+              "index": 232,
+              "prediction_voxels": 4003,
+              "truth_voxels": 4183,
+              "dice": 0.9511360860004886,
+              "false_negative_ml": 0.7369096520125856,
+              "false_positive_ml": 0.2795174542116704
+            }
+          ],
+          "z": [
+            {
+              "index": 80,
+              "prediction_voxels": 18495,
+              "truth_voxels": 22171,
+              "dice": 0.8961786258791128,
+              "false_negative_ml": 10.034676606198968,
+              "false_positive_ml": 0.6937114999980548
+            },
+            {
+              "index": 81,
+              "prediction_voxels": 12510,
+              "truth_voxels": 14030,
+              "dice": 0.8342878673700075,
+              "false_negative_ml": 7.519019518293934,
+              "false_positive_ml": 3.656596514641761
+            },
+            {
+              "index": 72,
+              "prediction_voxels": 37928,
+              "truth_voxels": 38682,
+              "dice": 0.9567419396945569,
+              "false_negative_ml": 5.168531835150342,
+              "false_positive_ml": 3.2525667399176195
+            }
+          ]
+        },
+        "postprocessing_counterfactuals": {
+          "baseline_dice": 0.9543687006618145,
+          "keep_largest": {
+            "dice": 0.9543687006618145,
+            "removed_tp_ml": 0.0,
+            "removed_fp_ml": 0.0
+          },
+          "fill_holes": {
+            "dice": 0.9544182273804431,
+            "recovered_fn_ml": 0.16262833699588097,
+            "added_fp_ml": 0.0,
+            "fraction_of_fn_recovered": 0.0021622352106490084
+          },
+          "interpretation": "Descriptive ablation on these validation cases, not a tuned or validated default policy."
+        },
+        "slice_coordinate_system": "native xyz array indices; affine in source grid metadata",
+        "grid": {
+          "shape": [
+            512,
+            512,
+            86
+          ],
+          "spacing_mm": [
+            0.7128909826278687,
+            0.7128909826278687,
+            5.0
+          ],
+          "affine_ras_mm": [
+            [
+              0.7128909826278687,
+              0.0,
+              0.0,
+              -187.14329528808594
+            ],
+            [
+              0.0,
+              0.7128909826278687,
+              0.0,
+              -6.143280029296875
+            ],
+            [
+              0.0,
+              0.0,
+              5.0,
+              773.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      },
+      "worst_fp_slices": {
+        "x": [
+          {
+            "index": 375,
+            "prediction_voxels": 4695,
+            "truth_voxels": 4400,
+            "dice": 0.9592083562396921,
+            "false_negative_ml": 0.09656057509130433,
+            "false_positive_ml": 0.8461755659316932
+          },
+          {
+            "index": 380,
+            "prediction_voxels": 4902,
+            "truth_voxels": 4624,
+            "dice": 0.9643082091119043,
+            "false_negative_ml": 0.07877310073237985,
+            "false_positive_ml": 0.7851899395582378
+          },
+          {
+            "index": 376,
+            "prediction_voxels": 4695,
+            "truth_voxels": 4430,
+            "dice": 0.9626301369863014,
+            "false_negative_ml": 0.09656057509130433,
+            "false_positive_ml": 0.769943532964874
+          }
+        ],
+        "y": [
+          {
+            "index": 306,
+            "prediction_voxels": 3124,
+            "truth_voxels": 3078,
+            "dice": 0.927765237020316,
+            "false_negative_ml": 0.5107546208776886,
+            "false_positive_ml": 0.6276437380934782
+          },
+          {
+            "index": 141,
+            "prediction_voxels": 1244,
+            "truth_voxels": 1046,
+            "dice": 0.8986899563318778,
+            "false_negative_ml": 0.04319815201453088,
+            "false_positive_ml": 0.5463295695955377
+          },
+          {
+            "index": 305,
+            "prediction_voxels": 3124,
+            "truth_voxels": 3121,
+            "dice": 0.9322658126501201,
+            "false_negative_ml": 0.5336242307677345,
+            "false_positive_ml": 0.5412474340644163
+          }
+        ],
+        "z": [
+          {
+            "index": 67,
+            "prediction_voxels": 26558,
+            "truth_voxels": 25211,
+            "dice": 0.9414900809364678,
+            "false_negative_ml": 2.1370379908364985,
+            "false_positive_ml": 5.559856271046681
+          },
+          {
+            "index": 70,
+            "prediction_voxels": 33763,
+            "truth_voxels": 33476,
+            "dice": 0.9510849358259343,
+            "false_negative_ml": 3.814142716106521,
+            "false_positive_ml": 4.543429164822425
+          },
+          {
+            "index": 81,
+            "prediction_voxels": 12510,
+            "truth_voxels": 14030,
+            "dice": 0.8342878673700075,
+            "false_negative_ml": 7.519019518293934,
+            "false_positive_ml": 3.656596514641761
+          }
+        ]
+      },
+      "intensity_check": {
+        "threshold_hu": -500,
+        "prediction_low_hu_voxels": 1,
+        "truth_low_hu_voxels": 0,
+        "fp_low_hu_voxels": 1,
+        "note": "Descriptive CT intensity check; not an automatic rejection or postprocessing rule."
+      },
+      "preview_file": null
+    }
+  ]
+}

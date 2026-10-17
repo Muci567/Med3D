@@ -9,6 +9,8 @@
 
 成员 1 的新增验证流程：[带人工标注的肝脏 CT 与批量评测](docs/batch-evaluation.md)。
 
+十例实际评测、低分原因排查和后处理对比见 [10 例验证记录](docs/liver-validation-10.md)。
+
 实际运行与测试范围见 [首版验证记录](docs/verification.md)。
 
 开源来源及修改说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。原技术文档描述的是完整目标，不代表全部能力已经实现。
