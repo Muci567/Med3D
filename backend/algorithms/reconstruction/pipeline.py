@@ -1,4 +1,5 @@
 # backend/algorithms/reconstruction/pipeline.py
+from backend.io_formats.mesh.mesh_io import export_stl
 import SimpleITK as sitk
 import numpy as np
 import trimesh
@@ -8,6 +9,7 @@ import sys
 # 导入刚刚写好的质检模块
 # 注意：这里导入必须依赖你当前运行的目录结构
 from backend.algorithms.quality.mesh_check import check_mesh_quality
+
 
 def mask_to_mesh(mask_path: str, label_id: int = 1) -> trimesh.Trimesh:
     """
