@@ -1,5 +1,6 @@
 # backend/algorithms/reconstruction/pipeline.py
 from backend.io_formats.mesh.mesh_io import export_stl
+from backend.io_formats.mesh.manifest import generate_mesh_manifest, save_manifest
 import SimpleITK as sitk
 import numpy as np
 import trimesh
@@ -94,7 +95,25 @@ if __name__ == "__main__":
     print(f"读取真实掩膜文件: {args.mask}")
     try:
         m = mask_to_mesh(args.mask, args.label)
+        
+        # 1. 重新执行一次质检，为了获取详细报告放进 manifest
+        from backend.algorithms.quality.mesh_check import check_mesh_quality
+        report = check_mesh_quality(m)
+        
+        # 2. 导出 STL
         m.export(args.out)
         print(f"🎉 真实模型已成功导出至 {args.out}")
+        
+        # 3. 生成并保存 manifest.json
+        # 假设 manifest 和模型在同一个目录下
+        manifest_path = str(args.out).replace(".stl", "_manifest.json")
+        manifest_data = generate_mesh_manifest(
+            mesh=m,
+            source_mask_path=args.mask,
+            output_stl_path=args.out,
+            quality_report=report
+        )
+        save_manifest(manifest_data, Path(manifest_path))
+        
     except ValueError as e:
         print(f"程序中止: {e}")
