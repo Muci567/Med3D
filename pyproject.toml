@@ -19,9 +19,16 @@ dependencies = [
 dev = ["pytest>=8,<10", "pytest-cov>=5,<8"]
 ai = ["TotalSegmentator==2.18.0"]
 analysis = ["matplotlib>=3.8,<4"]
+reconstruction = [
+    "scikit-image>=0.22,<1",
+    "trimesh>=4.12,<5",
+    "fast-simplification>=0.1.13,<0.2",
+    "python-docx>=1.1,<2",
+]
 
 [project.scripts]
 med3d = "backend.cli:main"
+med3d-reconstruct = "backend.algorithms.reconstruction.pipeline:main"
 
 [tool.setuptools.packages.find]
 include = ["backend*"]

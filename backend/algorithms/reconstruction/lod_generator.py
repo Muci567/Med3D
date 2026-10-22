@@ -1,39 +1,32 @@
-# backend/algorithms/reconstruction/lod_generator.py
-import trimesh
-from pathlib import Path
-from typing import Dict
+"""Export the full surface and two independently checked decimated levels."""
 
-def generate_lods(mesh: trimesh.Trimesh, base_output_path: Path) -> Dict[str, Path]:
-    """
-    根据原始网格，生成高、中、低三档 LOD 模型。
-    返回一个字典，记录每档模型的保存路径。
-    """
-    lods = {}
-    
-    # 1. High (全量模型)
-    high_path = base_output_path.with_name(f"{base_output_path.stem}_high.stl")
-    mesh.export(high_path)
-    lods["high"] = high_path
-    print(f"生成 High LOD ({len(mesh.faces)} 面): {high_path}")
-    
-    # 2. Mid (约 30 万面)
-    if len(mesh.faces) > 300000:
-        mid_mesh = mesh.simplify_quadric_decimation(face_count=300000)
-    else:
-        mid_mesh = mesh.copy()
-    mid_path = base_output_path.with_name(f"{base_output_path.stem}_mid.stl")
-    mid_mesh.export(mid_path)
-    lods["mid"] = mid_path
-    print(f"生成 Mid LOD ({len(mid_mesh.faces)} 面): {mid_path}")
-    
-    # 3. Low (约 10 万面)
-    if len(mesh.faces) > 100000:
-        low_mesh = mesh.simplify_quadric_decimation(face_count=100000)
-    else:
-        low_mesh = mid_mesh.copy()
-    low_path = base_output_path.with_name(f"{base_output_path.stem}_low.stl")
-    low_mesh.export(low_path)
-    lods["low"] = low_path
-    print(f"生成 Low LOD ({len(low_mesh.faces)} 面): {low_path}")
-    
-    return lods
+from pathlib import Path
+
+from backend.algorithms.quality.mesh_check import check_mesh_quality
+from backend.io_formats.mesh.mesh_io import export_stl
+
+
+def generate_lods(mesh, base_output_path, *, mid_faces=300000, low_faces=100000):
+    for value in (mid_faces, low_faces):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 4:
+            raise ValueError("LOD face limits must be integers of at least 4.")
+    if low_faces > mid_faces:
+        raise ValueError("low_faces must not exceed mid_faces.")
+    base = Path(base_output_path)
+    levels = {"high": mesh.copy()}
+    for level, limit in (("mid", mid_faces), ("low", low_faces)):
+        levels[level] = (mesh.simplify_quadric_decimation(face_count=limit)
+                         if len(mesh.faces) > limit else mesh.copy())
+    # Validate every level before exporting any of them.
+    for level, surface in levels.items():
+        surface.fix_normals(multibody=False)
+        quality = check_mesh_quality(surface)
+        if not quality["passed"]:
+            raise ValueError(f"{level} LOD failed quality check: " + "; ".join(quality["issues"]))
+    base.parent.mkdir(parents=True, exist_ok=True)
+    paths = {}
+    for level, surface in levels.items():
+        path = base.with_name(f"{base.stem}_{level}.stl")
+        export_stl(surface, path)
+        paths[level] = path
+    return paths

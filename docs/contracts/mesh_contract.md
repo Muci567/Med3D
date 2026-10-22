@@ -1,54 +1,88 @@
-# 三维重建与输出交接规范（成员 2 交接给成员 3）
+# 三维重建输出契约 v1.1
 
-本规范定义了三维重建任务完成后，交由平台（前端/Web后端）展示和下载的文件组织结构及数据格式。所有输出必须严格遵循物理单位毫米（mm）与坐标系 RAS。
+本契约适用于 `fix/reconstruction-integration` 联调分支。算法分支和重建分支的功能已经接到同一条本地流程；Web API、Worker 和前端仍由成员 3 实现。
 
-## 输出文件目录结构
+## 输入与调用
 
-针对一次重建任务（假设针对某病例的 `liver` 标签），后台将生成如下独立目录。注意：清单 JSON 文件与所有的 STL 模型文件必须放在同一目录下。
+成员 1 提供原始网格上的 `mask.nii.gz`，背景为 0，肝脏预测标签为 1。成员 2 维护以下函数：
 
-outputs/
-└── case_{case_id}_mesh_{timestamp}/
-    ├── liver_high.stl          # 高精度模型（全量面片，用于下载/3D打印）
-    ├── liver_mid.stl           # 中等精度（约30万面，前端WebGL默认加载）
-    ├── liver_low.stl           # 低精度（约10万面，移动端/缩略图）
-    └── liver_manifest.json     # 模型信息清单
+```python
+from backend.algorithms.reconstruction.pipeline import run_reconstruction
 
-## manifest.json 数据结构契约
+manifest = run_reconstruction(
+    "outputs/liver_ai_verified/mask.nii.gz",
+    "outputs/liver_mesh_01/liver.stl",
+    label_id=1,
+    smoothing_iterations=10,
+)
+```
 
-前端需读取 `manifest.json` 来获取模型信息并初始化三维视图。该 JSON 文件与所有的 STL 文件存放在同一个任务文件夹中，且命名基于基础文件名（例如：模型叫 `liver_high.stl`，则清单统一叫 `liver_manifest.json`）。
+只重建所选标签；不自动合并其他标签。用人工标注时应先明确目标标签，不能将 MSD 的肿瘤标签 2 当成肝脏预测标签 1。不存在的标签、背景标签、无效几何信息均报错。
 
-数据结构示例：
+内部复用 `read_image(..., kind="label")`：数组为 xyz，完整 affine 映射至 RAS 毫米。NIfTI 的单位缩放、方向、原点和轴反射均由统一读取层处理；NRRD/MetaImage 的 LPS 转 RAS 沿用同一读取层。禁止在前端再翻转 XY 或把模型平移至原点后仍声称保留原图坐标。
+
+## 文件与路径
+
+```text
+outputs/liver_mesh_01/
+├── liver_high.stl
+├── liver_mid.stl
+├── liver_low.stl
+├── liver_report.docx
+└── liver_manifest.json
+```
+
+`--out .../liver.stl` 是命名基础，不额外生成 `liver.stl`。high 保留平滑后的完整面片；mid 最多 300000 面，low 最多 100000 面。面数低于限制时复制原网格，三档可以相同。简化后和 STL 读回后均执行基础质检。输出已有同名文件时拒绝覆盖，请选择新任务目录。
+
+清单中的 `output_file`、`lods.*.file` 和 `report_file` 都是相对清单所在目录的文件名，不能作为服务器本地绝对路径直接交给浏览器。平台将它们映射成受控下载 URL。`source_mask` 是来源记录，不是浏览器下载地址。
+
+## 主要清单字段
+
+```json
 {
-    "version": "1.0",
-    "geometry_type": "surface_mesh",
-    "coordinate_system": "RAS",
-    "unit": "mm",
-    "source_mask": "outputs/liver_demo_01/mask.nii.gz",
-    "output_file": "outputs/case_1_mesh_1019/liver_high.stl",
-    "n_vertices": 45210,
-    "n_faces": 90416,
-    "volume_mm3": 1124820.5,
-    "bbox_mm": [150.2, 120.5, 180.0],
-    "quality_check": {
-        "passed": true,
-        "details": {
-            "is_watertight": true,
-            "is_manifold": true
-        }
-    }
+  "version": "1.1",
+  "geometry_type": "surface_mesh",
+  "coordinate_system": "RAS",
+  "unit": "mm",
+  "source_mask": "outputs/liver_ai_verified/mask.nii.gz",
+  "label_id": 1,
+  "output_file": "liver_high.stl",
+  "default_lod": "mid",
+  "lods": {
+    "high": {"file": "liver_high.stl"},
+    "mid": {"file": "liver_mid.stl"},
+    "low": {"file": "liver_low.stl"}
+  },
+  "report_file": "liver_report.docx"
 }
+```
 
-字段说明：
-unit: 永远为 "mm"。前端在加载时，如果模型尺寸显示极小或极大，以该字段为准。
-bbox_mm: 模型在 X, Y, Z 轴上的物理包围盒尺寸。前端可根据此数据自动调整相机视口和比例尺。
-quality_check.passed: 如果为 false，前端应弹窗提示“模型质量未通过，可能无法用于3D打印”。
+上例只展示路径字段。真实清单还包含：
 
-## 接口与错误约定
+- 每档读回后的顶点/面片数、体积、RAS 包围盒和质量结果。
+- 顶层 `bbox_mm` 为三轴包围盒尺寸，`bounds_ras_mm` 为两行最小/最大坐标；单位均为 mm。
+- `processing.source_mask_sha256`、`label_id`、源网格、重建及简化参数、依赖版本、代码提交及 dirty 状态。`--mask test` 标记 `synthetic: true`，不能当真实病例验证。
+- `volume_mm3`、`area_mm2` 为平滑后 high 网格几何量。内腔按负向内表面扣除；网格体积与体素体积可能因表面插值和平滑略有不同，不能将差值当成分割精度。
 
-当成员 3 的 Web 后端（或 Worker）调用成员 2 的重建算法时，必须遵循以下约定：
+## 质检范围与失败语义
 
-成功状态：算法层执行完毕，不抛出任何异常。返回结果：生成上述第一点定义的目录下所有文件。提供给平台的接口：应将 liver_mid.stl 和 liver_manifest.json 的下载 URL 存储到数据库中，供前端调用。
+`quality_check.scope` 当前为 `basic_surface`。已检查非空、有限坐标、合法索引、水密性、每条边恰有两个面、面片绕序、正总体积和退化面。未实现全局自相交和顶点流形验证，因此：
 
-错误处理约定（质检拦截）：如果生成的网格未通过质检（如水密性、流形性失败），算法层将主动抛出 ValueError 异常，并附带具体的错误信息（例如 ValueError("网格质量不合格：模型不封闭。导出已中止。")）。此时 Web 后端需捕获此异常，向前端返回 HTTP 400 错误码。此时不生成 manifest.json，也不提供任何 STL 下载链接。前端收到 400 后，应弹窗提示用户：“模型质量检查未通过，请返回分割步骤进行修正。”
+```json
+{
+  "passed": true,
+  "scope": "basic_surface",
+  "unchecked": ["self_intersection", "vertex_manifold"],
+  "details": {
+    "has_self_intersection": null,
+    "is_manifold": null,
+    "is_edge_manifold": true
+  }
+}
+```
 
-空间坐标约定：所有传入的坐标参数（如测量工具的点击点）均默认是 RAS 物理坐标（毫米）。导出的 STL 模型顶点坐标直接使用物理坐标。
+`passed` 只表示已列出的基础检查通过，不代表全部检查、可直接 3D 打印或临床验证通过。平台应展示检查范围和未检查项，不能将 `null` 渲染成“无自相交/流形”。
+
+质量不合格或输入不合法抛出 `ValueError`；路径、覆盖或写出失败抛出 `OSError` 的子类；缺少可选依赖会报 `ImportError`。独立 CLI 处理运行期错误时返回退出码 2。Web 层负责映射状态码：输入/质检错误可用 400 或 422，依赖/磁盘故障应按服务故障处理，不应全部映射成用户输入错误。
+
+重建结果先在任务父目录内临时生成，成功后发布 STL、报告，最后写出清单。计算、质检或报告失败不发布新的成功文件；已经存在的文件不会覆盖。平台只应在函数成功返回后登记结果，不要扫描处理中目录来推断任务成功。这不是多进程任务锁或断电后的持久化事务；并发和异常进程清理由成员 3 管理。

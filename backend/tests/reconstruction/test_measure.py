@@ -1,5 +1,7 @@
 # backend/tests/reconstruction/test_measure.py
-import trimesh
+import pytest
+
+trimesh = pytest.importorskip("trimesh")
 from backend.algorithms.geometry.measure import (
     distance_between_points,
     angle_between_vectors,

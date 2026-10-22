@@ -22,6 +22,14 @@
 - `backend/model_adapters.py` 为项目新增适配器：限制输入 CT/HU、沿用模型训练预处理、将上游 liver 类映射到项目标签 1、保留源网格、记录实际权重 SHA256、隔离本地缓存。
 - 不将上游文章精度当作本项目实测值；此适配器当前不输出置信度图。
 
+## 三维重建依赖
+
+- scikit-image：https://github.com/scikit-image/scikit-image ，使用 `measure.marching_cubes` 提取标签表面，BSD-3-Clause 许可。
+- Trimesh：https://github.com/mikedh/trimesh ，使用 Taubin 平滑、网格几何计算和 STL 导出/读回，MIT 许可。
+- fast-simplification：https://github.com/pyvista/fast-simplification ，通过 Trimesh 接口做三角网格简化，MIT 许可。
+- python-docx：https://github.com/python-openxml/python-docx ，沿用成员 2 的 Word 报告模块，MIT 许可。
+- 以上通过 `reconstruction` 可选依赖安装，未复制上游算法源码；项目新增完整 affine 应用、反射与内腔绕序处理、输出清单、失败保护与回归测试。具体运行版本写入每次重建清单。
+
 ## 公开测试影像
 
 - 来自 TotalSegmentator 仓库固定提交 `a026545ece6708b0160068fb35e960d986cdcf34` 的 `tests/reference_files/example_ct.nii.gz`。

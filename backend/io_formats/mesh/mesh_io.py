@@ -1,24 +1,26 @@
-# backend/io_formats/mesh/mesh_io.py
-import trimesh
+"""Mesh writers; units and coordinate system are recorded in the manifest."""
+
 from pathlib import Path
 
-def export_stl(mesh: trimesh.Trimesh, filepath: Path, binary: bool = True) -> None:
-    """
-    导出为 STL 格式（默认二进制，单位mm）
-    """
-    mesh.export(filepath, file_type='stl', binary=binary)
-    print(f"已导出 STL: {filepath}")
+from trimesh.exchange.stl import export_stl as stl_bytes, export_stl_ascii
 
-def export_obj(mesh: trimesh.Trimesh, filepath: Path) -> None:
-    """
-    导出为 OBJ 格式（保留顶点和面片）
-    """
-    mesh.export(filepath, file_type='obj')
-    print(f"已导出 OBJ: {filepath}")
 
-def export_ply(mesh: trimesh.Trimesh, filepath: Path) -> None:
-    """
-    导出为 PLY 格式（支持标量场）
-    """
-    mesh.export(filepath, file_type='ply')
-    print(f"已导出 PLY: {filepath}")
+def export_stl(mesh, filepath, binary=True):
+    path = Path(filepath)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if binary:
+        path.write_bytes(stl_bytes(mesh))
+    else:
+        path.write_text(export_stl_ascii(mesh), encoding="ascii")
+
+
+def export_obj(mesh, filepath):
+    path = Path(filepath)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    mesh.export(path, file_type="obj")
+
+
+def export_ply(mesh, filepath):
+    path = Path(filepath)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    mesh.export(path, file_type="ply")

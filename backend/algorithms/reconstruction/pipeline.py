@@ -1,117 +1,177 @@
-# backend/algorithms/reconstruction/pipeline.py
-import os
-import datetime
+"""Reconstruct a labelmap in RAS millimetres, then publish a complete output set."""
+
+import argparse
+from datetime import datetime, timezone
+import hashlib
+from importlib.metadata import version
+import json
 from pathlib import Path
-import SimpleITK as sitk
+import shutil
+import sys
+from tempfile import TemporaryDirectory
+
 import numpy as np
+from skimage.measure import marching_cubes
 import trimesh
 
-# 导入你写好的所有模块
-from backend.io_formats.mesh.mesh_io import export_stl
+from backend.algorithms.geometry.measure import calculate_mesh_volume_area
 from backend.algorithms.quality.mesh_check import check_mesh_quality
 from backend.algorithms.reconstruction.lod_generator import generate_lods
+from backend.io_formats.images import read_image
 from backend.io_formats.mesh.manifest import generate_mesh_manifest, save_manifest
-from backend.algorithms.geometry.measure import calculate_mesh_volume_area
 from backend.io_formats.reports.report_gen import generate_report
+from backend.pipeline import git_revision
 
-def mask_to_mesh(mask_path: str, label_id: int = 1) -> trimesh.Trimesh:
-    """读取掩膜并生成三维网格，包含光顺、简化和强制质检。"""
-    print(f"读取掩膜: {mask_path}")
-    mask_img = sitk.ReadImage(mask_path)
-    binary_mask = sitk.BinaryThreshold(mask_img, lowerThreshold=label_id, upperThreshold=label_id)
-    
-    print("生成三维表面 (Marching Cubes)...")
-    mesh = sitk.MarchingCubes(binary_mask, 0.5, 0.0, 0.0)
-    
-    vertices = np.array([mesh.GetPoint(i) for i in range(mesh.GetNumberOfPoints())])
-    triangles = np.array([mesh.GetCell(i) for i in range(mesh.GetNumberOfCells())])
-    t_mesh = trimesh.Trimesh(vertices=vertices, faces=triangles, process=False)
-    
-    print(f"原始网格面片数: {len(t_mesh.faces)}")
-    
-    print("执行网格光顺...")
-    t_mesh = t_mesh.smoothed(iterations=15, lamb=0.5)
-    
-    if len(t_mesh.faces) > 300000:
-        print("执行网格简化...")
-        t_mesh = t_mesh.simplify_quadric_decimation(face_count=300000)
-        print(f"简化后网格面片数: {len(t_mesh.faces)}")
-        
-    t_mesh.fix_normals()
-    
-    print("正在执行导出前质量检查...")
-    report = check_mesh_quality(t_mesh)
+
+def _validate_parameters(label_id, smoothing_iterations):
+    if isinstance(label_id, bool) or not isinstance(label_id, (int, np.integer)) or not 1 <= label_id <= 255:
+        raise ValueError("label_id must be an integer from 1 to 255; 0 is background.")
+    if (isinstance(smoothing_iterations, bool)
+            or not isinstance(smoothing_iterations, (int, np.integer))
+            or not 0 <= smoothing_iterations <= 100):
+        raise ValueError("smoothing_iterations must be an integer from 0 to 100.")
+
+
+def _require_quality(mesh):
+    report = check_mesh_quality(mesh)
     if not report["passed"]:
-        print("\n❌ 质检不通过！阻断导出。问题如下：")
-        for issue in report["issues"]:
-            print(f"  - {issue}")
-        raise ValueError("网格质量不合格，导出已中止。")
-    print("✅ 质检通过！")
-    
-    return t_mesh
+        raise ValueError("Mesh quality check failed: " + "; ".join(report["issues"]))
+    return report
+
+
+def mask_to_mesh(mask_path, label_id=1, *, smoothing_iterations=10):
+    """Extract one label and apply the full xyz-to-RAS affine exactly once.
+
+    Padding closes structures touching the image boundary. This is a surface
+    approximation of the selected voxels, not a repair of missing anatomy.
+    """
+    _validate_parameters(label_id, smoothing_iterations)
+    volume = read_image(mask_path, kind="label")
+    binary = volume.data == label_id
+    if not binary.any():
+        raise ValueError(f"Label {label_id} is absent from the input mask.")
+
+    # The shared reader supplies xyz arrays and RAS mm, including NIfTI units.
+    # marching_cubes returns coordinates in the same axis order as its input.
+    vertices, faces, _, _ = marching_cubes(
+        np.pad(binary.astype(np.uint8), 1), level=0.5,
+        gradient_direction="ascent", allow_degenerate=False,
+    )
+    vertices = (vertices - 1) @ volume.affine[:3, :3].T + volume.affine[:3, 3]
+    if np.linalg.det(volume.affine[:3, :3]) < 0:
+        faces = faces[:, ::-1]
+    mesh = trimesh.Trimesh(vertices=vertices, faces=faces, process=True)
+    # Inner cavity shells must retain negative signed volume. Forcing every
+    # connected shell outward would incorrectly add cavities to the tissue.
+    mesh.fix_normals(multibody=False)
+    if smoothing_iterations:
+        trimesh.smoothing.filter_taubin(
+            mesh, lamb=0.5, nu=0.5, iterations=2 * smoothing_iterations,
+        )
+        mesh.fix_normals(multibody=False)
+    _require_quality(mesh)
+
+    with Path(mask_path).open("rb") as stream:
+        source_hash = hashlib.file_digest(stream, "sha256").hexdigest()
+    mesh.metadata["reconstruction"] = {
+        "source_mask_sha256": source_hash,
+        "source_geometry": volume.metadata(),
+        "label_id": int(label_id),
+        "parameters": {
+            "method": "marching_cubes", "level": 0.5, "padding_voxels": 1,
+            "gradient_direction": "ascent",
+            "smoothing": "taubin" if smoothing_iterations else "none",
+            "smoothing_iterations": int(smoothing_iterations),
+            "smoothing_passes": 2 * int(smoothing_iterations),
+        },
+    }
+    return mesh
+
+
+def run_reconstruction(mask_path, output_base, *, label_id=1, smoothing_iterations=10,
+                       mid_faces=300000, low_faces=100000):
+    """Publish a complete STL/report set, without overwriting existing files."""
+    _validate_parameters(label_id, smoothing_iterations)
+    base = Path(output_base)
+    if base.suffix.lower() != ".stl":
+        raise ValueError("Output base must end in .stl, e.g. outputs/case/liver.stl.")
+    names = [f"{base.stem}_{level}.stl" for level in ("high", "mid", "low")]
+    names += [f"{base.stem}_report.docx", f"{base.stem}_manifest.json"]
+    for name in names:
+        if (base.parent / name).exists():
+            raise FileExistsError(f"Output already exists: {base.parent / name}")
+
+    if str(mask_path) == "test":
+        mesh = trimesh.creation.icosphere(subdivisions=4, radius=10)
+        mesh.metadata["reconstruction"] = {"synthetic": True, "label_id": int(label_id)}
+    else:
+        mesh = mask_to_mesh(mask_path, label_id, smoothing_iterations=smoothing_iterations)
+    quality = _require_quality(mesh)
+    volume_mm3, area_mm2 = calculate_mesh_volume_area(mesh)
+    base.parent.mkdir(parents=True, exist_ok=True)
+    published = []
+    # Computation/report failures leave no published STL or success manifest.
+    with TemporaryDirectory(prefix=".mesh-stage-", dir=base.parent) as staging:
+        stage = Path(staging)
+        lods = generate_lods(mesh, stage / base.name, mid_faces=mid_faces, low_faces=low_faces)
+        manifest = generate_mesh_manifest(
+            mesh, str(mask_path), lods["high"], quality,
+            label_id=label_id, lod_paths=lods,
+        )
+        manifest["processing"] = {
+            **mesh.metadata["reconstruction"],
+            "mid_faces": mid_faces, "low_faces": low_faces,
+            "code": git_revision(),
+            "versions": {name: version(name) for name in (
+                "numpy", "scikit-image", "trimesh", "fast-simplification", "python-docx",
+            )},
+        }
+        manifest["created_at_utc"] = datetime.now(timezone.utc).isoformat()
+        manifest["report_file"] = names[-2]
+        generate_report(
+            case_info={"anon_code": "SYNTHETIC" if str(mask_path) == "test" else Path(mask_path).parent.name,
+                       "body_part": f"标签 {label_id}", "modality": "UNKNOWN",
+                       "timestamp": manifest["created_at_utc"]},
+            output_path=str(stage / names[-2]),
+            measurements={"表面积": f"{area_mm2:.2f} mm²"},
+            volume_data={"重建体积": volume_mm3},
+        )
+        save_manifest(manifest, stage / names[-1])
+        try:
+            # Manifest last: its presence marks a complete published run.
+            for name in names:
+                destination = base.parent / name
+                with destination.open("xb") as output:
+                    published.append(destination)
+                    with (stage / name).open("rb") as source:
+                        shutil.copyfileobj(source, output)
+        except Exception:
+            for path in published:
+                path.unlink(missing_ok=True)
+            raise
+    return manifest
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Labelmap to STL in RAS millimetres")
+    parser.add_argument("--mask", required=True, help="Labelmap path, or 'test' for an explicit synthetic sphere")
+    parser.add_argument("--out", required=True, help="Base filename, e.g. outputs/case/liver.stl")
+    parser.add_argument("--label", type=int, default=1)
+    parser.add_argument("--smoothing-iterations", type=int, default=10, help="Taubin shrink/dilate pairs; 0 disables smoothing")
+    parser.add_argument("--mid-faces", type=int, default=300000)
+    parser.add_argument("--low-faces", type=int, default=100000)
+    args = parser.parse_args(argv)
+    try:
+        result = run_reconstruction(
+            args.mask, args.out, label_id=args.label, smoothing_iterations=args.smoothing_iterations,
+            mid_faces=args.mid_faces, low_faces=args.low_faces,
+        )
+    except (ValueError, OSError, RuntimeError, ImportError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+    print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+    return 0
 
 
 if __name__ == "__main__":
-    import argparse
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--mask", required=True, help="输入 mask.nii.gz 路径，或输入 'test' 生成测试球体")
-    parser.add_argument("--out", required=True, help="输出基础路径（如 outputs/liver.stl）")
-    parser.add_argument("--label", type=int, default=1, help="目标标签ID")
-    args = parser.parse_args()
-
-    out_dir = os.path.dirname(args.out)
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
-
-    # ================== 获取网格（测试或真实） ==================
-    if args.mask == "test":
-        print(">>> 没有真实数据，生成一个测试球体...")
-        m = trimesh.creation.icosphere(subdivisions=4, radius=10)
-        m.fix_normals()
-    else:
-        try:
-            m = mask_to_mesh(args.mask, args.label)
-        except Exception as e:
-            print(f"程序中止: {e}")
-            exit(1)
-
-    # ================== 核心大串联开始 ==================
-    
-    print("\n>>> 1. 计算体积和面积...")
-    vol, area = calculate_mesh_volume_area(m)
-    print(f"模型体积: {vol:.2f} mm³, 表面积: {area:.2f} mm²")
-
-    print("\n>>> 2. 生成并导出三档 LOD 模型...")
-    lods_dict = generate_lods(m, Path(args.out))
-    
-    print("\n>>> 3. 生成 manifest.json 清单...")
-    report = check_mesh_quality(m) 
-    manifest_path = str(args.out).replace(".stl", "_manifest.json")
-    manifest_data = generate_mesh_manifest(
-        mesh=m,
-        source_mask_path=args.mask,
-        output_stl_path=args.out,
-        quality_report=report
-    )
-    save_manifest(manifest_data, Path(manifest_path))
-
-    print("\n>>> 4. 生成 Word 报告...")
-    case_info = {
-        "anon_code": "TEST-0001" if args.mask == "test" else Path(args.mask).parent.name,
-        "body_part": "肝脏" if args.label == 1 else "目标组织",
-        "modality": "CT",
-        "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    }
-    measurements = {"表面积": f"{area:.2f} mm²"}
-    volume_data = {"重建体积": vol}
-    
-    report_path = str(args.out).replace(".stl", "_report.docx")
-    generate_report(
-        case_info=case_info,
-        output_path=report_path,
-        screenshot_path=None, 
-        measurements=measurements,
-        volume_data=volume_data
-    )
-
-    print(f"\n🎉🎉🎉 流程彻底跑通！所有文件已保存在 {out_dir} 目录下。")
+    raise SystemExit(main())
