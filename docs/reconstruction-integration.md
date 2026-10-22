@@ -38,10 +38,12 @@
 
 ## 已验证范围
 
-真实输入为 `outputs/liver_ai_verified/mask.nii.gz`，标签 1、原网格 3 mm。修复运行产物位于本地 `outputs/integration_cavity_fixed_20261022/`，三个 STL 均为 27342 面；该样例低于简化门槛，因此三档相同，简化路径由额外的低面数上限回归测试覆盖。
+真实输入为 `outputs/liver_ai_verified/mask.nii.gz`，标签 1、原网格 3 mm。最终产物位于本地 `outputs/integration_verified_20261022/`，在干净实现提交 `5572257` 下通过已安装的 `med3d-reconstruct.exe` 入口生成。三个 STL 均为 27342 面；该样例低于简化门槛，因此三档相同，简化路径由额外的低面数上限回归测试覆盖。
 
 此样例 high 网格体积约 1123.01 mL，源掩膜体素体积为 1124.82 mL，相差约 -0.16%。STL 读回后水密、绕序一致、总体积为正，模型清单引用的文件均存在。该结果是处理流程和几何一致性的功能验证，不是独立人工真值验证、打印认证或临床结论。
 
 完整回归为 95 项通过，其中重建相关 22 项，原影像算法 73 项。60 条警告来自 SimpleITK SWIG 和 scikit-image 对 NumPy 2.5 的弃用提示，未隐藏或忽略。测试日志位于本地 `outputs/integration_check_20261022/fixed_all_tests.txt`。
+
+可随 Git 共享的 [验证记录](experiments/reconstruction-integration-20261022.json) 保存实现提交、源掩膜及导出文件 SHA256、读回面数/体积、RAS 包围盒、参数、依赖版本和测试数量，不包含影像或模型文件。
 
 自相交和顶点流形检查仍待成员 2 实现；Web 模型查看、任务服务和外部软件人工验收仍待后续完成。

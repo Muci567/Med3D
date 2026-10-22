@@ -1,0 +1,115 @@
+{
+  "date": "2026-10-22",
+  "scope": "Functional integration with an existing CT liver prediction; not independent segmentation accuracy or print certification.",
+  "implementation": {
+    "commit": "5572257f074addfd88fb0681cd12ef90ab936c6c",
+    "dirty": false
+  },
+  "source_mask": "outputs/liver_ai_verified/mask.nii.gz",
+  "source_mask_sha256": "1d21aceb595f25725d13d9220300d05a310486868c39635f9240385a8672e394",
+  "label_id": 1,
+  "coordinate_system": "RAS",
+  "unit": "mm",
+  "output_directory": "outputs/integration_verified_20261022",
+  "created_at_utc": "2026-10-22T09:29:57.986897+00:00",
+  "voxel_volume_mm3": 1124820.0,
+  "high_mesh_volume_mm3": 1123009.2423833932,
+  "relative_volume_change_percent": -0.16098198970562194,
+  "lods": {
+    "high": {
+      "file": "liver_high.stl",
+      "file_sha256": "2b721f29c7c6e96db2ee7a39518c44dee1dbb355f93ac58fa42209fc813165df",
+      "n_vertices": 13665,
+      "n_faces": 27342,
+      "volume_mm3": 1123009.2404838388,
+      "bounds_ras_mm": [
+        [
+          -80.18306732177734,
+          84.59695434570312,
+          302.4994201660156
+        ],
+        [
+          135.814453125,
+          272.6155090332031,
+          429.07305908203125
+        ]
+      ],
+      "is_watertight": true,
+      "is_winding_consistent": true
+    },
+    "mid": {
+      "file": "liver_mid.stl",
+      "file_sha256": "2b721f29c7c6e96db2ee7a39518c44dee1dbb355f93ac58fa42209fc813165df",
+      "n_vertices": 13665,
+      "n_faces": 27342,
+      "volume_mm3": 1123009.2404838388,
+      "bounds_ras_mm": [
+        [
+          -80.18306732177734,
+          84.59695434570312,
+          302.4994201660156
+        ],
+        [
+          135.814453125,
+          272.6155090332031,
+          429.07305908203125
+        ]
+      ],
+      "is_watertight": true,
+      "is_winding_consistent": true
+    },
+    "low": {
+      "file": "liver_low.stl",
+      "file_sha256": "2b721f29c7c6e96db2ee7a39518c44dee1dbb355f93ac58fa42209fc813165df",
+      "n_vertices": 13665,
+      "n_faces": 27342,
+      "volume_mm3": 1123009.2404838388,
+      "bounds_ras_mm": [
+        [
+          -80.18306732177734,
+          84.59695434570312,
+          302.4994201660156
+        ],
+        [
+          135.814453125,
+          272.6155090332031,
+          429.07305908203125
+        ]
+      ],
+      "is_watertight": true,
+      "is_winding_consistent": true
+    }
+  },
+  "parameters": {
+    "method": "marching_cubes",
+    "level": 0.5,
+    "padding_voxels": 1,
+    "gradient_direction": "ascent",
+    "smoothing": "taubin",
+    "smoothing_iterations": 10,
+    "smoothing_passes": 20
+  },
+  "versions": {
+    "numpy": "2.5.1",
+    "scikit-image": "0.26.0",
+    "trimesh": "4.12.2",
+    "fast-simplification": "0.1.13",
+    "python-docx": "1.2.0"
+  },
+  "quality_scope": "basic_surface",
+  "unchecked": [
+    "self_intersection",
+    "vertex_manifold"
+  ],
+  "tests": {
+    "total_passed": 95,
+    "reconstruction": 22,
+    "imaging": 73,
+    "failures_or_errors": 0,
+    "warnings": 60,
+    "warning_sources": [
+      "SimpleITK SWIG deprecations",
+      "scikit-image with NumPy 2.5 deprecations"
+    ]
+  }
+}
