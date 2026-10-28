@@ -1,112 +1,21 @@
-from fastapi import FastAPI, File, UploadFile, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
-import shutil
-from pathlib import Path
-import matplotlib.pyplot as plt
-import numpy as np
-import trimesh
+from backend.app.api.v1.endpoints import router as api_router
 
-from backend.app.services.pipeline_service import run_auto_segmentation, get_volume_stats, build_3d_model
-from backend.io_formats.reports.report_gen import generate_report
+app = FastAPI(title="MedRecon API", description="医学影像三维重建系统后端接口")
 
-app = FastAPI(title="MedRecon API")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+# 允许跨域请求
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], 
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
-# 使用绝对路径确保万无一失
-BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent
-WORKSPACE = BASE_DIR / "workspace"
-WORKSPACE.mkdir(exist_ok=True)
+# 【核心重构】将 /api/v1/endpoints.py 里的所有接口挂载到 /api 路径下
+app.include_router(api_router, prefix="/api")
 
-INPUT_FILE = WORKSPACE / "input.nii.gz"
-MASK_FILE = WORKSPACE / "mask.nii.gz"
-STL_FILE = WORKSPACE / "model_mid.stl"
-PREVIEW_FILE = WORKSPACE / "preview.png"
-
-@app.post("/api/upload")
-async def upload_file(file: UploadFile = File(...)):
-    # 无论传什么，强制命名为 input.nii.gz 覆盖旧文件
-    with open(INPUT_FILE, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-    print(f"\n✅✅✅ [后端终端] 收到真实上传文件: {file.filename}, 已保存为 input.nii.gz")
-    return {"status": "success", "filename": file.filename}
-
-@app.post("/api/segment")
-async def segment(algorithm: str = "nnunet"):
-    if not INPUT_FILE.exists():
-        raise HTTPException(status_code=400, detail="未找到影像")
-    
-    print(f"\n🔥🔥🔥 [后端终端] 开始执行分割, 算法: {algorithm}")
-    if MASK_FILE.exists(): MASK_FILE.unlink() # 强制删除旧掩膜
-    
-    run_auto_segmentation(str(INPUT_FILE), str(MASK_FILE), algorithm=algorithm)
-    return {"status": "success"}
-
-@app.get("/api/volume")
-async def get_volume():
-    if not MASK_FILE.exists():
-        raise HTTPException(status_code=400, detail="尚未生成掩膜")
-    stats = get_volume_stats(str(MASK_FILE))
-    return {"status": "success", "data": stats}
-
-@app.post("/api/reconstruct")
-async def reconstruct():
-    if not MASK_FILE.exists():
-        raise HTTPException(status_code=400, detail="尚未生成掩膜")
-    
-    print(f"\n🚀🚀🚀 [后端终端] 开始三维重建")
-    if STL_FILE.exists(): STL_FILE.unlink() # 强制删除旧模型
-    
-    try:
-        mesh_path = build_3d_model(str(MASK_FILE), str(WORKSPACE))
-        mesh = trimesh.load(mesh_path)
-        print(f"🎉🎉🎉 [后端终端] 重建完成，真实面片数: {len(mesh.faces)}")
-        return {
-            "status": "success", 
-            "mesh_name": Path(mesh_path).name,
-            "faces": len(mesh.faces),
-            "is_watertight": bool(mesh.is_watertight)
-        }
-    except Exception as e:
-        print(f"❌❌❌ [后端报错] {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/api/download_stl/{filename}")
-async def download_stl(filename: str):
-    if STL_FILE.exists():
-        return FileResponse(STL_FILE, media_type="application/octet-stream", filename=filename)
-    raise HTTPException(status_code=404)
-
-@app.get("/api/preview")
-async def get_preview(z: int = -1):
-    if not MASK_FILE.exists():
-        raise HTTPException(status_code=400)
-    
-    from backend.io_formats.images import read_image
-    vol = read_image(str(MASK_FILE), kind="label")
-    data = vol.data
-    mid_z = data.shape[2] // 2 if (z < 0 or z >= data.shape[2]) else z
-    
-    fig = plt.figure(figsize=(6, 6), facecolor='white')
-    ax = fig.add_axes([0, 0, 1, 1]) 
-    ax.imshow(data[:, :, mid_z], cmap='bone')
-    ax.axis('off')
-    fig.savefig(PREVIEW_FILE, dpi=150, bbox_inches='tight', pad_inches=0)
-    plt.close()
-    return FileResponse(PREVIEW_FILE, media_type="image/png")
-
-@app.post("/api/report")
-async def create_report():
-    stats = get_volume_stats(str(MASK_FILE))
-    report_path = WORKSPACE / "report.docx"
-    mock_case_info = {"anon_code": "CASE-001", "body_part": "靶区", "modality": "CT", "timestamp": "2026-10-23"}
-    vol_dict = {"靶区体积": stats["volume_ml"] * 1000.0}
-    generate_report(case_info=mock_case_info, output_path=str(report_path), volume_data=vol_dict)
-    return {"status": "success"}
-
-@app.get("/api/download_report")
-async def download_report():
-    file_path = WORKSPACE / "report.docx"
-    if file_path.exists():
-        return FileResponse(file_path, filename="MedRecon_Report.docx")
-    raise HTTPException(status_code=404)
+# 健康检查接口，证明服务活着
+@app.get("/")
+def health_check():
+    return {"status": "ok", "message": "MedRecon API Server is running!"}
