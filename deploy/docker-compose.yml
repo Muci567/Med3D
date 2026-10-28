@@ -1,25 +1,20 @@
-version: '3.8'
-
 services:
   backend:
-    build: 
+    build:
       context: ..
       dockerfile: deploy/Dockerfile.backend
-    ports:
-      - "8000:8000"
+      args:
+        MED3D_EXTRAS: ${MED3D_EXTRAS:-platform,reconstruction}
     volumes:
       - ../workspace:/app/workspace
+      - ../models:/app/models
+    restart: unless-stopped
 
   frontend:
     build:
       context: ../frontend
-      dockerfile: Dockerfile
     ports:
-      - "80:80"
+      - "127.0.0.1:8080:80"
     depends_on:
       - backend
-
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
+    restart: unless-stopped

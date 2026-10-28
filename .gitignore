@@ -151,5 +151,3 @@ node_modules/
 # 运行产生的临时/结果文件 
 workspace/
 *.stl
-*.png
-*.json

@@ -89,9 +89,12 @@ def mask_to_mesh(mask_path, label_id=1, *, smoothing_iterations=10):
 
 
 def run_reconstruction(mask_path, output_base, *, label_id=1, smoothing_iterations=10,
-                       mid_faces=300000, low_faces=100000):
+                       mid_faces=300000, low_faces=100000, case_info=None,
+                       source_volume_mm3=None):
     """Publish a complete STL/report set, without overwriting existing files."""
     _validate_parameters(label_id, smoothing_iterations)
+    if source_volume_mm3 is not None and (not np.isfinite(source_volume_mm3) or source_volume_mm3 <= 0):
+        raise ValueError("Source voxel volume must be finite and positive.")
     base = Path(output_base)
     if base.suffix.lower() != ".stl":
         raise ValueError("Output base must end in .stl, e.g. outputs/case/liver.stl.")
@@ -128,13 +131,19 @@ def run_reconstruction(mask_path, output_base, *, label_id=1, smoothing_iteratio
         }
         manifest["created_at_utc"] = datetime.now(timezone.utc).isoformat()
         manifest["report_file"] = names[-2]
-        generate_report(
-            case_info={"anon_code": "SYNTHETIC" if str(mask_path) == "test" else Path(mask_path).parent.name,
+        if source_volume_mm3 is not None:
+            manifest["source_voxel_volume_mm3"] = float(source_volume_mm3)
+        report_case = {"anon_code": "SYNTHETIC" if str(mask_path) == "test" else Path(mask_path).parent.name,
                        "body_part": f"标签 {label_id}", "modality": "UNKNOWN",
-                       "timestamp": manifest["created_at_utc"]},
+                       "timestamp": manifest["created_at_utc"], **(case_info or {})}
+        volumes = {"重建体积": volume_mm3}
+        if source_volume_mm3 is not None:
+            volumes["分割体素体积"] = source_volume_mm3
+        generate_report(
+            case_info=report_case,
             output_path=str(stage / names[-2]),
             measurements={"表面积": f"{area_mm2:.2f} mm²"},
-            volume_data={"重建体积": volume_mm3},
+            volume_data=volumes,
         )
         save_manifest(manifest, stage / names[-1])
         try:

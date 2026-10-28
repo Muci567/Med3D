@@ -1,0 +1,13 @@
+.git
+.venv
+**/__pycache__
+**/node_modules
+**/dist
+workspace
+data
+models
+outputs
+third_party_cache
+*.docx
+*.xlsx
+.env

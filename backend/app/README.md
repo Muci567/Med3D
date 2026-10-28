@@ -1,14 +1,14 @@
 # Web 后端
 
-负责人：成员 3。当前为目录骨架，没有应用入口或可启动服务。
+负责人：成员 3。已实现 FastAPI 病例管理、真实算法后台任务、切片/掩膜叠加和受控文件下载。
 
-建议采用 FastAPI；具体初始化、依赖声明与启动命令由成员 3 补充。算法代码已在上级目录实现，服务层调用现有算法，避免复制到路由中。
+项目根目录安装 `pip install -e ".[platform,reconstruction]"`，运行 `python -m workers.start_worker`。接口文档在 `/docs`；前端开发服务器通过同源 `/api` 代理访问后端。
 
-- `core/`：配置、安全、日志和统一异常。
-- `api/v1/`：HTTP 路由。
-- `models/`：数据库模型，不存模型权重。
-- `schemas/`：请求与响应结构。
-- `services/`：病例、文件、掩膜版本及业务编排。
-- `tasks/`：异步分割、重建任务定义。
+- `core/`：工作目录、模型缓存配置。
+- `api/v1/`：实际挂载于 `/api` 的 HTTP 路由。
+- `schemas/`：Pydantic 请求校验。
+- `services/`：调用成员一 `run_segmentation` 和成员二 `run_reconstruction`。
+- `tasks/`：单进程本地任务队列、病例/任务 JSON 持久化和重启处理。
+- `models/`：数据库预留，当前未使用数据库。
 
-首个任务为上传影像、创建任务、查询状态和取得结果。长任务交给 Worker，任务状态与错误约定见 `docs/contracts/`。整体交接见 [分工说明](../../docs/team-architecture.md)。
+启动、文件布局和验证见 [平台联调说明](../../docs/platform-integration.md)，接口见 [HTTP 契约](../../docs/contracts/platform-api.md)。当前不支持多 ASGI worker、鉴权或任务取消。

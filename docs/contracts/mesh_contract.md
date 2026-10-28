@@ -1,6 +1,6 @@
 # 三维重建输出契约 v1.1
 
-本契约适用于 `fix/reconstruction-integration` 联调分支。算法分支和重建分支的功能已经接到同一条本地流程；Web API、Worker 和前端仍由成员 3 实现。
+本契约适用于 `fix/reconstruction-integration` 及 `fix/platform-integration`。平台已复用同一重建流程，任务结果将相对文件名映射为下载 URL，详见 [HTTP 契约](platform-api.md)。
 
 ## 输入与调用
 
@@ -63,6 +63,7 @@ outputs/liver_mesh_01/
 - 顶层 `bbox_mm` 为三轴包围盒尺寸，`bounds_ras_mm` 为两行最小/最大坐标；单位均为 mm。
 - `processing.source_mask_sha256`、`label_id`、源网格、重建及简化参数、依赖版本、代码提交及 dirty 状态。`--mask test` 标记 `synthetic: true`，不能当真实病例验证。
 - `volume_mm3`、`area_mm2` 为平滑后 high 网格几何量。内腔按负向内表面扣除；网格体积与体素体积可能因表面插值和平滑略有不同，不能将差值当成分割精度。
+- 平台调用可传入 `case_info` 和 `source_volume_mm3`，使 Word 报告使用实际匿名病例编号、模态和分割体素体积；清单相应增加可选 `source_voxel_volume_mm3`。CLI 默认行为兼容原契约。
 
 ## 质检范围与失败语义
 

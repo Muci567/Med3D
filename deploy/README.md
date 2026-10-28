@@ -1,7 +1,7 @@
 # 部署配置
 
-负责人：成员 3。当前仅为目录占位，没有可执行的部署配置。
+`docker compose -f deploy/docker-compose.yml up --build` 构建后端和前端/Nginx。页面绑定本机 `127.0.0.1:8080`，后端通过内部网络访问；workspace 和 models 持久化。
 
-确认实际服务和启动方式后，在此维护 Docker Compose、反向代理、数据库初始化及环境变量示例。部署应包含前端、Web 后端、Worker 和选定的数据/队列服务。
+默认安装 platform/reconstruction，不安装 AI 或使用 Redis。AI 构建依赖可通过 `MED3D_EXTRAS=platform,reconstruction,ai` 选择，需另行准备权重与计算资源。当前必须单个 ASGI worker。
 
-环境变量示例只使用占位值；真实配置与密钥保留在本地。影像、权重和运行结果使用持久化卷，不能依赖容器临时目录。完成配置后补充真实启动、停止与验证方法。
+Dockerfile、Nginx、Compose 已补齐，但本机无 Docker，因此容器构建运行未验收。[已验证的本地启动与限制](../docs/platform-integration.md)

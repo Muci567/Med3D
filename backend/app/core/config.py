@@ -1,14 +1,7 @@
+"""Local configuration; importing this module does not create files."""
 import os
 from pathlib import Path
 
-class Settings:
-    PROJECT_NAME = "MedRecon"
-    API_V1_STR = "/api/v1"
-    # 自动获取项目根目录
-    BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent
-    WORKSPACE_DIR = BASE_DIR / "workspace"
-    
-    def __init__(self):
-        self.WORKSPACE_DIR.mkdir(parents=True, exist_ok=True)
-
-settings = Settings()
+BASE_DIR = Path(__file__).resolve().parents[3]
+WORKSPACE_DIR = Path(os.environ.get("MED3D_WORKSPACE", BASE_DIR / "workspace")).resolve()
+MODEL_CACHE = Path(os.environ.get("MED3D_MODEL_CACHE", BASE_DIR / "models/totalsegmentator")).resolve()

@@ -1,6 +1,6 @@
 # 项目目录与分工说明
 
-本说明用于三人并行开发 Med3D。在 `fix/reconstruction-integration` 联调分支中，成员 1 的影像与算法已有可运行实现，成员 2 的三维重建及 STL 输出已接通；成员 3 的目录仍为占位，尚无 Web API、前端页面、任务服务或部署。运行方法与职责边界见 [重建联调说明](reconstruction-integration.md)。
+本说明用于三人并行开发 Med3D。在 `fix/platform-integration` 中，成员 1 的影像与算法、成员 2 的三维重建及导出、成员 3 的 API、前端和本地任务队列已联通。启动和验收见 [平台联调说明](platform-integration.md)，算法空间约定见 [重建联调说明](reconstruction-integration.md)。
 
 目前按角色分工，具体姓名由小组自行对应：成员 1 为影像与算法，成员 2 为三维重建与输出，成员 3 为平台与前端。
 
@@ -24,7 +24,7 @@ Med3D/
 │   │   ├── dicom.py               # 成员 1：DICOM 导入，已有实现
 │   │   ├── mesh/                  # 成员 2：模型读写与清单
 │   │   └── reports/               # 成员 2：Word 测量报告
-│   ├── app/                       # 成员 3：Web 后端，占位
+│   ├── app/                       # 成员 3：FastAPI、病例与本地异步任务
 │   │   ├── core/                  # 配置、日志、安全、异常
 │   │   ├── api/v1/                # HTTP 路由
 │   │   ├── models/                # 数据库模型
@@ -34,12 +34,12 @@ Med3D/
 │   ├── tests/
 │   │   ├── test_*.py              # 成员 1：已有回归测试
 │   │   ├── reconstruction/        # 成员 2：重建与格式回归测试
-│   │   └── platform/              # 成员 3：接口与任务测试，占位
+│   │   └── platform/              # 成员 3：接口与跨模块集成测试
 │   ├── model_adapters.py          # 成员 1：模型加载与推理，已有实现
 │   ├── pipeline.py                # 成员 1：影像分割流程，已有实现
 │   ├── batch.py                   # 成员 1：批量推理、评测与报告，已有实现
 │   └── cli.py                     # 成员 1：独立命令行，已有实现
-├── frontend/                      # 成员 3：Web 前端，占位
+├── frontend/                      # 成员 3：Vue 3 + Element Plus + Three.js
 │   ├── public/
 │   ├── src/
 │   │   ├── views/                 # 病例、影像处理、结果等页面
@@ -54,8 +54,8 @@ Med3D/
 │   │   ├── styles/                # 样式
 │   │   └── assets/                # 源码使用的静态资源
 │   └── tests/
-├── workers/                       # 成员 3：Worker 启动与镜像，占位
-├── deploy/                        # 成员 3：服务编排与部署，占位
+├── workers/                       # 成员 3：API 与内置计算队列启动入口
+├── deploy/                        # 成员 3：Compose、后端 Dockerfile
 ├── scripts/                       # 已有样例与权重下载脚本，共享
 ├── docs/
 │   ├── team-architecture.md       # 本说明
@@ -111,9 +111,9 @@ Med3D/
 - 将成员 1 的分割、成员 2 的重建接入后台任务；页面展示真实进度与错误。
 - 完成配置、日志、必要权限、Worker 启动与部署。
 
-技术文档建议 FastAPI、Vue 3 + TypeScript + Vite、Pinia、vtk.js，以及 Celery/Redis；这些组件目前没有在新增目录中安装或初始化。由成员 3 根据协商结果创建应用入口、`package.json`、依赖锁文件和实际服务配置，再补充启动说明。
+实际采用 FastAPI、Vue 3 JavaScript + Vite、Element Plus 和 Three.js。任务使用单个后台计算线程并持久化 JSON 状态，不依赖 Redis/Celery；多进程部署和取消尚未实现。目录树中 router、stores、数据库与编辑器目录仍为后续预留，不代表已实现。
 
-首个任务是建立最小应用，让用户能上传一例 CT、创建分割任务、查看状态并取得掩膜。三维查看可先用成员 2 的固定模型样例接入，之后再联通重建任务。需要模拟数据时显式标注，不能把模拟响应当成算法已执行。
+已完成上传 NIfTI/DICOM、真实算法任务提交与状态查询、原图/掩膜叠加、三维 LOD 查看、STL/清单/Word 下载。病例与每次运行独立保存，重复分割会解除旧重建关联但保留历史文件。人工画笔、擦除和完整版本管理仍待实现。
 
 ## 首轮交接约定
 
@@ -140,13 +140,13 @@ Med3D/
 
 服务层传入已校验的输入引用和参数，调用算法并登记结果。数据库读写、上传文件保存和任务状态更新由平台负责；算法模块接收数据并执行计算。长任务通过 Worker 执行，避免阻塞 Web 请求。
 
-API 的请求响应、任务状态、取消和错误码在 `docs/contracts/` 约定；本次没有预建路由或可运行服务。空间约定与现有文件输出以已实现算法为基准，新增字段和行为先共同确认，避免前后端各自猜测。
+API 的请求响应、任务状态和错误码见 [HTTP 契约](contracts/platform-api.md)。空间约定与文件输出以已实现算法为基准，平台统一调用 `run_segmentation` 和 `run_reconstruction`，不维护替代分割或重建算法。
 
 ## 共享文件与依赖
 
 `README.md`、`pyproject.toml`、`.gitignore`、`docs/contracts/` 和空间约定是共享内容，修改前先沟通。各成员分别在负责目录维护说明及测试；成员 2、成员 3 将新增依赖整理为对应可选依赖组或服务配置，避免让基础影像命令必须安装全部平台、前端和几何依赖。
 
-`pyproject.toml` 已声明影像基础、AI、测试和 `reconstruction` 可选依赖；`frontend/` 没有 `package.json`，`deploy/` 没有可执行 Compose 配置，因此现在不能运行完整 Web 系统。不要添加无法启动的伪配置来表示功能完成。
+`pyproject.toml` 声明影像基础以及 `ai`、`dev`、`reconstruction`、`platform` 可选依赖。前端有 `package.json` 和锁文件，部署提供 Dockerfile、Nginx 与 Compose。启动、已验证范围及未验证的容器部署见平台联调说明。
 
 ## Git 协作与阶段验收
 

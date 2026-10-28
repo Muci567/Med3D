@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from backend.algorithms.volume import ImageVolume
 # 模拟你的体积计算逻辑
 def test_volume_calc():
@@ -10,5 +11,5 @@ def test_volume_calc():
     # 物理体积 = 27 * 8 = 216 mm³
     vol = ImageVolume(data=data, affine=affine, kind="label")
     voxel_vol = abs(np.linalg.det(vol.affine[:3, :3])) # 8
-    assert np.sum(vol.data > 0) * voxel_vol == 216
+    assert np.sum(vol.data > 0) * voxel_vol == pytest.approx(216)
     print("测试通过！")

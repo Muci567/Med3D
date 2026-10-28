@@ -1,7 +1,19 @@
 # Med3D
 医学影像三维分割与重建项目
 
-项目按三人协作开发。在 `fix/reconstruction-integration` 联调分支中，成员 1 的影像分割已接通成员 2 的三维重建和 STL 输出；成员 3 的平台与前端仍为目录占位。
+项目按三人协作开发。在 `fix/platform-integration` 联调分支中，成员 1 的影像分割、成员 2 的 RAS/mm 三维重建与导出、成员 3 的 FastAPI/Vue 平台已串联为真实任务流程。
+
+完整系统启动与验收见 [平台联调说明](docs/platform-integration.md)，接口见 [HTTP 契约](docs/contracts/platform-api.md)。基本流程为：上传 NIfTI/DICOM → 分割 → 原图/掩膜叠加 → 三维重建 → 查看和下载三档 STL、清单及 Word 报告。
+
+```powershell
+.venv/Scripts/python.exe -m pip install -e ".[dev,reconstruction,platform]"
+.venv/Scripts/python.exe -m workers.start_worker
+# 另一个终端，在 frontend 目录执行：
+npm ci
+npm run dev
+```
+
+打开 http://127.0.0.1:5173 。真实肝脏 AI 另需 `ai` 依赖和模型权重；阈值/区域增长不需要权重。平台当前为本地单进程任务队列，不支持多 ASGI worker、任务取消、人工画笔版本或多用户鉴权。
 
 三人先阅读：[项目目录与分工说明](docs/team-architecture.md)。其中明确各目录负责人、交接文件、首个开发任务与 Git 协作方式。
 

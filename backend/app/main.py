@@ -1,21 +1,27 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from backend.app.api.v1.endpoints import router as api_router
 
-app = FastAPI(title="MedRecon API", description="医学影像三维重建系统后端接口")
+from backend.app.api.v1.endpoints import router
+from backend.app.core.config import MODEL_CACHE, WORKSPACE_DIR
+from backend.app.tasks.manager import TaskManager
 
-# 允许跨域请求
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"], 
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
 
-# 【核心重构】将 /api/v1/endpoints.py 里的所有接口挂载到 /api 路径下
-app.include_router(api_router, prefix="/api")
+def create_app(workspace=None, model_cache=None):
+    @asynccontextmanager
+    async def lifespan(app):
+        app.state.tasks = TaskManager(workspace or WORKSPACE_DIR, model_cache or MODEL_CACHE)
+        yield
+        app.state.tasks.close()
 
-# 健康检查接口，证明服务活着
-@app.get("/")
-def health_check():
-    return {"status": "ok", "message": "MedRecon API Server is running!"}
+    application = FastAPI(title="MedRecon API", version="0.2.0", lifespan=lifespan)
+    application.include_router(router, prefix="/api")
+
+    @application.get("/api/health")
+    def health():
+        return {"status": "ok", "execution": "single_process_local_queue"}
+
+    return application
+
+
+app = create_app()

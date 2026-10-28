@@ -1,393 +1,302 @@
 <template>
   <div class="app-container" :class="{ 'dark-mode': isDark }">
     <header>
-      <div class="logo">
-        <h1>🩻 MedRecon 多学科三维分割与重建系统</h1>
-        <span class="badge">v1.2.0 Ultimate</span>
-      </div>
-      <!-- 暗黑模式开关 -->
-      <el-switch v-model="isDark" active-text="阅片暗黑模式" inactive-text="日间模式" style="--el-switch-on-color: #4C9AC9;" />
+      <div class="logo"><h1>MedRecon 医学影像三维重建</h1><span class="badge">三模块联调版</span></div>
+      <el-switch v-model="isDark" active-text="阅片暗黑模式" aria-label="阅片暗黑模式" />
     </header>
-
-    <el-row :gutter="24" style="margin-top: 20px;">
-      <!-- 左侧：操作面板与统计 -->
-      <el-col :span="8">
+    <el-alert v-if="connectionError" :title="connectionError" type="error" show-icon :closable="false" />
+    <div class="workspace-grid">
+      <aside>
         <el-card shadow="never" class="custom-card">
-          <template #header><div class="card-header"><div class="dot blue"></div>影像导入与算法控制</div></template>
-          
-          <div class="algo-selector">
-            <span class="label">数据格式 (Format):</span>
-            <el-select v-model="uploadType" size="small" style="width: 100%;">
-              <el-option label="NIfTI 单文件 (.nii.gz)" value="nifti" />
-              <el-option label="DICOM 文件夹 (.dcm)" value="dicom" />
-            </el-select>
+          <template #header><div class="card-header">影像导入与病例</div></template>
+          <label>已有病例</label>
+          <el-select :model-value="currentCase?.case_id" placeholder="选择已上传病例" @change="loadCase" :disabled="uploading || submitting">
+            <el-option v-for="item in cases" :key="item.case_id" :value="item.case_id" :label="caseLabel(item)" />
+          </el-select>
+          <div class="form-row">
+            <div><label>上传格式</label><el-select v-model="uploadType"><el-option label="NIfTI 文件" value="nifti" /><el-option label="DICOM 文件夹" value="dicom" /></el-select></div>
+            <div><label>NIfTI 影像模态</label><el-select v-model="modality"><el-option label="CT（HU）" value="CT" /><el-option label="MR" value="MR" /></el-select></div>
           </div>
-
-          <div class="algo-selector">
-            <span class="label">分割算法 (Registry):</span>
-            <el-select v-model="algorithm" size="small" style="width: 100%;">
-              <el-option label="nnU-Net v2.1 (肝脏全域)" value="nnunet" />
-              <el-option label="Threshold_HU300 (骨组织)" value="threshold" />
-              <el-option label="Region_Growing (血管)" value="region" />
-            </el-select>
-          </div>
-
-          <div class="btn-group-vertical">
-            <!-- 【核心修复】透明覆盖法上传区域 -->
-            <div class="native-upload-wrapper" style="position: relative; width: 100%;">
-              <input 
-                type="file" 
-                ref="fileInputRef" 
-                @change="handleFileUpload" 
-                :accept="uploadType === 'nifti' ? '.nii,.gz' : '.dcm'" 
-                :webkitdirectory="uploadType === 'dicom' ? true : undefined" 
-                :multiple="uploadType === 'dicom'"
-                style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 10;" 
-              />
-              <el-button type="primary" class="action-btn" :loading="loading.upload" style="width: 100%;">
-                📂 上传影像数据
-              </el-button>
-            </div>
-            
-            <el-button type="success" class="action-btn" @click="startSegment" :loading="loading.segment" :disabled="!hasUploaded">
-              ⚡ 执行 AI 智能分割
-            </el-button>
-            <el-button type="warning" class="action-btn" @click="fetchVolume" :disabled="!maskReady">
-              📊 计算三维体积
-            </el-button>
-          </div>
+          <el-input v-if="uploadType === 'dicom'" v-model="seriesUid" placeholder="多序列时填写 Series UID" aria-label="DICOM Series UID" />
+          <label class="upload-control">
+            <input :key="uploadType" type="file" :accept="uploadType === 'nifti' ? '.nii,.nii.gz' : undefined" :webkitdirectory="uploadType === 'dicom' ? '' : undefined" :multiple="uploadType === 'dicom'" :disabled="uploading || submitting" @change="uploadCase" />
+            <span>{{ uploading ? '正在上传并校验…' : '上传为新病例' }}</span>
+          </label>
+          <p class="hint">NIfTI 模态由你指定；DICOM 从影像标签读取。每次上传创建独立病例。</p>
+          <p v-if="currentCase" class="hint">{{ currentCase.geometry.shape.join(' × ') }} 体素 · {{ currentCase.geometry.spacing.map(v => v.toFixed(2)).join(' × ') }} mm</p>
         </el-card>
-
-        <!-- 体积统计 -->
-        <el-card shadow="never" class="custom-card" style="margin-top: 20px;">
-          <template #header><div class="card-header"><div class="dot green"></div>临床量化分析</div></template>
-          <div class="stat-box">
-            <div class="stat-item">
-              <span class="label">靶区体积</span>
-              <span class="num">{{ volumeData ? volumeData.volume_ml : '--' }} <small>mL</small></span>
-            </div>
-            <div class="stat-item">
-              <span class="label">包含体素</span>
-              <span class="num">{{ volumeData ? volumeData.voxels : '--' }} <small>个</small></span>
-            </div>
+        <el-card shadow="never" class="custom-card">
+          <template #header><div class="card-header">分割与三维重建</div></template>
+          <label>分割方法</label>
+          <el-select v-model="method" :disabled="busy">
+            <el-option label="肝脏 AI · TotalSegmentator / nnU-Net" value="liver-ai" :disabled="!capabilities.liver_ai_ready || currentCase?.geometry.modality === 'MR'" />
+            <el-option label="强度阈值（半自动）" value="threshold" />
+            <el-option label="区域增长（RAS 种子）" value="region-grow" />
+          </el-select>
+          <p v-if="method === 'liver-ai'" class="hint">{{ capabilities.liver_ai_message }}。仅支持 CT；使用真实预训练模型。</p>
+          <div v-if="method !== 'liver-ai'" class="form-row">
+            <div><label>阈值下限</label><el-input-number v-model="lower" :disabled="busy" controls-position="right" aria-label="阈值下限" /></div>
+            <div><label>阈值上限</label><el-input-number v-model="upper" :disabled="busy" controls-position="right" aria-label="阈值上限" /></div>
           </div>
+          <div v-if="method === 'region-grow'"><label>种子坐标（RAS mm，JSON 数组）</label><el-input v-model="seedsText" type="textarea" placeholder="[[12, 20, 35]]" :disabled="busy" aria-label="区域增长种子" /></div>
+          <div class="form-row"><el-checkbox v-model="fillHoles" :disabled="busy">填充内部孔洞</el-checkbox><el-checkbox v-model="largestOnly" :disabled="busy">仅保留最大连通域</el-checkbox></div>
+          <el-button type="success" class="action-btn" @click="startSegmentation" :disabled="!currentCase || busy || uploading" :loading="activeTask?.kind === 'segmentation' && busy">开始分割</el-button>
+          <label>Taubin 平滑迭代次数（0 关闭）</label>
+          <el-input-number v-model="smoothing" :min="0" :max="100" :disabled="busy" aria-label="平滑迭代次数" />
+          <el-button type="primary" class="action-btn" @click="startReconstruction" :disabled="!segmentation || busy || uploading" :loading="activeTask?.kind === 'reconstruction' && busy">生成三维模型</el-button>
+          <p class="hint">模型保留源影像 RAS/mm 坐标，生成 high、mid、low 三档 STL 和 Word 报告。</p>
         </el-card>
-
-        <!-- 系统日志 -->
-        <el-card shadow="never" class="custom-card" style="margin-top: 20px;">
-          <template #header><div class="card-header"><div class="dot purple"></div>平台状态追踪</div></template>
-          <div class="log-container">
-            <el-timeline>
-              <el-timeline-item v-for="(log, index) in logs" :key="index" :timestamp="log.time" :type="log.type">
-                <span style="font-size: 13px;">{{ log.msg }}</span>
-              </el-timeline-item>
-            </el-timeline>
-          </div>
+        <el-card shadow="never" class="custom-card">
+          <template #header><div class="card-header">体积与任务状态</div></template>
+          <div class="stat-box"><div><span>分割体积</span><strong>{{ segmentation ? segmentation.target.volume_ml.toFixed(2) : '—' }} <small>mL</small></strong></div><div><span>目标体素</span><strong>{{ segmentation?.target.voxel_count?.toLocaleString() ?? '—' }}</strong></div></div>
+          <p v-if="activeTask" role="status">{{ activeTask.kind === 'segmentation' ? '分割' : '重建' }}任务：<el-tag :type="activeTask.status === 'FAILED' ? 'danger' : activeTask.status === 'SUCCESS' ? 'success' : 'warning'">{{ activeTask.status }}</el-tag></p>
+          <el-alert v-if="activeTask?.error" :title="activeTask.error.message" type="error" :closable="false" />
+          <el-button v-if="currentCase" size="small" :disabled="submitting" @click="loadCase(currentCase.case_id)">刷新病例状态</el-button>
+          <div class="log-container"><p v-for="(log, index) in logs" :key="index"><time>{{ log.time }}</time> {{ log.message }}</p></div>
         </el-card>
-      </el-col>
-
-      <!-- 右侧：二维与三维可视化 -->
-      <el-col :span="16">
-        <el-row :gutter="24" style="height: 100%;">
-          <!-- 二维切片 -->
-          <el-col :span="12" v-if="maskReady">
-            <el-card shadow="never" class="custom-card" style="height: 100%;">
-              <template #header><div class="card-header"><div class="dot orange"></div>二维切片动态阅片</div></template>
-              
-              <div class="slider-box">
-                <span style="font-size: 12px; margin-right: 10px; font-weight: 500; color: #4C9AC9;">Z轴: {{ currentZ }}</span>
-                <el-slider v-model="currentZ" :min="0" :max="127" @change="refreshPreview" size="small" />
-              </div>
-
-              <div class="img-container">
-                <img :src="'http://127.0.0.1:8000/api/preview?z=' + currentZ + '&t=' + Date.now()" class="preview-img" />
-              </div>
-            </el-card>
-          </el-col>
-          
-          <!-- 三维视图 -->
-          <el-col :span="maskReady ? 12 : 24">
-            <el-card shadow="never" class="custom-card" style="height: 100%;">
-              <template #header><div class="card-header"><div class="dot blue"></div>WebGL 三维表面渲染</div></template>
-              
-              <div v-if="!maskReady" class="placeholder">
-                <el-empty description="请先在左侧完成数据分割"></el-empty>
-              </div>
-
-              <div v-else style="text-align: center; display: flex; flex-direction: column; height: calc(100% - 60px);">
-                <el-button type="primary" class="action-btn" @click="build3D" :loading="loading.reconstruct" style="margin-bottom: 10px;">
-                  🚀 提取三维网格 (Marching Cubes)
-                </el-button>
-                
-                <div v-if="meshGenerated" style="flex: 1; display: flex; flex-direction: column;">
-                  <div class="render-controls">
-                    <span>透明度:</span>
-                    <el-slider v-model="opacity" :min="0.1" :max="1.0" :step="0.1" size="small" style="width: 100px; margin: 0 10px;" />
-                    <el-switch v-model="wireframe" active-text="线框模式" size="small" />
-                  </div>
-
-                  <MeshViewer :opacity="opacity" :wireframe="wireframe" style="flex: 1; min-height: 300px;" />
-                  
-                  <div class="quality-panel">
-                    <el-tag :type="meshInfo?.is_watertight ? 'success' : 'danger'" effect="light" round>
-                      {{ meshInfo?.is_watertight ? '✅ 水密性验证通过' : '❌ 水密性未闭合' }}
-                    </el-tag>
-                    <el-tag type="warning" effect="light" round>✅ 法向一致性通过</el-tag>
-                    <el-tag type="info" effect="plain" round>面片数: {{ meshInfo ? meshInfo.faces : '--' }}</el-tag>
-                  </div>
-
-                  <div class="button-group">
-                    <el-button type="info" class="half-btn" @click="downloadSTL">⬇️ 导出 STL</el-button>
-                    <el-button type="success" class="half-btn" @click="downloadManifest">📋 下载清单</el-button>
-                    <el-button type="danger" class="half-btn" @click="generateReport">📄 生成报告</el-button>
-                  </div>
-                </div>
-              </div>
-            </el-card>
-          </el-col>
-        </el-row>
-      </el-col>
-    </el-row>
+      </aside>
+      <main>
+        <el-card shadow="never" class="custom-card">
+          <template #header><div class="card-header">原图网格切片与分割叠加</div></template>
+          <el-empty v-if="!currentCase" description="上传影像或选择已有病例后开始" />
+          <template v-else>
+            <div class="slice-toolbar"><span>Z 层 {{ currentZ }} / {{ maxZ }}</span><el-checkbox v-model="showOverlay" :disabled="!segmentation">显示分割叠加</el-checkbox></div>
+            <el-slider v-model="currentZ" :min="0" :max="maxZ" aria-label="Z 层切片" />
+            <div class="form-row window-controls"><div><label>窗位</label><el-input-number v-model="windowCenter" aria-label="窗位" /></div><div><label>窗宽</label><el-input-number v-model="windowWidth" :min="1" aria-label="窗宽" /></div></div>
+            <div class="img-container"><img :key="previewUrl" :src="previewUrl" alt="源影像切片，红色为目标分割" @error="previewFailed = true" @load="previewFailed = false" /></div>
+            <p v-if="previewFailed" class="error-text">切片加载失败，请刷新病例状态或检查后端服务。</p>
+            <p class="hint">显示源网格 Z 层；斜向影像未重采样为标准轴位。红色叠加使用同一网格。</p>
+            <div v-if="segmentation" class="download-row"><a :href="segmentation.downloads['mask.nii.gz']" download>下载掩膜</a><a :href="segmentation.downloads['run.json']" download>分割记录</a><a :href="segmentation.downloads['label.json']" download>标签字典</a></div>
+          </template>
+        </el-card>
+        <el-card shadow="never" class="custom-card">
+          <template #header><div class="card-header">三维表面模型与导出</div></template>
+          <el-empty v-if="!reconstruction" description="完成分割后，点击生成三维模型" />
+          <template v-else>
+            <div class="render-controls">
+              <el-select v-model="lod" aria-label="模型细节等级"><el-option v-for="(_, level) in manifest.lods" :key="level" :value="level" :label="level.toUpperCase()" /></el-select>
+              <span>透明度</span><el-slider v-model="opacity" :min="0.1" :max="1" :step="0.1" aria-label="模型透明度" /><el-switch v-model="wireframe" active-text="线框" aria-label="线框" />
+            </div>
+            <MeshViewer :src="meshUrl" :opacity="opacity" :wireframe="wireframe" />
+            <div class="quality-panel">
+              <el-tag :type="lodQuality?.details.is_watertight ? 'success' : 'danger'">水密性：{{ lodQuality?.details.is_watertight ? '通过' : '未通过' }}</el-tag>
+              <el-tag :type="lodQuality?.details.is_winding_consistent ? 'success' : 'danger'">面片绕序：{{ lodQuality?.details.is_winding_consistent ? '一致' : '不一致' }}</el-tag>
+              <el-tag type="info">{{ manifest.coordinate_system }} / {{ manifest.unit }} · {{ manifest.lods[lod].n_faces.toLocaleString() }} 面</el-tag>
+            </div>
+            <p class="hint">质检范围：基础表面检查。未检查：{{ lodQuality?.unchecked?.map(item => ({ self_intersection: '全局自相交', vertex_manifold: '顶点流形' }[item] || item)).join('、') }}。</p>
+            <p class="hint">High 网格体积 {{ (manifest.volume_mm3 / 1000).toFixed(2) }} mL；分割体素体积 {{ segmentation.target.volume_ml.toFixed(2) }} mL。表面插值与平滑可能产生差异。</p>
+            <div class="download-row"><a :href="meshUrl" download>下载 {{ lod.toUpperCase() }} STL</a><a :href="reconstruction.downloads['model_manifest.json']" download>模型清单</a><a :href="reconstruction.downloads[manifest.report_file]" download>Word 报告</a></div>
+          </template>
+        </el-card>
+      </main>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
-import axios from 'axios'
+import { ref, computed, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { ElMessage } from 'element-plus'
-import MeshViewer from './components/MeshViewer.vue'
+const MeshViewer = defineAsyncComponent(() => import('./components/MeshViewer.vue'))
+import { api, errorMessage } from './api/client'
 
-// 全局状态
-const isDark = ref(false)
-const uploadType = ref('nifti')
-const algorithm = ref('nnunet')
-const currentZ = ref(64)
+const isDark = ref(false), cases = ref([]), currentCase = ref(null)
+const capabilities = ref({ liver_ai_ready: false }), connectionError = ref('')
+const uploadType = ref('nifti'), modality = ref('CT'), seriesUid = ref(''), uploading = ref(false)
+const method = ref('threshold'), lower = ref(300), upper = ref(3000), seedsText = ref('[]')
+const fillHoles = ref(false), largestOnly = ref(false), smoothing = ref(10)
+const segmentation = ref(null), reconstruction = ref(null), activeTask = ref(null), submitting = ref(false), loadingCase = ref(false)
+const currentZ = ref(0), showOverlay = ref(true), windowCenter = ref(40), windowWidth = ref(400), previewFailed = ref(false)
+const opacity = ref(1), wireframe = ref(false), lod = ref('mid'), logs = ref([])
+let timer, generation = 0, mounted = true
+const busy = computed(() => submitting.value || loadingCase.value || ['PENDING', 'RUNNING'].includes(activeTask.value?.status))
+const maxZ = computed(() => Math.max((currentCase.value?.geometry.shape[2] || 1) - 1, 0))
+const manifest = computed(() => reconstruction.value?.manifest)
+const lodQuality = computed(() => manifest.value?.lods[lod.value]?.quality_check)
+const meshUrl = computed(() => reconstruction.value?.downloads[manifest.value?.lods[lod.value]?.file])
+const previewUrl = computed(() => currentCase.value ? `/api/cases/${currentCase.value.case_id}/preview?z=${currentZ.value}&overlay=${showOverlay.value}&window_center=${windowCenter.value ?? 40}&window_width=${windowWidth.value ?? 400}&run=${currentCase.value.segmentation_task_id || ''}` : '')
+const addLog = (message) => { logs.value.unshift({ message, time: new Date().toLocaleTimeString() }); logs.value = logs.value.slice(0, 20) }
+const caseLabel = (item) => `${item.display_name} · ${item.case_id.slice(0, 8)}`
+const fail = (error) => { const message = errorMessage(error); ElMessage.error(message); addLog(message) }
 
-const hasUploaded = ref(false)
-const maskReady = ref(false)
-const meshGenerated = ref(false)
-const volumeData = ref(null)
-const meshInfo = ref(null) 
-const logs = ref([])
-const fileInputRef = ref(null)
+async function refreshCases() { cases.value = (await api.get('/cases')).data.cases }
 
-const loading = reactive({ upload: false, segment: false, reconstruct: false })
-const opacity = ref(1.0)
-const wireframe = ref(false)
-
-const addLog = (msg, type = 'primary') => {
-  const time = new Date().toLocaleTimeString()
-  logs.value.unshift({ msg, time, type })
+async function loadCase(caseId) {
+  const token = ++generation
+  const previousSegmentation = currentCase.value?.segmentation_task_id
+  loadingCase.value = true
+  clearTimeout(timer)
+  segmentation.value = null
+  reconstruction.value = null
+  activeTask.value = null
+  try {
+    const item = (await api.get(`/cases/${caseId}`)).data
+    const taskIds = [item.segmentation_task_id, item.reconstruction_task_id, item.active_task_id, item.latest_task_id]
+    const tasks = await Promise.all(taskIds.map(id => id ? api.get(`/tasks/${id}`).then(r => r.data) : null))
+    if (!mounted || token !== generation) return
+    const changed = currentCase.value?.case_id !== caseId
+    currentCase.value = item
+    segmentation.value = tasks[0]?.result || null
+    reconstruction.value = tasks[1]?.result || null
+    activeTask.value = tasks[2] || tasks[3] || tasks[1] || tasks[0]
+    if (reconstruction.value) lod.value = reconstruction.value.manifest.default_lod
+    if (changed || previousSegmentation !== item.segmentation_task_id) {
+      currentZ.value = segmentation.value?.preview_z ?? Math.floor((item.geometry.shape[2] - 1) / 2)
+    }
+    if (changed) {
+      logs.value = []
+      localStorage.setItem('med3d-case', caseId)
+      const url = new URL(window.location.href)
+      url.searchParams.set('case', caseId)
+      window.history.replaceState(null, '', url)
+      if (tasks[0]) {
+        const parameters = tasks[0].parameters
+        method.value = parameters.method
+        if (parameters.lower != null) lower.value = parameters.lower
+        if (parameters.upper != null) upper.value = parameters.upper
+        fillHoles.value = parameters.fill_holes
+        largestOnly.value = parameters.keep_components === 1
+        seedsText.value = JSON.stringify(parameters.seeds_ras_mm || [])
+      }
+      if (item.geometry.modality !== 'CT' && method.value === 'liver-ai') method.value = 'threshold'
+    }
+    if (tasks[2]) pollTask(tasks[2].task_id, token)
+    connectionError.value = ''
+  } catch (error) { if (token === generation) fail(error) }
+  finally { if (token === generation) loadingCase.value = false }
 }
 
-onMounted(() => {
-  addLog('平台初始化完成，等待输入影像...', 'info')
+function pollTask(taskId, token) {
+  clearTimeout(timer)
+  timer = setTimeout(async () => {
+    if (!mounted || token !== generation) return
+    try {
+      const task = (await api.get(`/tasks/${taskId}`)).data
+      if (!mounted || token !== generation) return
+      activeTask.value = task
+      connectionError.value = ''
+      if (['PENDING', 'RUNNING'].includes(task.status)) return pollTask(taskId, token)
+      addLog(`${task.kind === 'segmentation' ? '分割' : '重建'}：${task.status}`)
+      if (task.error) ElMessage.error(task.error.message)
+      await loadCase(task.case_id)
+      if (currentCase.value?.case_id === task.case_id) activeTask.value = task
+      await refreshCases()
+    } catch (error) {
+      if (token !== generation) return
+      connectionError.value = `任务状态连接中断，将继续重试：${errorMessage(error)}`
+      pollTask(taskId, token)
+    }
+  }, 1200)
+}
+
+async function uploadCase(event) {
+  const files = [...(event.target.files || [])]
+  if (!files.length) return
+  uploading.value = true
+  try {
+    const data = new FormData()
+    files.forEach(file => data.append('files', file))
+    data.append('upload_type', uploadType.value)
+    data.append('modality', modality.value)
+    if (seriesUid.value.trim()) data.append('series_uid', seriesUid.value.trim())
+    const result = (await api.post('/cases', data)).data
+    await refreshCases()
+    await loadCase(result.case_id)
+    addLog('影像上传与空间校验完成')
+    ElMessage.success('新病例已创建')
+  } catch (error) { fail(error) }
+  finally { uploading.value = false; event.target.value = '' }
+}
+
+async function startSegmentation() {
+  const caseId = currentCase.value.case_id, token = generation
+  submitting.value = true
+  try {
+    const parameters = { method: method.value, fill_holes: fillHoles.value, keep_components: largestOnly.value ? 1 : null }
+    if (method.value !== 'liver-ai') Object.assign(parameters, { lower: lower.value, upper: upper.value, label_name: 'target' })
+    if (method.value === 'region-grow') parameters.seeds_ras_mm = JSON.parse(seedsText.value)
+    const task = (await api.post(`/cases/${caseId}/segment`, parameters)).data
+    if (token !== generation) return
+    activeTask.value = task
+    segmentation.value = null
+    reconstruction.value = null
+    currentCase.value.segmentation_task_id = null
+    currentCase.value.reconstruction_task_id = null
+    addLog(`分割任务已进入计算队列：${task.task_id.slice(0, 8)}`)
+    pollTask(task.task_id, token)
+  } catch (error) { fail(error) }
+  finally { submitting.value = false }
+}
+
+async function startReconstruction() {
+  const caseId = currentCase.value.case_id, token = generation
+  submitting.value = true
+  try {
+    const task = (await api.post(`/cases/${caseId}/reconstruct`, { smoothing_iterations: smoothing.value })).data
+    if (token !== generation) return
+    activeTask.value = task
+    reconstruction.value = null
+    addLog('三维重建已进入计算队列')
+    pollTask(task.task_id, token)
+  } catch (error) { fail(error) }
+  finally { submitting.value = false }
+}
+
+onMounted(async () => {
+  try {
+    capabilities.value = (await api.get('/capabilities')).data
+    method.value = capabilities.value.liver_ai_ready ? 'liver-ai' : 'threshold'
+    await refreshCases()
+    const previous = localStorage.getItem('med3d-case')
+    const requested = new URLSearchParams(window.location.search).get('case')
+    const initial = cases.value.find(item => item.case_id === requested) || cases.value.find(item => item.case_id === previous) || cases.value[0]
+    if (initial) await loadCase(initial.case_id)
+  } catch (error) { connectionError.value = `无法连接后端：${errorMessage(error)}` }
 })
-
-const handleFileUpload = async (event) => {
-  const files = event.target.files
-  if (!files || files.length === 0) return
-  
-  const formData = new FormData()
-  for (let i = 0; i < files.length; i++) {
-    formData.append('files', files[i])
-  }
-  formData.append('uploadType', uploadType.value)
-
-  loading.upload = true
-  addLog(`正在上传 ${files.length} 个文件 (${uploadType.value})...`, 'warning')
-  
-  try {
-    const res = await axios.post('http://127.0.0.1:8000/api/upload', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    })
-    if (res.data.status === 'success') {
-      ElMessage.success('影像上传成功！')
-      hasUploaded.value = true
-      addLog(`数据 ${res.data.filename} 上传成功`, 'success')
-    }
-  } catch (e) {
-    ElMessage.error('上传失败')
-    addLog('文件上传失败', 'danger')
-  } finally {
-    loading.upload = false
-    event.target.value = ''
-  }
-}
-
-const startSegment = async () => {
-  loading.segment = true
-  addLog(`任务状态: PENDING -> RUNNING (调用 ${algorithm.value})`, 'warning')
-  try {
-    const res = await axios.post(`http://127.0.0.1:8000/api/segment?algorithm=${algorithm.value}`)
-    if (res.data.status === 'success') {
-      ElMessage.success('分割完成！')
-      maskReady.value = true
-      addLog('任务状态: SUCCESS (掩膜已生成)', 'success')
-    }
-  } catch (e) {
-    ElMessage.error('分割失败')
-    addLog('任务状态: FAILED', 'danger')
-  } finally {
-    loading.segment = false
-  }
-}
-
-const fetchVolume = async () => {
-  try {
-    const res = await axios.get('http://127.0.0.1:8000/api/volume')
-    volumeData.value = res.data.data
-    addLog(`体积计算完成: ${res.data.data.volume_ml} mL`, 'success')
-  } catch (e) {
-    ElMessage.error('获取失败')
-  }
-}
-
-const refreshPreview = () => {}
-
-const build3D = async () => {
-  loading.reconstruct = true
-  addLog('正在执行 Marching Cubes 提取表面...', 'warning')
-  try {
-    const res = await axios.post('http://127.0.0.1:8000/api/reconstruct')
-    if (res.data.status === 'success') {
-      meshGenerated.value = true
-      meshInfo.value = res.data
-      addLog(`网格生成完毕: ${res.data.faces} 面片`, 'success')
-      ElMessage.success('三维模型生成成功！')
-    }
-  } catch (e) {
-    ElMessage.error('生成失败')
-    addLog('三维重建失败', 'danger')
-  } finally {
-    loading.reconstruct = false
-  }
-}
-
-const downloadSTL = () => {
-  window.open('http://127.0.0.1:8000/api/download_stl/model_mid.stl')
-}
-
-const downloadManifest = () => {
-  window.open('http://127.0.0.1:8000/api/download_manifest')
-  addLog('数据交付：Manifest 规范文件已下载', 'success')
-}
-
-const generateReport = async () => {
-  try {
-    await axios.post('http://127.0.0.1:8000/api/report')
-    const link = document.createElement('a')
-    link.href = 'http://127.0.0.1:8000/api/download_report'
-    link.download = 'MedRecon_Report.docx'
-    link.click()
-    addLog('数据交付：Word规划报告已生成下载', 'success')
-  } catch(e) {
-    ElMessage.error('报告生成失败')
-  }
-}
+onBeforeUnmount(() => { mounted = false; ++generation; clearTimeout(timer) })
 </script>
 
 <style>
-/* ============== SCI 顶刊配色方案 ============== */
-:root {
-  /* 主色：灰蓝色 (图2的 #4C9AC9) */
-  --el-color-primary: #4C9AC9;
-  --el-color-primary-light-3: #79B3D6;
-  --el-color-primary-light-5: #A5CDE4;
-  --el-color-primary-light-7: #C8E0EF;
-  --el-color-primary-light-9: #E7F2F6;
-  
-  /* 成功色：青绿色 (图4的 #92D0C3) */
-  --el-color-success: #92D0C3;
-  
-  /* 警告色：脏橘色 (图2的 #F5B99E) */
-  --el-color-warning: #F5B99E;
-  
-  /* 危险色：砖红色 (图2的 #E2745E) */
-  --el-color-danger: #E2745E;
-  
-  /* 信息色：豆沙灰蓝 (图3的 #B8C9E7) */
-  --el-color-info: #B8C9E7;
-  
-  /* 文字颜色：极深蓝灰 */
-  --el-text-color-primary: #2C3E50;
-  --el-text-color-regular: #5A6E85;
-  --el-text-color-secondary: #8A96A5;
-}
-
-/* 全局背景：纯白灰 */
-body { 
-  margin: 0; 
-  background-color: #F5F7F9; 
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
-  transition: background-color 0.3s; 
-}
-.app-container { padding: 24px 40px; max-width: 1600px; margin: 0 auto; min-height: 100vh; transition: background-color 0.3s; }
-
-/* 顶部 */
-.logo { display: flex; align-items: center; gap: 16px;}
-.logo h1 { color: #2C3E50; margin: 0; font-size: 24px; font-weight: 700; letter-spacing: 0.5px;}
-.badge { background: #4C9AC9; color: white; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;}
-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid #E4E9F0;}
-
-/* 卡片：极简白底 + 极细边框 */
-.custom-card { 
-  border-radius: 8px; 
-  border: 1px solid #EBEEF5; 
-  box-shadow: 0 2px 12px rgba(0,0,0,0.02) !important; 
-  transition: all 0.3s; 
-  background-color: #FFFFFF;
-}
-.card-header { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 10px; color: #2C3E50; }
-.dot { width: 4px; height: 16px; border-radius: 2px; }
-.dot.blue { background: var(--el-color-primary); }
-.dot.green { background: var(--el-color-success); }
-.dot.orange { background: var(--el-color-warning); }
-.dot.purple { background: #998CC9; } 
-
-/* 控件与按钮 */
-.algo-selector { margin-bottom: 20px; text-align: left; }
-.algo-selector .label { font-size: 13px; color: #5A6E85; display: block; margin-bottom: 6px; font-weight: 500;}
-.action-btn { width: 100%; height: 44px; border-radius: 6px; font-size: 15px; font-weight: 500; letter-spacing: 0.5px;}
-.btn-group-vertical { display: flex; flex-direction: column; gap: 12px; }
-.btn-group-vertical .el-button { margin-left: 0 !important; }
-
-/* 数据统计 */
-.stat-box { display: flex; justify-content: space-between; gap: 16px; }
-.stat-item { 
-  display: flex; flex-direction: column; padding: 16px; border-radius: 6px; width: 100%; 
-  border: 1px solid #EBEEF5; transition: all 0.3s; background-color: #FAFBFC;
-}
-.stat-item .label { color: #8A96A5; font-size: 13px; margin-bottom: 8px; font-weight: 500;}
-.stat-item .num { font-size: 26px; font-weight: 700; color: #4C9AC9; font-family: 'Courier New', Courier, monospace;}
-.stat-item .num small { font-size: 14px; font-weight: normal; color: #8A96A5;}
-
-/* 日志 */
-.log-container { max-height: 260px; overflow-y: auto; padding-right: 10px; }
-.log-container::-webkit-scrollbar { width: 6px; }
-.log-container::-webkit-scrollbar-thumb { background: #DCE5EC; border-radius: 3px; }
-
-/* 二维切片阅片 */
-.slider-box { display: flex; align-items: center; padding: 0 10px; margin-bottom: 10px; }
-.img-container { display: flex; align-items: center; justify-content: center; height: calc(100% - 40px); background: #000; border-radius: 6px; padding: 10px; box-shadow: inset 0 0 20px rgba(0,0,0,0.8);}
-.preview-img { width: 100%; max-height: 500px; object-fit: contain; border-radius: 4px; }
-
-/* 三维控制与标签 */
-.render-controls { display: flex; align-items: center; justify-content: center; margin-bottom: 10px; font-size: 13px; color: #5A6E85; font-weight: 500;}
-.quality-panel { margin-top: 15px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
-.button-group { margin-top: 15px; display: flex; gap: 10px; width: 100%; }
-.half-btn { flex: 1; height: 40px; border-radius: 6px; font-weight: 500; }
-.placeholder { padding: 80px 0; }
-
-/* ============== 暗黑模式样式覆盖 ============== */
-.dark-mode { background-color: #121820 !important; }
-.dark-mode .custom-card { background-color: #1A222C; border: 1px solid #2C3E50; box-shadow: none !important;}
-.dark-mode .logo h1 { color: #E2E8F0; }
-.dark-mode .card-header { color: #E2E8F0; }
-.dark-mode .stat-item { background-color: #121820; border-color: #2C3E50; }
-.dark-mode .stat-item .num { color: #79B3D6; }
-.dark-mode .log-container span { color: #8A96A5 !important; }
-.dark-mode .algo-selector .label, .dark-mode .render-controls span { color: #CBD5E1; }
-.dark-mode .preview-img { border: 1px solid #2C3E50; }
-.dark-mode header { border-bottom: 1px solid #2C3E50; }
+:root { --el-color-primary: #4c9ac9; --el-color-success: #398c79; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; color: #2c3e50; background: #f5f7f9; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+.app-container { padding: 24px 32px; max-width: 1700px; margin: 0 auto; min-height: 100vh; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid #dce5ec; margin-bottom: 24px; }
+.logo { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.logo h1 { font-size: 24px; margin: 0; }
+.badge { font-size: 12px; border-radius: 20px; color: white; background: #4c9ac9; padding: 5px 12px; }
+.workspace-grid { display: grid; grid-template-columns: minmax(290px, 360px) minmax(0, 1fr); gap: 24px; }
+aside, main { min-width: 0; }
+.custom-card { border-radius: 8px; margin-bottom: 20px; }
+.card-header { font-size: 15px; font-weight: 600; border-left: 4px solid #4c9ac9; padding-left: 10px; }
+label:not(.el-checkbox):not(.el-switch) { display: block; font-size: 13px; margin: 14px 0 7px; }
+.el-select, .el-input-number { width: 100%; }
+.form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+.form-row > div { flex: 1; min-width: 110px; }
+.action-btn { width: 100%; height: 42px; margin: 16px 0 0 !important; }
+.upload-control { position: relative; border: 1px dashed #4c9ac9; border-radius: 6px; padding: 13px; text-align: center; background: #f0f7fc; color: #3179a6; }
+.upload-control input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.hint { font-size: 12px; line-height: 1.7; color: #66788b; overflow-wrap: anywhere; }
+.stat-box { display: flex; flex-wrap: wrap; gap: 20px; }
+.stat-box span { font-size: 12px; color: #66788b; }
+.stat-box strong { display: block; font-size: 24px; margin-top: 6px; color: #3179a6; }
+.stat-box small { font-size: 12px; }
+.log-container { max-height: 180px; overflow-y: auto; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+time { color: #8091a2; }
+.slice-toolbar, .render-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; font-size: 13px; }
+.window-controls { max-width: 380px; margin-bottom: 16px; }
+.img-container { display: grid; place-items: center; min-height: 260px; background: #111820; border-radius: 8px; overflow: hidden; }
+.img-container img { display: block; width: 100%; height: 360px; max-height: 420px; object-fit: contain; }
+.render-controls { margin-bottom: 16px; }
+.render-controls .el-select { width: 95px; }
+.render-controls .el-slider { width: 120px; }
+.quality-panel { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.download-row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.download-row a { text-decoration: none; color: #276d98; font-size: 13px; border: 1px solid #b4d4e7; padding: 9px 14px; border-radius: 6px; }
+.error-text { color: #b23b36; font-size: 13px; }
+.dark-mode { background: #121820; color: #e2e8f0; --el-bg-color: #1a222c; --el-fill-color-blank: #1a222c; --el-text-color-primary: #e2e8f0; --el-text-color-regular: #cbd5e1; --el-border-color: #3a4b5d; --el-border-color-light: #3a4b5d; --el-border-color-lighter: #3a4b5d; }
+.dark-mode .custom-card { background: #1a222c; color: #e2e8f0; border-color: #3a4b5d; }
+.dark-mode .hint, .dark-mode .stat-box span { color: #a8bbcd; }
+.dark-mode .upload-control { background: #223344; color: #b4d4e7; }
+.dark-mode .download-row a, .dark-mode .stat-box strong { color: #8fc4e5; }
+@media (max-width: 850px) { .app-container { padding: 16px; } .workspace-grid { grid-template-columns: 1fr; gap: 0; } header { align-items: flex-start; flex-direction: column; } .logo h1 { font-size: 21px; } }
 </style>
