@@ -5,6 +5,7 @@ from pathlib import Path
 import SimpleITK as sitk
 import numpy as np
 import trimesh
+from skimage import measure
 
 # 导入你写好的所有模块
 from backend.io_formats.mesh.mesh_io import export_stl
@@ -15,20 +16,48 @@ from backend.algorithms.geometry.measure import calculate_mesh_volume_area
 from backend.io_formats.reports.report_gen import generate_report
 
 def mask_to_mesh(mask_path: str, label_id: int = 1) -> trimesh.Trimesh:
-    """读取掩膜并生成三维网格，包含光顺、简化和强制质检。"""
+    """
+    读取掩膜并生成三维网格，包含光顺、简化和强制质检。
+    【针对老师意见修改】：增强了非流形结构的自动修复逻辑。
+    """
     print(f"读取掩膜: {mask_path}")
     mask_img = sitk.ReadImage(mask_path)
-    binary_mask = sitk.BinaryThreshold(mask_img, lowerThreshold=label_id, upperThreshold=label_id)
     
+    # 1. 提取数组和物理信息
+    binary_array = (sitk.GetArrayFromImage(mask_img) == label_id)
+    spacing = mask_img.GetSpacing() # 顺序是 (x, y, z)
+    origin = mask_img.GetOrigin()
+    
+    # 2. 使用 skimage 生成网格
     print("生成三维表面 (Marching Cubes)...")
-    mesh = sitk.MarchingCubes(binary_mask, 0.5, 0.0, 0.0)
+    verts, faces, normals, values = measure.marching_cubes(
+        binary_array.astype(np.float32), level=0.5, spacing=(spacing[2], spacing[1], spacing[0])
+    )
     
-    vertices = np.array([mesh.GetPoint(i) for i in range(mesh.GetNumberOfPoints())])
-    triangles = np.array([mesh.GetCell(i) for i in range(mesh.GetNumberOfCells())])
-    t_mesh = trimesh.Trimesh(vertices=vertices, faces=triangles, process=False)
+    # 加上原点偏移
+    verts += np.array(origin)
+    t_mesh = trimesh.Trimesh(vertices=verts, faces=faces, process=False)
     
     print(f"原始网格面片数: {len(t_mesh.faces)}")
     
+    # ================= 【老师意见：核心修复逻辑】 =================
+    print("正在执行网格自动修复 (处理骨头碎片与非流形结构)...")
+    
+    # 1. 移除重复顶点、退化面片和孤立顶点
+    t_mesh.merge_vertices()
+    t_mesh.remove_degenerate_faces()
+    t_mesh.remove_unreferenced_vertices()
+    
+    # 2. 尝试自动补洞 (对开放边界进行缝合)
+    try:
+        trimesh.repair.fill_holes(t_mesh)
+    except Exception as e:
+        print(f"  - 补洞修复跳过: {e}")
+        
+    # 3. 尝试修复法向
+    trimesh.repair.fix_normals(t_mesh)
+
+    # 4. 光顺与简化 (放在修复之后，防止光顺放大破洞)
     print("执行网格光顺...")
     t_mesh = t_mesh.smoothed(iterations=15, lamb=0.5)
     
@@ -38,19 +67,22 @@ def mask_to_mesh(mask_path: str, label_id: int = 1) -> trimesh.Trimesh:
         print(f"简化后网格面片数: {len(t_mesh.faces)}")
         
     t_mesh.fix_normals()
-    
+    # ==========================================================
+
+    # 5. 强制质检（老师强调：不能关闭质检强行导出）
     print("正在执行导出前质量检查...")
     report = check_mesh_quality(t_mesh)
     if not report["passed"]:
         print("\n❌ 质检不通过！阻断导出。问题如下：")
         for issue in report["issues"]:
             print(f"  - {issue}")
-        raise ValueError("网格质量不合格，导出已中止。")
-    print("✅ 质检通过！")
+        # 抛出异常，阻止后续的导出和生成报告
+        raise ValueError(f"网格质量不合格，无法生成合规模型。问题：{report['issues']}")
     
+    print("✅ 质检通过！网格具备导出条件。")
     return t_mesh
 
-
+# ================= 下面的主程序保持不变 =================
 if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser()
@@ -63,7 +95,7 @@ if __name__ == "__main__":
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
 
-    # ================== 获取网格（测试或真实） ==================
+    # 获取网格
     if args.mask == "test":
         print(">>> 没有真实数据，生成一个测试球体...")
         m = trimesh.creation.icosphere(subdivisions=4, radius=10)
@@ -75,8 +107,7 @@ if __name__ == "__main__":
             print(f"程序中止: {e}")
             exit(1)
 
-    # ================== 核心大串联开始 ==================
-    
+    # 核心大串联
     print("\n>>> 1. 计算体积和面积...")
     vol, area = calculate_mesh_volume_area(m)
     print(f"模型体积: {vol:.2f} mm³, 表面积: {area:.2f} mm²")
@@ -98,7 +129,7 @@ if __name__ == "__main__":
     print("\n>>> 4. 生成 Word 报告...")
     case_info = {
         "anon_code": "TEST-0001" if args.mask == "test" else Path(args.mask).parent.name,
-        "body_part": "肝脏" if args.label == 1 else "目标组织",
+        "body_part": "骨骼" if args.label == 2 else "肝脏",
         "modality": "CT",
         "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     }
@@ -111,7 +142,8 @@ if __name__ == "__main__":
         output_path=report_path,
         screenshot_path=None, 
         measurements=measurements,
-        volume_data=volume_data
+        volume_data=volume_data,
+        quality_report=report  # <--- 【重要修正】把质检报告传入生成器
     )
 
-    print(f"\n🎉🎉🎉 流程彻底跑通！所有文件已保存在 {out_dir} 目录下。")
+    print(f"\n流程彻底跑通！所有文件已保存在 {out_dir} 目录下。")

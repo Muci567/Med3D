@@ -36,8 +36,7 @@ def check_mesh_quality(mesh: trimesh.Trimesh) -> Dict[str, Any]:
         issues.append("存在非流形边或顶点（一条边连接了超过两个面）")
 
     # 4. 检查自相交 (Self-intersection)
-    # 注意：trimesh 的自相交检测在面片数非常大时会很慢，这里做一个基础检测
-    # 对于几万个面的模型通常几秒钟内能跑完
+    # 【任务2修改】：明确记录未检查项
     try:
         # 检查是否有面片互相穿插
         has_self_intersection = bool(mesh.is_self_intersecting)
@@ -45,9 +44,9 @@ def check_mesh_quality(mesh: trimesh.Trimesh) -> Dict[str, Any]:
         if has_self_intersection:
             issues.append("检测到自相交面片")
     except Exception as e:
-        # 如果模型太小或 trimesh 版本不支持，跳过此项但记录
-        details["has_self_intersection"] = "检测跳过"
-        print(f"自相交检测跳过: {e}")
+        # 如果模型太小或 trimesh 版本不支持，明确记录为未检查，符合老师要求
+        details["has_self_intersection"] = "not_checked"
+        print(f"自相交检测未执行 (环境不支持): {e}")
 
     # 5. 检查法向一致性 (Normals) - 确保朝外
     # 只有在网格水密的情况下，体积才是有意义的，才能通过体积正负判断法向
