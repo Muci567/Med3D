@@ -1,0 +1,293 @@
+{
+  "date": "2026-10-28",
+  "branch": "fix/platform-integration",
+  "implementation_commit": "6366f6488d84cd33219b0caf97930c7c710a2155",
+  "merged_sources": {
+    "imaging": "96abdb1",
+    "reconstruction": "a9bcc33",
+    "geometry_integration": "e84c21d",
+    "platform_main": "12f14ff"
+  },
+  "actual_ai_run_code": {
+    "commit": "f4df3c525efc5d369d699e8bce667d2fefe47473",
+    "dirty": true
+  },
+  "note": "Actual full AI HTTP run was completed before final implementation checkpoint; local run provenance records the dirty merge checkpoint honestly. Final tests and UI QA cover implementation_commit. An extra clean-checkpoint AI repeat was interrupted under high host memory pressure; it is not counted as successful.",
+  "functional_run": {
+    "case_id": "3e06c264-c72d-4fba-8b76-760336adda22",
+    "method": "liver-ai",
+    "segmentation_task_id": "910de7e4-92cf-4d48-8a63-18842bd033d2",
+    "reconstruction_task_id": "1163ea78-16c5-4981-907a-a35a69fac4ac",
+    "source_sha256": "dbd3ae6d614d1d7ef3a46925c30c70038ed52da6b37fdd6afdc7b9b71387e3e1",
+    "mask_sha256": "1d21aceb595f25725d13d9220300d05a310486868c39635f9240385a8672e394",
+    "source_grid_restored": true,
+    "target": {
+      "label_id": 1,
+      "name": "liver",
+      "voxel_count": 41660,
+      "volume_mm3": 1124820.0,
+      "volume_ml": 1124.82
+    },
+    "model": {
+      "adapter": "totalsegmentator_liver",
+      "package_version": "2.18.0",
+      "nnunet_version": "2.8.1",
+      "torch_version": "2.13.0",
+      "task": "total",
+      "modality": "CT",
+      "fast": true,
+      "device": "cpu",
+      "preprocessing": "upstream TotalSegmentator training pipeline, unchanged",
+      "upstream_label": 5,
+      "project_label": 1,
+      "weights": [
+        {
+          "path": "nnunet\\results\\Dataset297_TotalSegmentator_total_3mm_1559subj\\nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres\\fold_0\\checkpoint_final.pth",
+          "sha256": "1e38e40356adc2706a662e365405a97f862d62a7da65f6bf81d025aee1b979ac"
+        },
+        {
+          "path": "nnunet\\results\\Dataset298_TotalSegmentator_total_6mm_1559subj\\nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres\\fold_0\\checkpoint_final.pth",
+          "sha256": "3489323a4b759506ab46b489eb78b72142f2143aea6e6d828604d754bd7a9270"
+        }
+      ],
+      "confidence": "not exported by this adapter",
+      "validation": "requires independent held-out data",
+      "license": "Apache-2.0 (upstream total task)"
+    },
+    "lods": {
+      "high": {
+        "faces": 27342,
+        "volume_ml": 1123.0092404838388,
+        "bounds_ras_mm": [
+          [
+            -80.18306732177734,
+            84.59695434570312,
+            302.4994201660156
+          ],
+          [
+            135.814453125,
+            272.6155090332031,
+            429.07305908203125
+          ]
+        ]
+      },
+      "mid": {
+        "faces": 27342,
+        "volume_ml": 1123.0092404838388,
+        "bounds_ras_mm": [
+          [
+            -80.18306732177734,
+            84.59695434570312,
+            302.4994201660156
+          ],
+          [
+            135.814453125,
+            272.6155090332031,
+            429.07305908203125
+          ]
+        ]
+      },
+      "low": {
+        "faces": 27342,
+        "volume_ml": 1123.0092404838388,
+        "bounds_ras_mm": [
+          [
+            -80.18306732177734,
+            84.59695434570312,
+            302.4994201660156
+          ],
+          [
+            135.814453125,
+            272.6155090332031,
+            429.07305908203125
+          ]
+        ]
+      }
+    },
+    "quality_scope": "basic_surface",
+    "unchecked": [
+      "self_intersection",
+      "vertex_manifold"
+    ],
+    "files": [
+      "label.json",
+      "mask.nii.gz",
+      "model_high.stl",
+      "model_low.stl",
+      "model_manifest.json",
+      "model_mid.stl",
+      "model_report.docx",
+      "preprocessed.nii.gz",
+      "preview.png",
+      "run.json"
+    ],
+    "validation": "HTTP functional integration; not an independent accuracy evaluation"
+  },
+  "reconstruction_processing": {
+    "source_mask_sha256": "1d21aceb595f25725d13d9220300d05a310486868c39635f9240385a8672e394",
+    "source_geometry": {
+      "shape": [
+        122,
+        101,
+        112
+      ],
+      "axis_order": "xyz",
+      "coordinate_system": "RAS",
+      "length_unit": "mm",
+      "spacing": [
+        3.0,
+        3.0,
+        3.0
+      ],
+      "origin": [
+        -177.95632934570312,
+        11.319000244140625,
+        94.3017578125
+      ],
+      "direction": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "affine": [
+        [
+          3.0,
+          0.0,
+          0.0,
+          -177.95632934570312
+        ],
+        [
+          0.0,
+          3.0,
+          0.0,
+          11.319000244140625
+        ],
+        [
+          0.0,
+          0.0,
+          3.0,
+          94.3017578125
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "kind": "label",
+      "modality": "UNKNOWN",
+      "intensity_unit": "label",
+      "history": [
+        {
+          "op": "read_nifti",
+          "params": {
+            "header_spatial_unit": "mm",
+            "assumed_mm": false,
+            "spatial_scale_to_mm": 1,
+            "modality_declared_by_caller": "UNKNOWN"
+          }
+        }
+      ]
+    },
+    "label_id": 1,
+    "parameters": {
+      "method": "marching_cubes",
+      "level": 0.5,
+      "padding_voxels": 1,
+      "gradient_direction": "ascent",
+      "smoothing": "taubin",
+      "smoothing_iterations": 10,
+      "smoothing_passes": 20
+    },
+    "mid_faces": 300000,
+    "low_faces": 100000,
+    "code": {
+      "commit": "f4df3c525efc5d369d699e8bce667d2fefe47473",
+      "dirty": true
+    },
+    "versions": {
+      "numpy": "2.5.1",
+      "scikit-image": "0.26.0",
+      "trimesh": "4.12.2",
+      "fast-simplification": "0.1.13",
+      "python-docx": "1.2.0"
+    }
+  },
+  "files_sha256": {
+    "label.json": "094edbd66560f8510064ef2411ba487ab2a2360fca5d431fc2e936db526e2c48",
+    "mask.nii.gz": "1d21aceb595f25725d13d9220300d05a310486868c39635f9240385a8672e394",
+    "model_high.stl": "2b721f29c7c6e96db2ee7a39518c44dee1dbb355f93ac58fa42209fc813165df",
+    "model_low.stl": "2b721f29c7c6e96db2ee7a39518c44dee1dbb355f93ac58fa42209fc813165df",
+    "model_manifest.json": "2b76dea3b7641cf0c4839858de65218acb5cdbf41ce3d443d70e35f4600690f8",
+    "model_mid.stl": "2b721f29c7c6e96db2ee7a39518c44dee1dbb355f93ac58fa42209fc813165df",
+    "model_report.docx": "deb720cc99fff5567e1425052d98dee0ccf2bfc3822c20c8adfc4e2a611dea72",
+    "preprocessed.nii.gz": "855d56f83918faf47dc27841ab264f039fd576037a9a39937eac79eac4d7a76f",
+    "preview.png": "cd703c1b7f48d147983c3f240b9b16e10e7d64bdcff808142cec389a131b565f",
+    "run.json": "ec59a68d6cc544b2cd1295f1d058b7bc06c3b473c79623663fe0a80d23472403"
+  },
+  "backend_tests": {
+    "passed": 112,
+    "warnings": 62,
+    "platform_tests": 16
+  },
+  "frontend_build": {
+    "passed": true,
+    "remaining_warning": "Element Plus and Three.js chunks over 500 kB; viewer dynamically loaded"
+  },
+  "browser": {
+    "fallback_reason": "Browser runtime returned No browser is available; inventory empty",
+    "fallback_authorization": "User explicitly allowed independent Playwright/local Chromium",
+    "runtime": "Playwright with local Chrome",
+    "viewports": [
+      [
+        1440,
+        1100
+      ],
+      [
+        390,
+        844
+      ]
+    ],
+    "checks": {
+      "title": "MedRecon · 医学影像三维重建",
+      "url": "http://127.0.0.1:5173/",
+      "notBlank": true,
+      "noOverlay": true,
+      "segmentation": "900 voxels, 8.10 mL",
+      "modelLoaded": true,
+      "opacityChanged": true,
+      "sliceRange": "0..15; changed 7 -> 8",
+      "preview": "/api/cases/6066e97f-6348-4c46-a688-325c58769815/preview?z=8&overlay=true&window_center=40&window_width=400&run=26f4cb22-735c-4cf7-8c44-2ad0181b37c0",
+      "lodChanged": true,
+      "reportDownload": "model_report.docx",
+      "refreshRestoresResults": true,
+      "realCtRestored": true,
+      "mobileNoHorizontalOverflow": true
+    },
+    "console_errors": [],
+    "console_warnings": [],
+    "failed_requests": []
+  },
+  "docker_runtime_verified": false,
+  "extra_repeat": {
+    "status": "interrupted",
+    "task_id": "f9db600b-fb5b-4d39-8f5d-073bbb4d794c",
+    "recovered_status": "FAILED",
+    "error_code": "WORKER_RESTARTED",
+    "host_memory_used_percent": 94.4,
+    "available_memory_mib": 901
+  }
+}
