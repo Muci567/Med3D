@@ -40,17 +40,16 @@ def build_3d_model(mask_path: str, output_dir: str):
     if np.sum(data) == 0:
         raise ValueError("当前掩膜为空，无法生成三维模型。")
         
-    # 【核心修复 1】不管多大，强制缩放到 128 以内，保证瞬间算完
+    # 强制缩放
     target_size = 128
     zoom_factor = [target_size / s if s > target_size else 1.0 for s in data.shape]
     if any(z < 1.0 for z in zoom_factor):
         print(f"  -> 强制降采样中... 原尺寸: {data.shape}")
         data = ndimage.zoom(data, zoom_factor, order=0)
     
-    # 【核心修复 2】确保数据是浮点数，防止 marching_cubes 崩溃
     data = (data > 0.5).astype(np.float32)
     
-    # 【核心修复 3】给四周补一圈空气（0），强制让切开的边缘闭合，解决水密性问题
+    # 边界补全（修复水密性）
     data = np.pad(data, pad_width=1, mode='constant', constant_values=0)
     
     print("  -> 正在提取三维表面 (Marching Cubes)...")
@@ -61,7 +60,6 @@ def build_3d_model(mask_path: str, output_dir: str):
         print(f"  ❌ Marching Cubes 失败: {e}")
         raise ValueError("网格提取失败")
     
-    # 【核心修复 4】绕过容易报错的 generate_lods，直接导出 STL 文件
     print(f"  -> 提取成功, 面片数: {len(faces)}。正在保存 STL...")
     out_path = Path(output_dir) / "model_mid.stl"
     mesh.export(out_path)

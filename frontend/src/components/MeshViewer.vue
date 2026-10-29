@@ -37,9 +37,7 @@ onMounted(() => {
   scene.add(dirLight2)
 
   const loader = new STLLoader()
-  // 必须加时间戳，逼浏览器去下载最新的 STL
   loader.load('http://127.0.0.1:8000/api/download_stl/model_mid.stl?t=' + Date.now(), (geometry) => {
-    // 【核心修复 1】强制开启 transparent: true，并开启 depthWrite，确保透明度生效
     mainMaterial = new THREE.MeshPhongMaterial({ 
       color: 0xe74c3c, 
       specular: 0x333333, 
@@ -47,7 +45,7 @@ onMounted(() => {
       transparent: true, 
       opacity: props.opacity,
       wireframe: props.wireframe,
-      depthWrite: true // 确保透明时内部结构正常渲染
+      depthWrite: true 
     })
     const mesh = new THREE.Mesh(geometry, mainMaterial)
     
@@ -93,7 +91,6 @@ onMounted(() => {
   })
 })
 
-// 【核心修复 2】监听时加上 needsUpdate = true，强制 WebGL 重新渲染材质
 watch(() => props.opacity, (newVal) => {
   if (mainMaterial) {
     mainMaterial.opacity = newVal
@@ -105,6 +102,15 @@ watch(() => props.wireframe, (newVal) => {
   if (mainMaterial) {
     mainMaterial.wireframe = newVal
     mainMaterial.needsUpdate = true
+  }
+})
+
+// 【新增】暴露截图方法给父组件
+defineExpose({
+  getScreenshot: () => {
+    if (!renderer) return null
+    renderer.render(scene, camera) 
+    return renderer.domElement.toDataURL("image/png")
   }
 })
 </script>

@@ -5,8 +5,13 @@
         <h1>🩻 MedRecon 多学科三维分割与重建系统</h1>
         <span class="badge">v1.2.0 Ultimate</span>
       </div>
-      <!-- 暗黑模式开关 -->
-      <el-switch v-model="isDark" active-text="阅片暗黑模式" inactive-text="日间模式" style="--el-switch-on-color: #4C9AC9;" />
+      <div style="display: flex; align-items: center; gap: 20px;">
+        <!-- 【新增】动态数据来源标签 -->
+        <el-tag :type="datasetLabel.type" effect="dark" round style="font-weight: bold; letter-spacing: 0.5px;">
+          {{ datasetLabel.icon }} {{ datasetLabel.text }}
+        </el-tag>
+        <el-switch v-model="isDark" active-text="阅片暗黑模式" inactive-text="日间模式" style="--el-switch-on-color: #4C9AC9;" />
+      </div>
     </header>
 
     <el-row :gutter="24" style="margin-top: 20px;">
@@ -33,7 +38,6 @@
           </div>
 
           <div class="btn-group-vertical">
-            <!-- 【核心修复】透明覆盖法上传区域 -->
             <div class="native-upload-wrapper" style="position: relative; width: 100%;">
               <input 
                 type="file" 
@@ -100,7 +104,26 @@
               </div>
 
               <div class="img-container">
-                <img :src="'http://127.0.0.1:8000/api/preview?z=' + currentZ + '&t=' + Date.now()" class="preview-img" />
+                <img :src="'http://127.0.0.1:8000/api/preview?z=' + currentZ + '&t=' + imgTick" class="preview-img" />
+              </div>
+
+              <!-- 编辑面板 -->
+              <div style="margin-top: 15px; background: #FAFBFC; padding: 10px; border-radius: 6px; border: 1px solid #EBEEF5; display: flex; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <span style="font-size: 13px; font-weight: 500; color: #5A6E85;">✏️ 手动修正:</span>
+                <div>
+                  <span style="font-size: 12px; color: #8A96A5;">X:</span>
+                  <el-input-number v-model="editX" :min="0" :max="511" size="small" style="width: 90px;" />
+                </div>
+                <div>
+                  <span style="font-size: 12px; color: #8A96A5;">Y:</span>
+                  <el-input-number v-model="editY" :min="0" :max="511" size="small" style="width: 90px;" />
+                </div>
+                <div>
+                  <span style="font-size: 12px; color: #8A96A5;">半径:</span>
+                  <el-input-number v-model="editR" :min="1" :max="50" size="small" style="width: 80px;" />
+                </div>
+                <el-button type="primary" size="small" @click="doEdit('fill')">填充</el-button>
+                <el-button type="danger" size="small" @click="doEdit('erase')">擦除</el-button>
               </div>
             </el-card>
           </el-col>
@@ -126,7 +149,8 @@
                     <el-switch v-model="wireframe" active-text="线框模式" size="small" />
                   </div>
 
-                  <MeshViewer :opacity="opacity" :wireframe="wireframe" style="flex: 1; min-height: 300px;" />
+                  <!-- 绑定 :key="meshKey" 强制刷新 -->
+                  <MeshViewer :key="meshKey" ref="meshViewerRef" :opacity="opacity" :wireframe="wireframe" style="flex: 1; min-height: 300px;" />
                   
                   <div class="quality-panel">
                     <el-tag :type="meshInfo?.is_watertight ? 'success' : 'danger'" effect="light" round>
@@ -175,6 +199,17 @@ const loading = reactive({ upload: false, segment: false, reconstruct: false })
 const opacity = ref(1.0)
 const wireframe = ref(false)
 
+// 变量初始化
+const meshViewerRef = ref(null)
+const meshKey = ref(0) // 强制刷新 3D 组件
+const imgTick = ref(Date.now())
+const editX = ref(256) 
+const editY = ref(256)
+const editR = ref(10)
+
+// 【新增】动态数据标识状态
+const datasetLabel = ref({ text: '未加载数据', type: 'info', icon: '📁' })
+
 const addLog = (msg, type = 'primary') => {
   const time = new Date().toLocaleTimeString()
   logs.value.unshift({ msg, time, type })
@@ -188,6 +223,21 @@ const handleFileUpload = async (event) => {
   const files = event.target.files
   if (!files || files.length === 0) return
   
+  // 【新增】智能识别数据来源
+  const fileName = files[0].name.toLowerCase()
+  const filePath = files[0].webkitRelativePath ? files[0].webkitRelativePath.toLowerCase() : ''
+  const checkStr = fileName + filePath
+
+  if (checkStr.includes('fake') || checkStr.includes('demo')) {
+    datasetLabel.value = { text: '合成测试数据', type: 'warning', icon: '🧪' }
+  } else if (checkStr.includes('liver') || checkStr.includes('lits')) {
+    datasetLabel.value = { text: '真实公开数据集 (LiTS)', type: 'success', icon: '✅' }
+  } else if (uploadType.value === 'dicom') {
+    datasetLabel.value = { text: 'DICOM 序列数据', type: 'primary', icon: '📁' }
+  } else {
+    datasetLabel.value = { text: '真实影像数据', type: 'info', icon: '📁' }
+  }
+
   const formData = new FormData()
   for (let i = 0; i < files.length; i++) {
     formData.append('files', files[i])
@@ -224,10 +274,12 @@ const startSegment = async () => {
       ElMessage.success('分割完成！')
       maskReady.value = true
       addLog('任务状态: SUCCESS (掩膜已生成)', 'success')
+      imgTick.value = Date.now()
     }
   } catch (e) {
-    ElMessage.error('分割失败')
-    addLog('任务状态: FAILED', 'danger')
+    const errorMsg = e.response?.data?.detail || '分割失败，系统已保留上次成功结果'
+    ElMessage.error(errorMsg)
+    addLog(`任务失败: ${errorMsg}`, 'danger')
   } finally {
     loading.segment = false
   }
@@ -243,7 +295,24 @@ const fetchVolume = async () => {
   }
 }
 
-const refreshPreview = () => {}
+const refreshPreview = () => {
+  imgTick.value = Date.now()
+}
+
+// 手动编辑请求
+const doEdit = async (action) => {
+  try {
+    await axios.post('http://127.0.0.1:8000/api/mask/edit', {
+      x: editX.value, y: editY.value, z: currentZ.value, radius: editR.value, action: action
+    })
+    imgTick.value = Date.now()
+    ElMessage.success(`掩膜${action === 'fill' ? '填充' : '擦除'}成功`)
+    addLog(`手动修正: ${action === 'fill' ? '填充' : '擦除'}`, 'success')
+  } catch (e) {
+    ElMessage.error('修改失败')
+    addLog(`编辑失败: ${e.response?.data?.detail || '未知错误'}`, 'danger')
+  }
+}
 
 const build3D = async () => {
   loading.reconstruct = true
@@ -255,10 +324,13 @@ const build3D = async () => {
       meshInfo.value = res.data
       addLog(`网格生成完毕: ${res.data.faces} 面片`, 'success')
       ElMessage.success('三维模型生成成功！')
+      
+      meshKey.value++ // 强制刷新
     }
   } catch (e) {
-    ElMessage.error('生成失败')
-    addLog('三维重建失败', 'danger')
+    const errorMsg = e.response?.data?.detail || '重建失败，系统已保留上次成功模型'
+    ElMessage.error(errorMsg)
+    addLog(`重建失败: ${errorMsg}`, 'danger')
   } finally {
     loading.reconstruct = false
   }
@@ -273,14 +345,23 @@ const downloadManifest = () => {
   addLog('数据交付：Manifest 规范文件已下载', 'success')
 }
 
+// 生成报告带截图
 const generateReport = async () => {
   try {
-    await axios.post('http://127.0.0.1:8000/api/report')
+    let base64Img = null
+    if (meshGenerated.value && meshViewerRef.value) {
+      base64Img = meshViewerRef.value.getScreenshot()
+    }
+    
+    await axios.post('http://127.0.0.1:8000/api/report', {
+      screenshot_base64: base64Img
+    })
+    
     const link = document.createElement('a')
     link.href = 'http://127.0.0.1:8000/api/download_report'
     link.download = 'MedRecon_Report.docx'
     link.click()
-    addLog('数据交付：Word规划报告已生成下载', 'success')
+    addLog('数据交付：Word规划报告已生成下载(含3D截图)', 'success')
   } catch(e) {
     ElMessage.error('报告生成失败')
   }
@@ -290,54 +371,29 @@ const generateReport = async () => {
 <style>
 /* ============== SCI 顶刊配色方案 ============== */
 :root {
-  /* 主色：灰蓝色 (图2的 #4C9AC9) */
   --el-color-primary: #4C9AC9;
   --el-color-primary-light-3: #79B3D6;
   --el-color-primary-light-5: #A5CDE4;
   --el-color-primary-light-7: #C8E0EF;
   --el-color-primary-light-9: #E7F2F6;
-  
-  /* 成功色：青绿色 (图4的 #92D0C3) */
   --el-color-success: #92D0C3;
-  
-  /* 警告色：脏橘色 (图2的 #F5B99E) */
   --el-color-warning: #F5B99E;
-  
-  /* 危险色：砖红色 (图2的 #E2745E) */
   --el-color-danger: #E2745E;
-  
-  /* 信息色：豆沙灰蓝 (图3的 #B8C9E7) */
   --el-color-info: #B8C9E7;
-  
-  /* 文字颜色：极深蓝灰 */
   --el-text-color-primary: #2C3E50;
   --el-text-color-regular: #5A6E85;
   --el-text-color-secondary: #8A96A5;
 }
 
-/* 全局背景：纯白灰 */
-body { 
-  margin: 0; 
-  background-color: #F5F7F9; 
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
-  transition: background-color 0.3s; 
-}
+body { margin: 0; background-color: #F5F7F9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; transition: background-color 0.3s; }
 .app-container { padding: 24px 40px; max-width: 1600px; margin: 0 auto; min-height: 100vh; transition: background-color 0.3s; }
 
-/* 顶部 */
 .logo { display: flex; align-items: center; gap: 16px;}
 .logo h1 { color: #2C3E50; margin: 0; font-size: 24px; font-weight: 700; letter-spacing: 0.5px;}
 .badge { background: #4C9AC9; color: white; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;}
 header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid #E4E9F0;}
 
-/* 卡片：极简白底 + 极细边框 */
-.custom-card { 
-  border-radius: 8px; 
-  border: 1px solid #EBEEF5; 
-  box-shadow: 0 2px 12px rgba(0,0,0,0.02) !important; 
-  transition: all 0.3s; 
-  background-color: #FFFFFF;
-}
+.custom-card { border-radius: 8px; border: 1px solid #EBEEF5; box-shadow: 0 2px 12px rgba(0,0,0,0.02) !important; transition: all 0.3s; background-color: #FFFFFF; }
 .card-header { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 10px; color: #2C3E50; }
 .dot { width: 4px; height: 16px; border-radius: 2px; }
 .dot.blue { background: var(--el-color-primary); }
@@ -345,41 +401,32 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 .dot.orange { background: var(--el-color-warning); }
 .dot.purple { background: #998CC9; } 
 
-/* 控件与按钮 */
 .algo-selector { margin-bottom: 20px; text-align: left; }
 .algo-selector .label { font-size: 13px; color: #5A6E85; display: block; margin-bottom: 6px; font-weight: 500;}
 .action-btn { width: 100%; height: 44px; border-radius: 6px; font-size: 15px; font-weight: 500; letter-spacing: 0.5px;}
 .btn-group-vertical { display: flex; flex-direction: column; gap: 12px; }
 .btn-group-vertical .el-button { margin-left: 0 !important; }
 
-/* 数据统计 */
 .stat-box { display: flex; justify-content: space-between; gap: 16px; }
-.stat-item { 
-  display: flex; flex-direction: column; padding: 16px; border-radius: 6px; width: 100%; 
-  border: 1px solid #EBEEF5; transition: all 0.3s; background-color: #FAFBFC;
-}
+.stat-item { display: flex; flex-direction: column; padding: 16px; border-radius: 6px; width: 100%; border: 1px solid #EBEEF5; transition: all 0.3s; background-color: #FAFBFC; }
 .stat-item .label { color: #8A96A5; font-size: 13px; margin-bottom: 8px; font-weight: 500;}
 .stat-item .num { font-size: 26px; font-weight: 700; color: #4C9AC9; font-family: 'Courier New', Courier, monospace;}
 .stat-item .num small { font-size: 14px; font-weight: normal; color: #8A96A5;}
 
-/* 日志 */
 .log-container { max-height: 260px; overflow-y: auto; padding-right: 10px; }
 .log-container::-webkit-scrollbar { width: 6px; }
 .log-container::-webkit-scrollbar-thumb { background: #DCE5EC; border-radius: 3px; }
 
-/* 二维切片阅片 */
 .slider-box { display: flex; align-items: center; padding: 0 10px; margin-bottom: 10px; }
-.img-container { display: flex; align-items: center; justify-content: center; height: calc(100% - 40px); background: #000; border-radius: 6px; padding: 10px; box-shadow: inset 0 0 20px rgba(0,0,0,0.8);}
+.img-container { display: flex; align-items: center; justify-content: center; height: calc(100% - 100px); background: #000; border-radius: 6px; padding: 10px; box-shadow: inset 0 0 20px rgba(0,0,0,0.8);}
 .preview-img { width: 100%; max-height: 500px; object-fit: contain; border-radius: 4px; }
 
-/* 三维控制与标签 */
 .render-controls { display: flex; align-items: center; justify-content: center; margin-bottom: 10px; font-size: 13px; color: #5A6E85; font-weight: 500;}
 .quality-panel { margin-top: 15px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
 .button-group { margin-top: 15px; display: flex; gap: 10px; width: 100%; }
 .half-btn { flex: 1; height: 40px; border-radius: 6px; font-weight: 500; }
 .placeholder { padding: 80px 0; }
 
-/* ============== 暗黑模式样式覆盖 ============== */
 .dark-mode { background-color: #121820 !important; }
 .dark-mode .custom-card { background-color: #1A222C; border: 1px solid #2C3E50; box-shadow: none !important;}
 .dark-mode .logo h1 { color: #E2E8F0; }
