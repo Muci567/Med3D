@@ -163,6 +163,7 @@ def run_reconstruction(mask_path, output_base, *, label_id=1, smoothing_iteratio
         report_case = {"anon_code": "SYNTHETIC" if str(mask_path) == "test" else Path(mask_path).parent.name,
                        "body_part": f"标签 {label_id}", "modality": "UNKNOWN",
                        "timestamp": manifest["created_at_utc"], **(case_info or {})}
+        manifest["case_info"] = report_case
         volumes = {"重建体积": volume_mm3}
         if source_volume_mm3 is not None:
             volumes["分割体素体积"] = source_volume_mm3
@@ -171,6 +172,8 @@ def run_reconstruction(mask_path, output_base, *, label_id=1, smoothing_iteratio
             output_path=str(stage / names[-2]),
             measurements={"表面积": f"{area_mm2:.2f} mm²"},
             volume_data=volumes,
+            quality_report=quality,
+            trace_info=report_trace(manifest),
         )
         save_manifest(manifest, stage / names[-1])
         try:
@@ -186,6 +189,27 @@ def run_reconstruction(mask_path, output_base, *, label_id=1, smoothing_iteratio
                 path.unlink(missing_ok=True)
             raise
     return manifest
+
+
+def report_trace(manifest):
+    """Use the same immutable manifest for base and screenshot reports."""
+    case = manifest.get("case_info", {})
+    processing = manifest.get("processing", {})
+    return {
+        "源分割任务": case.get("source_task_id"),
+        "重建任务": case.get("reconstruction_task_id"),
+        "空间坐标与单位": f"{manifest['coordinate_system']} / {manifest['unit']}",
+        "标签编号": manifest["label_id"],
+        "源掩膜文件 SHA256": processing.get("source_mask_sha256"),
+        "掩膜内容 SHA256": case.get("mask_volume_sha256"),
+        "来源登记": case.get("provenance") or {"kind": "unverified"},
+        "包含手动修正": case.get("manually_edited", False),
+        "重建参数": processing.get("parameters"),
+        "代码版本": processing.get("code"),
+        "各档模型基础检查": {key: {"passed": entry["quality_check"]["passed"],
+                             "unchecked": entry["quality_check"].get("unchecked", [])}
+                           for key, entry in manifest["lods"].items()},
+    }
 
 
 def main(argv=None):

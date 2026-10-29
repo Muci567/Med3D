@@ -14,9 +14,11 @@ from PIL import Image
 
 from backend.algorithms.volume import assert_same_grid
 from backend.algorithms.reconstruction.pipeline import surface_preview
-from backend.app.schemas.volume import ReconstructionRequest, SegmentationRequest
+from backend.app.schemas.volume import MaskEditRequest, ReconstructionRequest, ScreenshotReportRequest, SegmentationRequest
+from backend.app.services.report_service import screenshot_report
 from backend.app.tasks.manager import utc_now
 from backend.io_formats.images import read_image, write_image
+from backend.model_adapters import AI_TARGETS, sha256_file
 
 router = APIRouter()
 
@@ -48,7 +50,9 @@ def capabilities(request: Request):
         installed = False
     weights = all(any((cache / "nnunet/results").glob(f"Dataset{identifier}_*/**/checkpoint_final.pth")) for identifier in (297, 298))
     return {
-        "methods": ["liver-ai", "threshold", "region-grow"],
+        "methods": ["liver-ai", "organs-ai", "threshold", "region-grow"],
+        "ai_targets": [{"name": name, **definition} for name, definition in AI_TARGETS.items()],
+        "organs_ai_ready": installed and weights,
         "liver_ai_ready": installed and weights,
         "liver_ai_message": "TotalSegmentator 2.18.0，肝脏，3 mm fast" if installed and weights else "请安装 ai 依赖并下载 Dataset297/298 权重，详见平台联调说明。",
         "execution": "single_process_local_queue",
@@ -67,7 +71,16 @@ def upload_case(
     upload_type: Literal["nifti", "dicom"] = Form("nifti"),
     modality: Literal["CT", "MR", "UNKNOWN"] = Form("CT"),
     series_uid: str | None = Form(None),
+    source_kind: Literal["unverified", "public", "synthetic"] = Form("unverified"),
+    source_name: str = Form("", max_length=160),
+    source_url: str = Form("", max_length=1000),
+    source_license: str = Form("", max_length=256),
 ):
+    from urllib.parse import urlparse
+    if source_url and (urlparse(source_url).scheme not in {"http", "https"} or not urlparse(source_url).netloc):
+        raise HTTPException(422, "来源地址须为 HTTP/HTTPS 链接。")
+    if source_kind == "public" and (not source_name.strip() or not source_url):
+        raise HTTPException(422, "公开数据须登记来源名称和链接；未经核验的影像请选择来源待核实。")
     if not files or (upload_type == "nifti" and len(files) != 1):
         raise HTTPException(422, "NIfTI 模式请选择一个 .nii 或 .nii.gz 文件。")
     name = files[0].filename or ""
@@ -101,6 +114,9 @@ def upload_case(
             "upload_type": upload_type, "geometry": volume.metadata(),
             "segmentation_task_id": None, "reconstruction_task_id": None,
             "active_task_id": None, "latest_task_id": None,
+            "provenance": {"kind": source_kind, "name": source_name.strip(), "url": source_url,
+                           "license": source_license.strip(), "verification": "user_declared" if source_kind != "unverified" else "not_verified",
+                           "source_file_sha256": sha256_file(folder / "source.nii.gz")},
         }
         store.add_case(case)
         return case
@@ -127,12 +143,43 @@ def submit(request, case_id, kind, parameters):
 
 @router.post("/cases/{case_id}/segment", status_code=202)
 def segment(request: Request, case_id: str, parameters: SegmentationRequest):
-    return submit(request, case_id, "segmentation", parameters.model_dump())
+    return submit(request, case_id, "segmentation", parameters.model_dump(mode="json", exclude_none=True))
 
 
 @router.post("/cases/{case_id}/reconstruct", status_code=202)
 def reconstruct(request: Request, case_id: str, parameters: ReconstructionRequest):
-    return submit(request, case_id, "reconstruction", parameters.model_dump())
+    return submit(request, case_id, "reconstruction", parameters.model_dump(mode="json", exclude_none=True))
+
+
+@router.get("/cases/{case_id}/versions")
+def mask_versions(request: Request, case_id: str):
+    case_or_404(request, case_id)
+    return {"versions": manager(request).versions(case_id)}
+
+
+@router.post("/cases/{case_id}/mask-edits", status_code=202)
+def mask_edit(request: Request, case_id: str, parameters: MaskEditRequest):
+    return submit(request, case_id, "mask-edit", parameters.model_dump(mode="json", exclude_none=True))
+
+
+@router.post("/tasks/{task_id}/report")
+def captured_report(request: Request, task_id: str, parameters: ScreenshotReportRequest):
+    store = manager(request)
+    with store.lock:
+        task = task_or_404(request, task_id)
+        case = case_or_404(request, task["case_id"])
+        if (task["kind"] != "reconstruction" or task["status"] != "SUCCESS"
+                or case.get("reconstruction_task_id") != task_id
+                or case.get("segmentation_task_id") != task["source_task_id"]
+                or case.get("active_task_id")):
+            raise HTTPException(409, "仅当前分割对应的成功模型可生成截图报告，请刷新病例。")
+        try:
+            data = screenshot_report(task, parameters.screenshot_base64)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from exc
+    return Response(data, media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    headers={"Content-Disposition": f'attachment; filename="MedRecon-{task_id[:8]}-report.docx"',
+                             "Cache-Control": "no-store"})
 
 
 @router.get("/tasks/{task_id}")
@@ -166,13 +213,13 @@ def failed_surface_preview(request: Request, task_id: str):
     if task["kind"] != "reconstruction" or task["status"] != "FAILED" or not quality_failure:
         raise HTTPException(409, "仅质检失败的重建任务可使用观察预览。")
     source = task_or_404(request, task["source_task_id"])
-    if (source["case_id"] != task["case_id"] or source["kind"] != "segmentation"
+    if (source["case_id"] != task["case_id"] or source["kind"] not in {"segmentation", "mask-edit"}
             or source["status"] != "SUCCESS"):
         raise HTTPException(409, "重建任务的源分割记录不一致。")
     try:
         result = surface_preview(
             manager(request).task_dir(source["task_id"]) / "result/mask.nii.gz",
-            source["result"]["target"]["label_id"],
+            task.get("target_label_id") or source["result"]["target"]["label_id"],
             smoothing_iterations=task["parameters"]["smoothing_iterations"],
         )
     except (ValueError, OSError) as exc:
@@ -186,6 +233,7 @@ def preview(
     request: Request, case_id: str, z: int = Query(0, ge=0),
     overlay: bool = True, window_center: float = Query(40, allow_inf_nan=False),
     window_width: float = Query(400, gt=0, allow_inf_nan=False),
+    label_id: int | None = Query(None, ge=1, le=255),
 ):
     case = case_or_404(request, case_id)
     store = manager(request)
@@ -197,9 +245,13 @@ def preview(
     rgb = np.repeat((gray * 255).astype(np.uint8)[:, :, None], 3, axis=2)
     if overlay and case.get("segmentation_task_id"):
         task = store.get_task(case["segmentation_task_id"])
+        targets = task["result"].get("targets", [task["result"]["target"]])
+        selected_id = label_id or task["result"]["target"]["label_id"]
+        if selected_id not in {target["label_id"] for target in targets}:
+            raise HTTPException(422, "该标签不在当前分割字典中。")
         mask = read_image(store.task_dir(task["task_id"]) / "result/mask.nii.gz", kind="label")
         assert_same_grid(volume, mask)
-        selected = mask.data[:, :, z].T[::-1] == task["result"]["target"]["label_id"]
+        selected = mask.data[:, :, z].T[::-1] == selected_id
         rgb[selected] = (0.6 * rgb[selected] + 0.4 * np.array([220, 65, 65])).astype(np.uint8)
     image = Image.fromarray(rgb)
     # Preserve physical aspect ratio without changing the source grid or mesh.

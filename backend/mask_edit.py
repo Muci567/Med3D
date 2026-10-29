@@ -129,6 +129,7 @@ def run_mask_edit(parent_run_dir, output_dir, *, operations=None, restore_run_di
         "schema_version": "1.1", "run_id": str(uuid4()), "status": "success",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "method": dictionary["task"], "source": deepcopy(parent["source"]), "result": geometry,
+        "original_method": parent.get("original_method", parent["method"]),
         "source_volume_sha256": parent["source_volume_sha256"],
         "mask_volume_sha256": volume_digest(edited), "source_grid_restored": True,
         "target": primary, "targets": targets, "model": deepcopy(parent.get("model")),

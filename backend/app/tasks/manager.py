@@ -12,7 +12,7 @@ from pathlib import Path
 from threading import RLock
 from uuid import uuid4
 
-from backend.app.services.pipeline_service import reconstruct_case, segment_case
+from backend.app.services.pipeline_service import edit_case, reconstruct_case, segment_case
 from backend.algorithms.reconstruction.pipeline import MeshQualityError
 
 logger = logging.getLogger(__name__)
@@ -87,30 +87,62 @@ class TaskManager:
         with self.lock:
             return deepcopy(self.tasks[task_id])
 
+    def versions(self, case_id):
+        with self.lock:
+            return deepcopy(sorted([
+                {"task_id": task["task_id"], "created_at": task["created_at"],
+                 "method": task["result"]["method"], "source_task_id": task.get("source_task_id"),
+                 "run_id": task["result"].get("run_id"), "lineage": task["result"].get("lineage", {}),
+                 "changed_voxels": task["result"].get("changed_voxels", 0)}
+                for task in self.tasks.values()
+                if task["case_id"] == case_id and task.get("kind") in {"segmentation", "mask-edit"}
+                and task["status"] == "SUCCESS"
+            ], key=lambda task: task["created_at"], reverse=True))
+
     def submit(self, case_id, kind, parameters):
         with self.lock:
             case = self.cases[case_id]
             if case.get("active_task_id"):
                 raise ValueError("该病例已有进行中的任务，请等待完成。")
-            source_task_id = case.get("segmentation_task_id") if kind == "reconstruction" else None
-            if kind == "reconstruction" and not source_task_id:
+            source_task_id = case.get("segmentation_task_id") if kind in {"reconstruction", "mask-edit"} else None
+            if kind in {"reconstruction", "mask-edit"} and not source_task_id:
                 raise ValueError("请先完成分割，再创建三维重建任务。")
-            if kind == "segmentation" and parameters["method"] == "liver-ai" and case["geometry"]["modality"] != "CT":
-                raise ValueError("肝脏 AI 仅接受 CT/HU 影像。")
+            if parameters.get("source_task_id") and parameters["source_task_id"] != source_task_id:
+                raise ValueError("分割版本已变化，请刷新病例后重试。")
+            target_label_id = None
+            if source_task_id:
+                source = self.tasks[source_task_id]
+                targets = source["result"].get("targets", [source["result"]["target"]])
+                target_label_id = parameters.get("label_id") or source["result"]["target"]["label_id"]
+                selected = next((target for target in targets if target["label_id"] == target_label_id), None)
+                if kind == "reconstruction" and (selected is None or not selected["voxel_count"]):
+                    raise ValueError("所选标签为空或未注册，不能重建。")
+                if kind == "mask-edit":
+                    if any(operation["label_id"] not in {target["label_id"] for target in targets}
+                           for operation in parameters.get("operations", [])):
+                        raise ValueError("编辑标签不在当前标签字典中。")
+                    restore_id = parameters.get("restore_task_id")
+                    if restore_id:
+                        restore = self.tasks.get(restore_id)
+                        if (not restore or restore["case_id"] != case_id or restore["status"] != "SUCCESS"
+                                or restore["kind"] not in {"segmentation", "mask-edit"}):
+                            raise ValueError("恢复版本必须是本病例的成功掩膜版本。")
+            if kind == "segmentation" and parameters["method"] in {"liver-ai", "organs-ai"} and case["geometry"]["modality"] != "CT":
+                raise ValueError("AI 仅接受 CT/HU 影像。")
             task_id = str(uuid4())
             task = {
                 "task_id": task_id, "case_id": case_id, "kind": kind,
                 "status": "PENDING", "parameters": parameters,
                 "source_task_id": source_task_id, "created_at": utc_now(),
+                "target_label_id": target_label_id,
                 "started_at": None, "finished_at": None, "error": None, "result": None,
             }
             self._save_task(task)
             self.tasks[task_id] = task
             case["active_task_id"] = task_id
             case["latest_task_id"] = task_id
-            case["reconstruction_task_id"] = None
-            if kind == "segmentation":
-                case["segmentation_task_id"] = None
+            if kind == "reconstruction":
+                case["reconstruction_task_id"] = None
             self._save_case(case)
             self.executor.submit(self._run, task_id)
             return deepcopy(task)
@@ -128,20 +160,37 @@ class TaskManager:
                     self.case_dir(task["case_id"]) / "source.nii.gz", output,
                     task["parameters"], modality=case["geometry"]["modality"], model_cache=self.model_cache,
                 )
+            elif task["kind"] == "mask-edit":
+                restore_id = task["parameters"].get("restore_task_id")
+                result = edit_case(
+                    self.task_dir(task["source_task_id"]) / "result", output,
+                    task["parameters"],
+                    restore_dir=self.task_dir(restore_id) / "result" if restore_id else None,
+                )
             else:
                 source_task = self.get_task(task["source_task_id"])
+                label_id = task["target_label_id"]
+                target = next(target for target in source_task["result"].get("targets", [source_task["result"]["target"]])
+                              if target["label_id"] == label_id)
+                parameters = {key: value for key, value in task["parameters"].items() if key not in {"label_id", "source_task_id"}}
                 result = reconstruct_case(
                     self.task_dir(source_task["task_id"]) / "result/mask.nii.gz", output,
-                    task["parameters"], label_id=source_task["result"]["target"]["label_id"],
+                    parameters, label_id=label_id,
                     case_info={"anon_code": task["case_id"], "modality": case["geometry"]["modality"],
-                               "body_part": source_task["result"]["target"]["name"]},
-                    source_volume_mm3=source_task["result"]["target"]["volume_mm3"],
+                               "body_part": target["name"], "source_task_id": task["source_task_id"],
+                               "reconstruction_task_id": task_id, "provenance": case.get("provenance", {}),
+                               "mask_volume_sha256": source_task["result"].get("mask_volume_sha256"),
+                               "manually_edited": source_task["result"].get("manually_edited", False)},
+                    source_volume_mm3=target["volume_mm3"],
                 )
             result["downloads"] = {name: f"/api/tasks/{task_id}/files/{name}" for name in result["files"]}
             with self.lock:
                 task.update(status="SUCCESS", result=result, finished_at=utc_now())
                 self._save_task(task)
-                self.cases[task["case_id"]][f"{task['kind']}_task_id"] = task_id
+                pointer = "segmentation" if task["kind"] == "mask-edit" else task["kind"]
+                self.cases[task["case_id"]][f"{pointer}_task_id"] = task_id
+                if task["kind"] in {"mask-edit", "segmentation"}:
+                    self.cases[task["case_id"]]["reconstruction_task_id"] = None
         except Exception as exc:
             logger.exception("Task %s failed", task_id)
             code = "INVALID_INPUT" if isinstance(exc, ValueError) else "SERVICE_ERROR"

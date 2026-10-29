@@ -114,6 +114,13 @@ watch([() => props.opacity, () => props.wireframe], () => {
   mesh.material.depthWrite = props.opacity === 1
   mesh.material.needsUpdate = true
 })
+defineExpose({
+  getScreenshot() {
+    if (!renderer || !mesh || message.value || props.surface) throw new Error('模型尚未加载完成，或仅为观察预览。')
+    renderer.render(scene, camera)
+    return renderer.domElement.toDataURL('image/png')
+  },
+})
 onBeforeUnmount(() => {
   ++loadVersion
   cancelAnimationFrame(animation)
