@@ -17,9 +17,9 @@
 - 仓库：https://github.com/wasserth/TotalSegmentator
 - 适配包固定为 `TotalSegmentator==2.18.0`；API 来源：https://github.com/wasserth/TotalSegmentator/blob/v2.18.0/totalsegmentator/python_api.py
 - 官方模型说明：https://github.com/wasserth/TotalSegmentator/blob/v2.18.0/README.md
-- 使用官方标为 Apache-2.0 的 `total` CT 任务及其预训练权重，选择 `liver`；没有调用需要额外授权的任务。
+- 使用官方标为 Apache-2.0 的 `total` CT 任务及其预训练权重，原有 `liver` 入口保留；新增左右肾、左右髋骨和左右股骨的显式注册目标，没有调用需要额外授权的任务。
 - 底层框架：https://github.com/MIC-DKFZ/nnUNet ，许可 Apache-2.0。使用上游包，不复制修改其训练器或网络源码。
-- `backend/model_adapters.py` 为项目新增适配器：限制输入 CT/HU、沿用模型训练预处理、将上游 liver 类映射到项目标签 1、保留源网格、记录实际权重 SHA256、隔离本地缓存。
+- `backend/model_adapters.py` 为项目新增适配器：限制输入 CT/HU、沿用模型训练预处理、按语义名称映射独立项目标签、保留源网格、记录实际权重 SHA256、隔离本地缓存。固定标签和功能证据见 `docs/member1-showcase.md`，不将肾脏/骨功能运行算作精度验证。
 - 不将上游文章精度当作本项目实测值；此适配器当前不输出置信度图。
 
 ## 三维重建依赖

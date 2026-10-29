@@ -1,0 +1,2675 @@
+{
+  "schema_version": "1.0",
+  "date": "2026-10-29",
+  "git_at_recording": {
+    "commit": "48d4d2506472fb27f9a0f9eb4851e4e5af7bc6a0",
+    "dirty": true
+  },
+  "purpose": "Member-1 local teacher demonstration; no deployment or full-course acceptance claim",
+  "cases": {
+    "public_regression": {
+      "schema_version": "1.0",
+      "status": "completed",
+      "git": {
+        "commit": "48d4d2506472fb27f9a0f9eb4851e4e5af7bc6a0",
+        "dirty": true
+      },
+      "inference_git": {
+        "commit": "48d4d2506472fb27f9a0f9eb4851e4e5af7bc6a0",
+        "dirty": true
+      },
+      "source_sha256": "dbd3ae6d614d1d7ef3a46925c30c70038ed52da6b37fdd6afdc7b9b71387e3e1",
+      "mask_sha256": "a1b573f3594e8564a4ef0f11860b3689063a4fe066e3515698af095dac81f883",
+      "source_grid_restored": true,
+      "model": {
+        "adapter": "totalsegmentator_registered",
+        "package_version": "2.18.0",
+        "nnunet_version": "2.8.1",
+        "torch_version": "2.13.0",
+        "task": "total",
+        "modality": "CT",
+        "fast": true,
+        "device": "cpu",
+        "preprocessing": "upstream TotalSegmentator training pipeline, unchanged",
+        "label_mapping": {
+          "liver": {
+            "upstream_label": 5,
+            "project_label": 1
+          },
+          "kidney_left": {
+            "upstream_label": 3,
+            "project_label": 2
+          },
+          "kidney_right": {
+            "upstream_label": 2,
+            "project_label": 3
+          },
+          "hip_left": {
+            "upstream_label": 77,
+            "project_label": 4
+          },
+          "hip_right": {
+            "upstream_label": 78,
+            "project_label": 5
+          },
+          "femur_left": {
+            "upstream_label": 75,
+            "project_label": 6
+          },
+          "femur_right": {
+            "upstream_label": 76,
+            "project_label": 7
+          }
+        },
+        "requested_targets": [
+          "liver",
+          "kidney_left",
+          "kidney_right",
+          "hip_left",
+          "hip_right",
+          "femur_left",
+          "femur_right"
+        ],
+        "missing_targets": [],
+        "weights": [
+          {
+            "path": "nnunet\\results\\Dataset297_TotalSegmentator_total_3mm_1559subj\\nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres\\fold_0\\checkpoint_final.pth",
+            "sha256": "1e38e40356adc2706a662e365405a97f862d62a7da65f6bf81d025aee1b979ac"
+          },
+          {
+            "path": "nnunet\\results\\Dataset298_TotalSegmentator_total_6mm_1559subj\\nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres\\fold_0\\checkpoint_final.pth",
+            "sha256": "3489323a4b759506ab46b489eb78b72142f2143aea6e6d828604d754bd7a9270"
+          }
+        ],
+        "confidence": "not exported by this adapter",
+        "validation": "requires independent held-out data",
+        "license": "Apache-2.0 (upstream total task)"
+      },
+      "targets": [
+        {
+          "label_id": 1,
+          "name": "liver",
+          "voxel_count": 41770,
+          "volume_mm3": 1127790.0,
+          "volume_ml": 1127.79
+        },
+        {
+          "label_id": 2,
+          "name": "kidney_left",
+          "voxel_count": 5098,
+          "volume_mm3": 137646.0,
+          "volume_ml": 137.646
+        },
+        {
+          "label_id": 3,
+          "name": "kidney_right",
+          "voxel_count": 7035,
+          "volume_mm3": 189945.0,
+          "volume_ml": 189.945
+        },
+        {
+          "label_id": 4,
+          "name": "hip_left",
+          "voxel_count": 13176,
+          "volume_mm3": 355752.0,
+          "volume_ml": 355.752
+        },
+        {
+          "label_id": 5,
+          "name": "hip_right",
+          "voxel_count": 13289,
+          "volume_mm3": 358803.0,
+          "volume_ml": 358.803
+        },
+        {
+          "label_id": 6,
+          "name": "femur_left",
+          "voxel_count": 4710,
+          "volume_mm3": 127170.0,
+          "volume_ml": 127.17
+        },
+        {
+          "label_id": 7,
+          "name": "femur_right",
+          "voxel_count": 4406,
+          "volume_mm3": 118962.0,
+          "volume_ml": 118.962
+        }
+      ],
+      "quality": {
+        "1": {
+          "labels": [
+            1
+          ],
+          "voxel_count": 41770,
+          "volume_ml": 1127.79,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [
+            "z_max"
+          ],
+          "review_flags": [
+            "touches_image_boundary"
+          ],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "2": {
+          "labels": [
+            2
+          ],
+          "voxel_count": 5098,
+          "volume_ml": 137.646,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "3": {
+          "labels": [
+            3
+          ],
+          "voxel_count": 7035,
+          "volume_ml": 189.945,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "4": {
+          "labels": [
+            4
+          ],
+          "voxel_count": 13176,
+          "volume_ml": 355.752,
+          "component_connectivity": 6,
+          "component_count": 2,
+          "largest_component_fraction": 0.9999241044323012,
+          "outside_largest_component_ml": 0.027,
+          "boundary_faces": [
+            "z_min"
+          ],
+          "review_flags": [
+            "multiple_components",
+            "touches_image_boundary"
+          ],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "5": {
+          "labels": [
+            5
+          ],
+          "voxel_count": 13289,
+          "volume_ml": 358.803,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [
+            "z_min"
+          ],
+          "review_flags": [
+            "touches_image_boundary"
+          ],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "6": {
+          "labels": [
+            6
+          ],
+          "voxel_count": 4710,
+          "volume_ml": 127.17,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [
+            "z_min"
+          ],
+          "review_flags": [
+            "touches_image_boundary"
+          ],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "7": {
+          "labels": [
+            7
+          ],
+          "voxel_count": 4406,
+          "volume_ml": 118.962,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [
+            "z_min"
+          ],
+          "review_flags": [
+            "touches_image_boundary"
+          ],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        }
+      },
+      "liver_baseline_foreground_identical": false,
+      "reconstruction": [
+        {
+          "label_id": 1,
+          "name": "liver",
+          "boundary_faces": [
+            "z_max"
+          ],
+          "status": "success",
+          "n_faces": 27348,
+          "volume_mm3": 1125930.587473576,
+          "quality": {
+            "passed": true,
+            "scope": "basic_surface",
+            "unchecked": [
+              "self_intersection",
+              "vertex_manifold"
+            ],
+            "issues": [],
+            "details": {
+              "has_self_intersection": null,
+              "is_manifold": null,
+              "is_watertight": true,
+              "is_edge_manifold": true,
+              "is_winding_consistent": true,
+              "volume_mm3": 1125930.587473576,
+              "degenerate_faces": 0,
+              "bbox_extents_mm": [
+                214.30270125046837,
+                186.42365109461022,
+                126.65187496355884
+              ]
+            }
+          },
+          "limitation": "Boundary contact may indicate truncated anatomy; padding is not anatomical completion."
+        },
+        {
+          "label_id": 2,
+          "name": "kidney_left",
+          "boundary_faces": [],
+          "status": "success",
+          "n_faces": 6604,
+          "volume_mm3": 137038.80528219175,
+          "quality": {
+            "passed": true,
+            "scope": "basic_surface",
+            "unchecked": [
+              "self_intersection",
+              "vertex_manifold"
+            ],
+            "issues": [],
+            "details": {
+              "has_self_intersection": null,
+              "is_manifold": null,
+              "is_watertight": true,
+              "is_edge_manifold": true,
+              "is_winding_consistent": true,
+              "volume_mm3": 137038.80528219175,
+              "degenerate_faces": 0,
+              "bbox_extents_mm": [
+                66.6214949606543,
+                69.52092531603664,
+                99.03650925279305
+              ]
+            }
+          },
+          "limitation": "Boundary contact may indicate truncated anatomy; padding is not anatomical completion."
+        },
+        {
+          "label_id": 3,
+          "name": "kidney_right",
+          "boundary_faces": [],
+          "status": "success",
+          "n_faces": 7316,
+          "volume_mm3": 189279.78816739877,
+          "quality": {
+            "passed": true,
+            "scope": "basic_surface",
+            "unchecked": [
+              "self_intersection",
+              "vertex_manifold"
+            ],
+            "issues": [],
+            "details": {
+              "has_self_intersection": null,
+              "is_manifold": null,
+              "is_watertight": true,
+              "is_edge_manifold": true,
+              "is_winding_consistent": true,
+              "volume_mm3": 189279.78816739877,
+              "degenerate_faces": 0,
+              "bbox_extents_mm": [
+                72.4630909909593,
+                78.47197983971019,
+                106.74041408434647
+              ]
+            }
+          },
+          "limitation": "Boundary contact may indicate truncated anatomy; padding is not anatomical completion."
+        },
+        {
+          "label_id": 4,
+          "name": "hip_left",
+          "boundary_faces": [
+            "z_min"
+          ],
+          "status": "success",
+          "n_faces": 19448,
+          "volume_mm3": 353002.23420851165,
+          "quality": {
+            "passed": true,
+            "scope": "basic_surface",
+            "unchecked": [
+              "self_intersection",
+              "vertex_manifold"
+            ],
+            "issues": [],
+            "details": {
+              "has_self_intersection": null,
+              "is_manifold": null,
+              "is_watertight": true,
+              "is_edge_manifold": true,
+              "is_winding_consistent": true,
+              "volume_mm3": 353002.23420851165,
+              "degenerate_faces": 0,
+              "bbox_extents_mm": [
+                143.45973665060077,
+                147.59852931292667,
+                183.67514128140738
+              ]
+            }
+          },
+          "limitation": "Boundary contact may indicate truncated anatomy; padding is not anatomical completion."
+        },
+        {
+          "label_id": 5,
+          "name": "hip_right",
+          "boundary_faces": [
+            "z_min"
+          ],
+          "status": "success",
+          "n_faces": 19172,
+          "volume_mm3": 356320.3823913873,
+          "quality": {
+            "passed": true,
+            "scope": "basic_surface",
+            "unchecked": [
+              "self_intersection",
+              "vertex_manifold"
+            ],
+            "issues": [],
+            "details": {
+              "has_self_intersection": null,
+              "is_manifold": null,
+              "is_watertight": true,
+              "is_edge_manifold": true,
+              "is_winding_consistent": true,
+              "volume_mm3": 356320.3823913873,
+              "degenerate_faces": 0,
+              "bbox_extents_mm": [
+                141.65682411141566,
+                152.52510422907238,
+                183.58997529200963
+              ]
+            }
+          },
+          "limitation": "Boundary contact may indicate truncated anatomy; padding is not anatomical completion."
+        },
+        {
+          "label_id": 6,
+          "name": "femur_left",
+          "boundary_faces": [
+            "z_min"
+          ],
+          "status": "success",
+          "n_faces": 5020,
+          "volume_mm3": 126314.80855953366,
+          "quality": {
+            "passed": true,
+            "scope": "basic_surface",
+            "unchecked": [
+              "self_intersection",
+              "vertex_manifold"
+            ],
+            "issues": [],
+            "details": {
+              "has_self_intersection": null,
+              "is_manifold": null,
+              "is_watertight": true,
+              "is_edge_manifold": true,
+              "is_winding_consistent": true,
+              "volume_mm3": 126314.80855953366,
+              "degenerate_faces": 0,
+              "bbox_extents_mm": [
+                89.10417721217392,
+                78.30009715710261,
+                59.6342490588132
+              ]
+            }
+          },
+          "limitation": "Boundary contact may indicate truncated anatomy; padding is not anatomical completion."
+        },
+        {
+          "label_id": 7,
+          "name": "femur_right",
+          "boundary_faces": [
+            "z_min"
+          ],
+          "status": "success",
+          "n_faces": 4688,
+          "volume_mm3": 118119.00239691608,
+          "quality": {
+            "passed": true,
+            "scope": "basic_surface",
+            "unchecked": [
+              "self_intersection",
+              "vertex_manifold"
+            ],
+            "issues": [],
+            "details": {
+              "has_self_intersection": null,
+              "is_manifold": null,
+              "is_watertight": true,
+              "is_edge_manifold": true,
+              "is_winding_consistent": true,
+              "volume_mm3": 118119.00239691608,
+              "degenerate_faces": 0,
+              "bbox_extents_mm": [
+                96.03179036318146,
+                66.31837315554127,
+                56.21513236589129
+              ]
+            }
+          },
+          "limitation": "Boundary contact may indicate truncated anatomy; padding is not anatomical completion."
+        }
+      ],
+      "accuracy": {
+        "kidneys": "not evaluated; no independent kidney annotation",
+        "bones": "not evaluated; no independent bone annotation",
+        "liver_reference_mean_dice": 0.945317987,
+        "liver_design_target_dice": 0.95,
+        "liver_target_met": false,
+        "note": "Liver figure is the earlier 10-case result, not a new evaluation of this run."
+      },
+      "liver_baseline_comparison": {
+        "changed_voxels": 1164,
+        "prediction_agreement_dice": 0.9860481841064366,
+        "note": "Agreement between two predictions, not accuracy. Different roi_subset can change upstream cropping."
+      }
+    },
+    "msd_liver_0": {
+      "schema_version": "1.0",
+      "status": "completed",
+      "git": {
+        "commit": "48d4d2506472fb27f9a0f9eb4851e4e5af7bc6a0",
+        "dirty": true
+      },
+      "inference_git": {
+        "commit": "48d4d2506472fb27f9a0f9eb4851e4e5af7bc6a0",
+        "dirty": true
+      },
+      "source_sha256": "ffc5bbc51875660f7e72a8b3b5391a8b256e3b83edffc7428041a54422d3fec7",
+      "mask_sha256": "df4babdd85ac83aa531807e1a62d9a418cfc19af9e308777cce59cccbf6d4c3d",
+      "source_grid_restored": true,
+      "model": {
+        "adapter": "totalsegmentator_registered",
+        "package_version": "2.18.0",
+        "nnunet_version": "2.8.1",
+        "torch_version": "2.13.0",
+        "task": "total",
+        "modality": "CT",
+        "fast": true,
+        "device": "cpu",
+        "preprocessing": "upstream TotalSegmentator training pipeline, unchanged",
+        "label_mapping": {
+          "liver": {
+            "upstream_label": 5,
+            "project_label": 1
+          },
+          "kidney_left": {
+            "upstream_label": 3,
+            "project_label": 2
+          },
+          "kidney_right": {
+            "upstream_label": 2,
+            "project_label": 3
+          }
+        },
+        "requested_targets": [
+          "liver",
+          "kidney_left",
+          "kidney_right"
+        ],
+        "missing_targets": [],
+        "weights": [
+          {
+            "path": "nnunet\\results\\Dataset297_TotalSegmentator_total_3mm_1559subj\\nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres\\fold_0\\checkpoint_final.pth",
+            "sha256": "1e38e40356adc2706a662e365405a97f862d62a7da65f6bf81d025aee1b979ac"
+          },
+          {
+            "path": "nnunet\\results\\Dataset298_TotalSegmentator_total_6mm_1559subj\\nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres\\fold_0\\checkpoint_final.pth",
+            "sha256": "3489323a4b759506ab46b489eb78b72142f2143aea6e6d828604d754bd7a9270"
+          }
+        ],
+        "confidence": "not exported by this adapter",
+        "validation": "requires independent held-out data",
+        "license": "Apache-2.0 (upstream total task)"
+      },
+      "targets": [
+        {
+          "label_id": 1,
+          "name": "liver",
+          "voxel_count": 531579,
+          "volume_mm3": 1314022.7966308594,
+          "volume_ml": 1314.0227966308594
+        },
+        {
+          "label_id": 2,
+          "name": "kidney_left",
+          "voxel_count": 62193,
+          "volume_mm3": 153736.35864257812,
+          "volume_ml": 153.73635864257812
+        },
+        {
+          "label_id": 3,
+          "name": "kidney_right",
+          "voxel_count": 63278,
+          "volume_mm3": 156418.39599609375,
+          "volume_ml": 156.41839599609375
+        }
+      ],
+      "quality": {
+        "1": {
+          "labels": [
+            1
+          ],
+          "voxel_count": 531579,
+          "volume_ml": 1314.0227966308594,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "2": {
+          "labels": [
+            2
+          ],
+          "voxel_count": 62193,
+          "volume_ml": 153.73635864257812,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        },
+        "3": {
+          "labels": [
+            3
+          ],
+          "voxel_count": 63278,
+          "volume_ml": 156.41839599609375,
+          "component_connectivity": 6,
+          "component_count": 1,
+          "largest_component_fraction": 1.0,
+          "outside_largest_component_ml": 0.0,
+          "boundary_faces": [],
+          "review_flags": [],
+          "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+        }
+      },
+      "liver_baseline_foreground_identical": false,
+      "reconstruction": [
+        {
+          "label_id": 1,
+          "name": "liver",
+          "boundary_faces": [],
+          "status": "success",
+          "n_faces": 206400,
+          "volume_mm3": 1313213.466807029,
+          "quality": {
+            "passed": true,
+            "scope": "basic_surface",
+            "unchecked": [
+              "self_intersection",
+              "vertex_manifold"
+            ],
+            "issues": [],
+            "details": {
+              "has_self_intersection": null,
+              "is_manifold": null,
+              "is_watertight": true,
+              "is_edge_manifold": true,
+              "is_winding_consistent": true,
+              "volume_mm3": 1313213.466807029,
+              "degenerate_faces": 0,
+              "bbox_extents_mm": [
+                209.70374593255275,
+                161.1006909020049,
+                145.74234072610605
+              ]
+            }
+          },
+          "limitation": "Boundary contact may indicate truncated anatomy; padding is not anatomical completion."
+        },
+        {
+          "label_id": 2,
+          "name": "kidney_left",
+          "boundary_faces": [],
+          "status": "success",
+          "n_faces": 54464,
+          "volume_mm3": 153499.99990399546,
+          "quality": {
+            "passed": true,
+            "scope": "basic_surface",
+            "unchecked": [
+              "self_intersection",
+              "vertex_manifold"
+            ],
+            "issues": [],
+            "details": {
+              "has_self_intersection": null,
+              "is_manifold": null,
+              "is_watertight": true,
+              "is_edge_manifold": true,
+              "is_winding_consistent": true,
+              "volume_mm3": 153499.99990399546,
+              "degenerate_faces": 0,
+              "bbox_extents_mm": [
+                73.29864857644218,
+                76.11662827744232,
+                105.82155583079094
+              ]
+            }
+          },
+          "limitation": "Boundary contact may indicate truncated anatomy; padding is not anatomical completion."
+        },
+        {
+          "label_id": 3,
+          "name": "kidney_right",
+          "boundary_faces": [],
+          "status": "success",
+          "n_faces": 54152,
+          "volume_mm3": 156225.47105418946,
+          "quality": {
+            "passed": true,
+            "scope": "basic_surface",
+            "unchecked": [
+              "self_intersection",
+              "vertex_manifold"
+            ],
+            "issues": [],
+            "details": {
+              "has_self_intersection": null,
+              "is_manifold": null,
+              "is_watertight": true,
+              "is_edge_manifold": true,
+              "is_winding_consistent": true,
+              "volume_mm3": 156225.47105418946,
+              "degenerate_faces": 0,
+              "bbox_extents_mm": [
+                63.46042683852757,
+                87.8661439454356,
+                105.69688700744935
+              ]
+            }
+          },
+          "limitation": "Boundary contact may indicate truncated anatomy; padding is not anatomical completion."
+        }
+      ],
+      "accuracy": {
+        "kidneys": "not evaluated; no independent kidney annotation",
+        "bones": "not evaluated; no independent bone annotation",
+        "liver_reference_mean_dice": 0.945317987,
+        "liver_design_target_dice": 0.95,
+        "liver_target_met": false,
+        "note": "Liver figure is the earlier 10-case result, not a new evaluation of this run.",
+        "liver_this_case": {
+          "reference_sha256": "8915868143a1f73096c8068f80049c41f09466abce2bb6731f60c3a4e4e2a0cb",
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              1,
+              2
+            ],
+            "prediction_voxels": 531579,
+            "truth_voxels": 552627,
+            "prediction_volume_mm3": 1314022.7966308594,
+            "truth_volume_mm3": 1366051.8493652344,
+            "dice": 0.946786865226719,
+            "iou": 0.8989508713547596,
+            "assd_mm": 1.1342723724469965,
+            "hd95_mm": 5.0,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "scope": "MSD public training case; whole-liver union, not independent held-out accuracy or tumour accuracy"
+        }
+      },
+      "liver_baseline_comparison": {
+        "changed_voxels": 16437,
+        "prediction_agreement_dice": 0.9845152064121007,
+        "note": "Agreement between two predictions, not accuracy. Different roi_subset can change upstream cropping."
+      }
+    }
+  },
+  "liver_single_target_compatibility": {
+    "inference_git": {
+      "commit": "48d4d2506472fb27f9a0f9eb4851e4e5af7bc6a0",
+      "dirty": true
+    },
+    "mask_sha256": "1d21aceb595f25725d13d9220300d05a310486868c39635f9240385a8672e394",
+    "mask_volume_sha256": "baad9ee7f415ea46c54ebf01133368528fb54b5d864aec93bcfbf464c5ffc7cd",
+    "target": {
+      "label_id": 1,
+      "name": "liver",
+      "voxel_count": 41660,
+      "volume_mm3": 1124820.0,
+      "volume_ml": 1124.82
+    },
+    "exact_foreground_equal": true
+  },
+  "bone_threshold_review": {
+    "schema_version": "1.0",
+    "status": "review_required",
+    "git": {
+      "commit": "48d4d2506472fb27f9a0f9eb4851e4e5af7bc6a0",
+      "dirty": true
+    },
+    "source_sha256": "dbd3ae6d614d1d7ef3a46925c30c70038ed52da6b37fdd6afdc7b9b71387e3e1",
+    "reference": {
+      "sha256": "6f6ca2fd07a8436a755c705cbdc4245644a3717907657d913dbf08f09d6fbb38",
+      "same_foreground": true
+    },
+    "parameters": {
+      "lower": 300,
+      "upper": 3000,
+      "unit": "HU",
+      "method": "threshold",
+      "keep_components": null,
+      "fill_holes": false,
+      "min_volume_mm3": 0
+    },
+    "mask_sha256": "6f6ca2fd07a8436a755c705cbdc4245644a3717907657d913dbf08f09d6fbb38",
+    "target": {
+      "label_id": 1,
+      "name": "bone_candidate",
+      "voxel_count": 14238,
+      "volume_mm3": 384426.0,
+      "volume_ml": 384.426
+    },
+    "quality": {
+      "1": {
+        "labels": [
+          1
+        ],
+        "voxel_count": 14238,
+        "volume_ml": 384.426,
+        "component_connectivity": 6,
+        "component_count": 1227,
+        "largest_component_fraction": 0.25958702064896755,
+        "outside_largest_component_ml": 284.634,
+        "boundary_faces": [
+          "z_min",
+          "z_max"
+        ],
+        "review_flags": [
+          "multiple_components",
+          "touches_image_boundary"
+        ],
+        "interpretation": "Review prompts only; touching a boundary or multiple components may be valid anatomy/coverage."
+      }
+    },
+    "components": {
+      "label_id": 1,
+      "connectivity": 6,
+      "component_count": 1227,
+      "listed_components": [
+        {
+          "component_id": 694,
+          "voxel_count": 3696,
+          "volume_mm3": 99792.0,
+          "index_bounds": [
+            [
+              60,
+              107
+            ],
+            [
+              19,
+              65
+            ],
+            [
+              0,
+              52
+            ]
+          ],
+          "seed_index_xyz": [
+            88,
+            45,
+            4
+          ],
+          "seed_ras_mm": [
+            86.04367065429688,
+            146.31900024414062,
+            106.3017578125
+          ]
+        },
+        {
+          "component_id": 97,
+          "voxel_count": 2694,
+          "volume_mm3": 72738.0,
+          "index_bounds": [
+            [
+              18,
+              57
+            ],
+            [
+              19,
+              64
+            ],
+            [
+              0,
+              56
+            ]
+          ],
+          "seed_index_xyz": [
+            21,
+            59,
+            32
+          ],
+          "seed_ras_mm": [
+            -114.95632934570312,
+            188.31900024414062,
+            190.3017578125
+          ]
+        },
+        {
+          "component_id": 367,
+          "voxel_count": 2306,
+          "volume_mm3": 62262.0,
+          "index_bounds": [
+            [
+              45,
+              73
+            ],
+            [
+              20,
+              46
+            ],
+            [
+              43,
+              112
+            ]
+          ],
+          "seed_index_xyz": [
+            51,
+            29,
+            49
+          ],
+          "seed_ras_mm": [
+            -24.956329345703125,
+            98.31900024414062,
+            241.3017578125
+          ]
+        },
+        {
+          "component_id": 23,
+          "voxel_count": 1553,
+          "volume_mm3": 41931.0,
+          "index_bounds": [
+            [
+              11,
+              38
+            ],
+            [
+              28,
+              51
+            ],
+            [
+              0,
+              22
+            ]
+          ],
+          "seed_index_xyz": [
+            19,
+            37,
+            9
+          ],
+          "seed_ras_mm": [
+            -120.95632934570312,
+            122.31900024414062,
+            121.3017578125
+          ]
+        },
+        {
+          "component_id": 970,
+          "voxel_count": 234,
+          "volume_mm3": 6318.0,
+          "index_bounds": [
+            [
+              80,
+              106
+            ],
+            [
+              26,
+              61
+            ],
+            [
+              41,
+              60
+            ]
+          ],
+          "seed_index_xyz": [
+            80,
+            26,
+            55
+          ],
+          "seed_ras_mm": [
+            62.043670654296875,
+            89.31900024414062,
+            259.3017578125
+          ]
+        },
+        {
+          "component_id": 183,
+          "voxel_count": 120,
+          "volume_mm3": 3240.0,
+          "index_bounds": [
+            [
+              31,
+              40
+            ],
+            [
+              23,
+              38
+            ],
+            [
+              0,
+              16
+            ]
+          ],
+          "seed_index_xyz": [
+            31,
+            32,
+            14
+          ],
+          "seed_ras_mm": [
+            -84.95632934570312,
+            107.31900024414062,
+            136.3017578125
+          ]
+        },
+        {
+          "component_id": 32,
+          "voxel_count": 104,
+          "volume_mm3": 2808.0,
+          "index_bounds": [
+            [
+              12,
+              18
+            ],
+            [
+              42,
+              58
+            ],
+            [
+              43,
+              57
+            ]
+          ],
+          "seed_index_xyz": [
+            12,
+            45,
+            50
+          ],
+          "seed_ras_mm": [
+            -141.95632934570312,
+            146.31900024414062,
+            244.3017578125
+          ]
+        },
+        {
+          "component_id": 596,
+          "voxel_count": 98,
+          "volume_mm3": 2646.0,
+          "index_bounds": [
+            [
+              56,
+              64
+            ],
+            [
+              16,
+              27
+            ],
+            [
+              41,
+              53
+            ]
+          ],
+          "seed_index_xyz": [
+            59,
+            21,
+            46
+          ],
+          "seed_ras_mm": [
+            -0.956329345703125,
+            74.31900024414062,
+            232.3017578125
+          ]
+        },
+        {
+          "component_id": 692,
+          "voxel_count": 59,
+          "volume_mm3": 1593.0,
+          "index_bounds": [
+            [
+              60,
+              69
+            ],
+            [
+              53,
+              62
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "seed_index_xyz": [
+            60,
+            53,
+            0
+          ],
+          "seed_ras_mm": [
+            2.043670654296875,
+            170.31900024414062,
+            94.3017578125
+          ]
+        },
+        {
+          "component_id": 586,
+          "voxel_count": 58,
+          "volume_mm3": 1566.0,
+          "index_bounds": [
+            [
+              55,
+              61
+            ],
+            [
+              50,
+              61
+            ],
+            [
+              0,
+              7
+            ]
+          ],
+          "seed_index_xyz": [
+            55,
+            55,
+            0
+          ],
+          "seed_ras_mm": [
+            -12.956329345703125,
+            176.31900024414062,
+            94.3017578125
+          ]
+        },
+        {
+          "component_id": 86,
+          "voxel_count": 48,
+          "volume_mm3": 1296.0,
+          "index_bounds": [
+            [
+              18,
+              28
+            ],
+            [
+              18,
+              28
+            ],
+            [
+              90,
+              104
+            ]
+          ],
+          "seed_index_xyz": [
+            18,
+            26,
+            92
+          ],
+          "seed_ras_mm": [
+            -123.95632934570312,
+            89.31900024414062,
+            370.3017578125
+          ]
+        },
+        {
+          "component_id": 826,
+          "voxel_count": 43,
+          "volume_mm3": 1161.0,
+          "index_bounds": [
+            [
+              66,
+              77
+            ],
+            [
+              29,
+              35
+            ],
+            [
+              35,
+              39
+            ]
+          ],
+          "seed_index_xyz": [
+            66,
+            34,
+            38
+          ],
+          "seed_ras_mm": [
+            20.043670654296875,
+            113.31900024414062,
+            208.3017578125
+          ]
+        },
+        {
+          "component_id": 87,
+          "voxel_count": 39,
+          "volume_mm3": 1053.0,
+          "index_bounds": [
+            [
+              18,
+              25
+            ],
+            [
+              35,
+              42
+            ],
+            [
+              55,
+              60
+            ]
+          ],
+          "seed_index_xyz": [
+            18,
+            41,
+            58
+          ],
+          "seed_ras_mm": [
+            -123.95632934570312,
+            134.31900024414062,
+            268.3017578125
+          ]
+        },
+        {
+          "component_id": 69,
+          "voxel_count": 34,
+          "volume_mm3": 918.0,
+          "index_bounds": [
+            [
+              16,
+              20
+            ],
+            [
+              44,
+              61
+            ],
+            [
+              40,
+              47
+            ]
+          ],
+          "seed_index_xyz": [
+            16,
+            45,
+            45
+          ],
+          "seed_ras_mm": [
+            -129.95632934570312,
+            146.31900024414062,
+            229.3017578125
+          ]
+        },
+        {
+          "component_id": 578,
+          "voxel_count": 34,
+          "volume_mm3": 918.0,
+          "index_bounds": [
+            [
+              55,
+              59
+            ],
+            [
+              36,
+              41
+            ],
+            [
+              98,
+              102
+            ]
+          ],
+          "seed_index_xyz": [
+            56,
+            39,
+            99
+          ],
+          "seed_ras_mm": [
+            -9.956329345703125,
+            128.31900024414062,
+            391.3017578125
+          ]
+        },
+        {
+          "component_id": 649,
+          "voxel_count": 34,
+          "volume_mm3": 918.0,
+          "index_bounds": [
+            [
+              59,
+              65
+            ],
+            [
+              12,
+              17
+            ],
+            [
+              26,
+              37
+            ]
+          ],
+          "seed_index_xyz": [
+            59,
+            13,
+            35
+          ],
+          "seed_ras_mm": [
+            -0.956329345703125,
+            50.319000244140625,
+            199.3017578125
+          ]
+        },
+        {
+          "component_id": 1078,
+          "voxel_count": 33,
+          "volume_mm3": 891.0,
+          "index_bounds": [
+            [
+              91,
+              97
+            ],
+            [
+              22,
+              27
+            ],
+            [
+              94,
+              103
+            ]
+          ],
+          "seed_index_xyz": [
+            91,
+            22,
+            99
+          ],
+          "seed_ras_mm": [
+            95.04367065429688,
+            77.31900024414062,
+            391.3017578125
+          ]
+        },
+        {
+          "component_id": 1140,
+          "voxel_count": 30,
+          "volume_mm3": 810.0,
+          "index_bounds": [
+            [
+              100,
+              104
+            ],
+            [
+              44,
+              52
+            ],
+            [
+              43,
+              49
+            ]
+          ],
+          "seed_index_xyz": [
+            100,
+            44,
+            45
+          ],
+          "seed_ras_mm": [
+            122.04367065429688,
+            143.31900024414062,
+            229.3017578125
+          ]
+        },
+        {
+          "component_id": 567,
+          "voxel_count": 28,
+          "volume_mm3": 756.0,
+          "index_bounds": [
+            [
+              55,
+              59
+            ],
+            [
+              12,
+              18
+            ],
+            [
+              29,
+              37
+            ]
+          ],
+          "seed_index_xyz": [
+            55,
+            17,
+            32
+          ],
+          "seed_ras_mm": [
+            -12.956329345703125,
+            62.319000244140625,
+            190.3017578125
+          ]
+        },
+        {
+          "component_id": 1114,
+          "voxel_count": 28,
+          "volume_mm3": 756.0,
+          "index_bounds": [
+            [
+              98,
+              103
+            ],
+            [
+              24,
+              31
+            ],
+            [
+              105,
+              112
+            ]
+          ],
+          "seed_index_xyz": [
+            98,
+            24,
+            111
+          ],
+          "seed_ras_mm": [
+            116.04367065429688,
+            83.31900024414062,
+            427.3017578125
+          ]
+        },
+        {
+          "component_id": 65,
+          "voxel_count": 27,
+          "volume_mm3": 729.0,
+          "index_bounds": [
+            [
+              16,
+              19
+            ],
+            [
+              34,
+              39
+            ],
+            [
+              0,
+              5
+            ]
+          ],
+          "seed_index_xyz": [
+            16,
+            35,
+            4
+          ],
+          "seed_ras_mm": [
+            -129.95632934570312,
+            116.31900024414062,
+            106.3017578125
+          ]
+        },
+        {
+          "component_id": 551,
+          "voxel_count": 27,
+          "volume_mm3": 729.0,
+          "index_bounds": [
+            [
+              54,
+              66
+            ],
+            [
+              39,
+              44
+            ],
+            [
+              58,
+              59
+            ]
+          ],
+          "seed_index_xyz": [
+            54,
+            39,
+            58
+          ],
+          "seed_ras_mm": [
+            -15.956329345703125,
+            128.31900024414062,
+            268.3017578125
+          ]
+        },
+        {
+          "component_id": 1174,
+          "voxel_count": 27,
+          "volume_mm3": 729.0,
+          "index_bounds": [
+            [
+              103,
+              106
+            ],
+            [
+              31,
+              38
+            ],
+            [
+              101,
+              109
+            ]
+          ],
+          "seed_index_xyz": [
+            103,
+            31,
+            104
+          ],
+          "seed_ras_mm": [
+            131.04367065429688,
+            104.31900024414062,
+            406.3017578125
+          ]
+        },
+        {
+          "component_id": 482,
+          "voxel_count": 25,
+          "volume_mm3": 675.0,
+          "index_bounds": [
+            [
+              51,
+              61
+            ],
+            [
+              46,
+              51
+            ],
+            [
+              56,
+              58
+            ]
+          ],
+          "seed_index_xyz": [
+            51,
+            48,
+            56
+          ],
+          "seed_ras_mm": [
+            -24.956329345703125,
+            155.31900024414062,
+            262.3017578125
+          ]
+        },
+        {
+          "component_id": 241,
+          "voxel_count": 23,
+          "volume_mm3": 621.0,
+          "index_bounds": [
+            [
+              36,
+              40
+            ],
+            [
+              38,
+              43
+            ],
+            [
+              9,
+              16
+            ]
+          ],
+          "seed_index_xyz": [
+            36,
+            38,
+            14
+          ],
+          "seed_ras_mm": [
+            -69.95632934570312,
+            125.31900024414062,
+            136.3017578125
+          ]
+        },
+        {
+          "component_id": 1111,
+          "voxel_count": 23,
+          "volume_mm3": 621.0,
+          "index_bounds": [
+            [
+              97,
+              98
+            ],
+            [
+              52,
+              64
+            ],
+            [
+              37,
+              40
+            ]
+          ],
+          "seed_index_xyz": [
+            97,
+            52,
+            39
+          ],
+          "seed_ras_mm": [
+            113.04367065429688,
+            167.31900024414062,
+            211.3017578125
+          ]
+        },
+        {
+          "component_id": 3,
+          "voxel_count": 21,
+          "volume_mm3": 567.0,
+          "index_bounds": [
+            [
+              8,
+              10
+            ],
+            [
+              43,
+              52
+            ],
+            [
+              100,
+              108
+            ]
+          ],
+          "seed_index_xyz": [
+            8,
+            49,
+            101
+          ],
+          "seed_ras_mm": [
+            -153.95632934570312,
+            158.31900024414062,
+            397.3017578125
+          ]
+        },
+        {
+          "component_id": 695,
+          "voxel_count": 21,
+          "volume_mm3": 567.0,
+          "index_bounds": [
+            [
+              61,
+              66
+            ],
+            [
+              13,
+              18
+            ],
+            [
+              35,
+              41
+            ]
+          ],
+          "seed_index_xyz": [
+            61,
+            14,
+            37
+          ],
+          "seed_ras_mm": [
+            5.043670654296875,
+            53.319000244140625,
+            205.3017578125
+          ]
+        },
+        {
+          "component_id": 871,
+          "voxel_count": 21,
+          "volume_mm3": 567.0,
+          "index_bounds": [
+            [
+              68,
+              71
+            ],
+            [
+              50,
+              53
+            ],
+            [
+              61,
+              65
+            ]
+          ],
+          "seed_index_xyz": [
+            69,
+            51,
+            62
+          ],
+          "seed_ras_mm": [
+            29.043670654296875,
+            164.31900024414062,
+            280.3017578125
+          ]
+        },
+        {
+          "component_id": 155,
+          "voxel_count": 20,
+          "volume_mm3": 540.0,
+          "index_bounds": [
+            [
+              28,
+              35
+            ],
+            [
+              30,
+              34
+            ],
+            [
+              58,
+              60
+            ]
+          ],
+          "seed_index_xyz": [
+            28,
+            32,
+            59
+          ],
+          "seed_ras_mm": [
+            -93.95632934570312,
+            107.31900024414062,
+            271.3017578125
+          ]
+        },
+        {
+          "component_id": 659,
+          "voxel_count": 20,
+          "volume_mm3": 540.0,
+          "index_bounds": [
+            [
+              59,
+              61
+            ],
+            [
+              23,
+              32
+            ],
+            [
+              62,
+              66
+            ]
+          ],
+          "seed_index_xyz": [
+            59,
+            23,
+            62
+          ],
+          "seed_ras_mm": [
+            -0.956329345703125,
+            80.31900024414062,
+            280.3017578125
+          ]
+        },
+        {
+          "component_id": 546,
+          "voxel_count": 19,
+          "volume_mm3": 513.0,
+          "index_bounds": [
+            [
+              54,
+              66
+            ],
+            [
+              36,
+              39
+            ],
+            [
+              47,
+              49
+            ]
+          ],
+          "seed_index_xyz": [
+            54,
+            36,
+            47
+          ],
+          "seed_ras_mm": [
+            -15.956329345703125,
+            119.31900024414062,
+            235.3017578125
+          ]
+        },
+        {
+          "component_id": 1131,
+          "voxel_count": 19,
+          "volume_mm3": 513.0,
+          "index_bounds": [
+            [
+              99,
+              100
+            ],
+            [
+              44,
+              56
+            ],
+            [
+              39,
+              45
+            ]
+          ],
+          "seed_index_xyz": [
+            99,
+            44,
+            43
+          ],
+          "seed_ras_mm": [
+            119.04367065429688,
+            143.31900024414062,
+            223.3017578125
+          ]
+        },
+        {
+          "component_id": 1219,
+          "voxel_count": 19,
+          "volume_mm3": 513.0,
+          "index_bounds": [
+            [
+              107,
+              109
+            ],
+            [
+              40,
+              45
+            ],
+            [
+              0,
+              7
+            ]
+          ],
+          "seed_index_xyz": [
+            107,
+            43,
+            4
+          ],
+          "seed_ras_mm": [
+            143.04367065429688,
+            140.31900024414062,
+            106.3017578125
+          ]
+        },
+        {
+          "component_id": 128,
+          "voxel_count": 18,
+          "volume_mm3": 486.0,
+          "index_bounds": [
+            [
+              24,
+              30
+            ],
+            [
+              33,
+              37
+            ],
+            [
+              59,
+              61
+            ]
+          ],
+          "seed_index_xyz": [
+            24,
+            36,
+            60
+          ],
+          "seed_ras_mm": [
+            -105.95632934570312,
+            119.31900024414062,
+            274.3017578125
+          ]
+        },
+        {
+          "component_id": 1190,
+          "voxel_count": 18,
+          "volume_mm3": 486.0,
+          "index_bounds": [
+            [
+              105,
+              108
+            ],
+            [
+              34,
+              37
+            ],
+            [
+              0,
+              7
+            ]
+          ],
+          "seed_index_xyz": [
+            105,
+            34,
+            0
+          ],
+          "seed_ras_mm": [
+            137.04367065429688,
+            113.31900024414062,
+            94.3017578125
+          ]
+        },
+        {
+          "component_id": 397,
+          "voxel_count": 17,
+          "volume_mm3": 459.0,
+          "index_bounds": [
+            [
+              48,
+              53
+            ],
+            [
+              31,
+              36
+            ],
+            [
+              37,
+              40
+            ]
+          ],
+          "seed_index_xyz": [
+            48,
+            34,
+            37
+          ],
+          "seed_ras_mm": [
+            -33.956329345703125,
+            113.31900024414062,
+            205.3017578125
+          ]
+        },
+        {
+          "component_id": 721,
+          "voxel_count": 17,
+          "volume_mm3": 459.0,
+          "index_bounds": [
+            [
+              62,
+              67
+            ],
+            [
+              41,
+              47
+            ],
+            [
+              70,
+              72
+            ]
+          ],
+          "seed_index_xyz": [
+            62,
+            41,
+            70
+          ],
+          "seed_ras_mm": [
+            8.043670654296875,
+            134.31900024414062,
+            304.3017578125
+          ]
+        },
+        {
+          "component_id": 886,
+          "voxel_count": 17,
+          "volume_mm3": 459.0,
+          "index_bounds": [
+            [
+              72,
+              82
+            ],
+            [
+              23,
+              25
+            ],
+            [
+              99,
+              105
+            ]
+          ],
+          "seed_index_xyz": [
+            72,
+            24,
+            103
+          ],
+          "seed_ras_mm": [
+            38.043670654296875,
+            83.31900024414062,
+            403.3017578125
+          ]
+        },
+        {
+          "component_id": 1096,
+          "voxel_count": 17,
+          "volume_mm3": 459.0,
+          "index_bounds": [
+            [
+              94,
+              98
+            ],
+            [
+              35,
+              40
+            ],
+            [
+              0,
+              4
+            ]
+          ],
+          "seed_index_xyz": [
+            94,
+            39,
+            2
+          ],
+          "seed_ras_mm": [
+            104.04367065429688,
+            128.31900024414062,
+            100.3017578125
+          ]
+        },
+        {
+          "component_id": 566,
+          "voxel_count": 16,
+          "volume_mm3": 432.0,
+          "index_bounds": [
+            [
+              55,
+              60
+            ],
+            [
+              15,
+              19
+            ],
+            [
+              38,
+              42
+            ]
+          ],
+          "seed_index_xyz": [
+            55,
+            16,
+            38
+          ],
+          "seed_ras_mm": [
+            -12.956329345703125,
+            59.319000244140625,
+            208.3017578125
+          ]
+        },
+        {
+          "component_id": 746,
+          "voxel_count": 16,
+          "volume_mm3": 432.0,
+          "index_bounds": [
+            [
+              63,
+              68
+            ],
+            [
+              42,
+              47
+            ],
+            [
+              57,
+              59
+            ]
+          ],
+          "seed_index_xyz": [
+            63,
+            46,
+            57
+          ],
+          "seed_ras_mm": [
+            11.043670654296875,
+            149.31900024414062,
+            265.3017578125
+          ]
+        },
+        {
+          "component_id": 1124,
+          "voxel_count": 16,
+          "volume_mm3": 432.0,
+          "index_bounds": [
+            [
+              98,
+              100
+            ],
+            [
+              53,
+              63
+            ],
+            [
+              40,
+              42
+            ]
+          ],
+          "seed_index_xyz": [
+            98,
+            53,
+            41
+          ],
+          "seed_ras_mm": [
+            116.04367065429688,
+            170.31900024414062,
+            217.3017578125
+          ]
+        },
+        {
+          "component_id": 1138,
+          "voxel_count": 16,
+          "volume_mm3": 432.0,
+          "index_bounds": [
+            [
+              100,
+              104
+            ],
+            [
+              37,
+              42
+            ],
+            [
+              6,
+              10
+            ]
+          ],
+          "seed_index_xyz": [
+            100,
+            38,
+            6
+          ],
+          "seed_ras_mm": [
+            122.04367065429688,
+            125.31900024414062,
+            112.3017578125
+          ]
+        },
+        {
+          "component_id": 14,
+          "voxel_count": 15,
+          "volume_mm3": 405.0,
+          "index_bounds": [
+            [
+              9,
+              11
+            ],
+            [
+              56,
+              60
+            ],
+            [
+              106,
+              111
+            ]
+          ],
+          "seed_index_xyz": [
+            9,
+            56,
+            107
+          ],
+          "seed_ras_mm": [
+            -150.95632934570312,
+            179.31900024414062,
+            415.3017578125
+          ]
+        },
+        {
+          "component_id": 92,
+          "voxel_count": 15,
+          "volume_mm3": 405.0,
+          "index_bounds": [
+            [
+              18,
+              19
+            ],
+            [
+              45,
+              55
+            ],
+            [
+              39,
+              44
+            ]
+          ],
+          "seed_index_xyz": [
+            18,
+            45,
+            42
+          ],
+          "seed_ras_mm": [
+            -123.95632934570312,
+            146.31900024414062,
+            220.3017578125
+          ]
+        },
+        {
+          "component_id": 540,
+          "voxel_count": 15,
+          "volume_mm3": 405.0,
+          "index_bounds": [
+            [
+              53,
+              59
+            ],
+            [
+              60,
+              62
+            ],
+            [
+              3,
+              7
+            ]
+          ],
+          "seed_index_xyz": [
+            53,
+            61,
+            3
+          ],
+          "seed_ras_mm": [
+            -18.956329345703125,
+            194.31900024414062,
+            103.3017578125
+          ]
+        },
+        {
+          "component_id": 1221,
+          "voxel_count": 15,
+          "volume_mm3": 405.0,
+          "index_bounds": [
+            [
+              107,
+              108
+            ],
+            [
+              44,
+              50
+            ],
+            [
+              107,
+              112
+            ]
+          ],
+          "seed_index_xyz": [
+            107,
+            44,
+            111
+          ],
+          "seed_ras_mm": [
+            143.04367065429688,
+            143.31900024414062,
+            427.3017578125
+          ]
+        },
+        {
+          "component_id": 1227,
+          "voxel_count": 15,
+          "volume_mm3": 405.0,
+          "index_bounds": [
+            [
+              109,
+              111
+            ],
+            [
+              39,
+              43
+            ],
+            [
+              0,
+              6
+            ]
+          ],
+          "seed_index_xyz": [
+            109,
+            40,
+            1
+          ],
+          "seed_ras_mm": [
+            149.04367065429688,
+            131.31900024414062,
+            97.3017578125
+          ]
+        },
+        {
+          "component_id": 66,
+          "voxel_count": 14,
+          "volume_mm3": 378.0,
+          "index_bounds": [
+            [
+              16,
+              19
+            ],
+            [
+              40,
+              44
+            ],
+            [
+              54,
+              58
+            ]
+          ],
+          "seed_index_xyz": [
+            16,
+            41,
+            54
+          ],
+          "seed_ras_mm": [
+            -129.95632934570312,
+            134.31900024414062,
+            256.3017578125
+          ]
+        }
+      ],
+      "omitted_components": 1177,
+      "interpretation": "Foreground seed suggestions only; components have no inferred anatomical identity."
+    },
+    "topology": {
+      "label_id": 1,
+      "alternating_face_counts": {
+        "xy": 1910,
+        "xz": 1812,
+        "yz": 1263
+      },
+      "alternating_faces_total": 4985,
+      "examples": [
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            8.5,
+            48.5,
+            102.0
+          ],
+          "face_center_ras_mm": [
+            -152.45632934570312,
+            156.81900024414062,
+            400.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            8.5,
+            50.5,
+            102.0
+          ],
+          "face_center_ras_mm": [
+            -152.45632934570312,
+            162.81900024414062,
+            400.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            9.5,
+            56.5,
+            110.0
+          ],
+          "face_center_ras_mm": [
+            -149.45632934570312,
+            180.81900024414062,
+            424.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            9.5,
+            57.5,
+            108.0
+          ],
+          "face_center_ras_mm": [
+            -149.45632934570312,
+            183.81900024414062,
+            418.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            10.5,
+            60.5,
+            102.0
+          ],
+          "face_center_ras_mm": [
+            -146.45632934570312,
+            192.81900024414062,
+            400.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            10.5,
+            60.5,
+            103.0
+          ],
+          "face_center_ras_mm": [
+            -146.45632934570312,
+            192.81900024414062,
+            403.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            10.5,
+            60.5,
+            104.0
+          ],
+          "face_center_ras_mm": [
+            -146.45632934570312,
+            192.81900024414062,
+            406.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            10.5,
+            60.5,
+            105.0
+          ],
+          "face_center_ras_mm": [
+            -146.45632934570312,
+            192.81900024414062,
+            409.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            10.5,
+            61.5,
+            104.0
+          ],
+          "face_center_ras_mm": [
+            -146.45632934570312,
+            195.81900024414062,
+            406.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            11.5,
+            32.5,
+            103.0
+          ],
+          "face_center_ras_mm": [
+            -143.45632934570312,
+            108.81900024414062,
+            403.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            11.5,
+            39.5,
+            3.0
+          ],
+          "face_center_ras_mm": [
+            -143.45632934570312,
+            129.81900024414062,
+            103.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            11.5,
+            39.5,
+            4.0
+          ],
+          "face_center_ras_mm": [
+            -143.45632934570312,
+            129.81900024414062,
+            106.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            11.5,
+            40.5,
+            2.0
+          ],
+          "face_center_ras_mm": [
+            -143.45632934570312,
+            132.81900024414062,
+            100.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            11.5,
+            41.5,
+            0.0
+          ],
+          "face_center_ras_mm": [
+            -143.45632934570312,
+            135.81900024414062,
+            94.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            12.5,
+            38.5,
+            6.0
+          ],
+          "face_center_ras_mm": [
+            -140.45632934570312,
+            126.81900024414062,
+            112.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            12.5,
+            40.5,
+            2.0
+          ],
+          "face_center_ras_mm": [
+            -140.45632934570312,
+            132.81900024414062,
+            100.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            12.5,
+            44.5,
+            51.0
+          ],
+          "face_center_ras_mm": [
+            -140.45632934570312,
+            144.81900024414062,
+            247.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            12.5,
+            50.5,
+            50.0
+          ],
+          "face_center_ras_mm": [
+            -140.45632934570312,
+            162.81900024414062,
+            244.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            12.5,
+            51.5,
+            49.0
+          ],
+          "face_center_ras_mm": [
+            -140.45632934570312,
+            165.81900024414062,
+            241.3017578125
+          ]
+        },
+        {
+          "plane_axes": [
+            0,
+            1
+          ],
+          "face_center_index_xyz": [
+            12.5,
+            52.5,
+            48.0
+          ],
+          "face_center_ras_mm": [
+            -140.45632934570312,
+            168.81900024414062,
+            238.3017578125
+          ]
+        }
+      ],
+      "component_count_26": 238,
+      "interpretation": "Diagonal-contact review prompts; no mask edits or mesh quality certification."
+    },
+    "reconstruction_attempts": [
+      {
+        "smoothing_iterations": 0,
+        "status": "blocked",
+        "error": "Mesh quality check failed: Mesh is not watertight.; Each edge must have exactly two incident faces."
+      },
+      {
+        "smoothing_iterations": 10,
+        "status": "blocked",
+        "error": "Mesh quality check failed: Mesh is not watertight.; Each edge must have exactly two incident faces."
+      }
+    ],
+    "findings": [
+      "Threshold selects all voxels in range, including unrelated dense tissues; it is not bone AI.",
+      "6/26 connectivity differences and alternating faces expose diagonal contacts, not proven anatomy errors.",
+      "Smoothing is tested separately; a failed surface is not exported as successful.",
+      "All components retained. Do not silently keep only the largest bone or fill every anatomical hole."
+    ],
+    "member2_handoff": {
+      "mask": "threshold/mask.nii.gz",
+      "labels": "threshold/label.json",
+      "run": "threshold/run.json",
+      "coordinate_system": "RAS",
+      "unit": "mm",
+      "next_action": "Review ambiguous contacts and repair/recheck geometry; preserve raw mask and record edits."
+    },
+    "accuracy_validation": "not performed; no independent bone annotation"
+  },
+  "old_liver_accuracy": {
+    "cohort": "10 smallest public MSD training CT files; pretrained overlap unknown",
+    "mean_dice": 0.945317987,
+    "target_dice": 0.95,
+    "target_met": false,
+    "evidence": "docs/experiments/liver-validation-10-20261017.json"
+  },
+  "remaining": [
+    "kidney/bone human ground-truth accuracy",
+    "independent held-out evaluation",
+    "member-3 UI and version integration",
+    "member-2 original threshold mesh repair",
+    "DICOM raw-file deidentification"
+  ]
+}

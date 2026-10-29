@@ -18,7 +18,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "pytest-cov>=5,<8"]
 ai = ["TotalSegmentator==2.18.0"]
-analysis = ["matplotlib>=3.8,<4"]
+analysis = ["matplotlib>=3.8,<4", "pillow>=10,<13"]
 platform = [
     "fastapi>=0.115,<1",
     "pydantic>=2.9,<3",

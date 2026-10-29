@@ -13,7 +13,7 @@ from backend.algorithms.segmentation import postprocess, region_grow, threshold
 from backend.algorithms.segmentation_diagnostics import mask_quality
 from backend.algorithms.volume import assert_same_grid
 from backend.io_formats.images import read_image, write_image
-from backend.model_adapters import sha256_file
+from backend.model_adapters import AI_TARGETS, sha256_file, validate_ai_targets
 
 
 def write_json(path, value):
@@ -42,18 +42,25 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
                      upper=None, seeds_ras_mm=(), label_id=1, label_name="target", spacing=None,
                      orient=False, denoise=None, keep_components=None, fill_holes=False,
                      min_volume_mm3=0, max_volume_mm3=None, series_uid=None, roi_path=None,
-                     model_cache="models/totalsegmentator", device="cpu", fast=True):
+                     model_cache="models/totalsegmentator", device="cpu", fast=True, ai_targets=None):
     output = Path(output_dir)
     if output.exists():
         raise FileExistsError(f"Output already exists; choose a new run directory: {output}")
     if method == "threshold" and (seeds_ras_mm or max_volume_mm3 is not None):
         raise ValueError("Seeds and maximum grown volume apply only to region-grow.")
+    if ai_targets is not None and method != "organs-ai":
+        raise ValueError("ai_targets applies only to organs-ai.")
+    selected = None
+    if method == "organs-ai":
+        selected = validate_ai_targets(["kidney_left", "kidney_right"] if ai_targets is None else ai_targets)
+    if method in {"liver-ai", "organs-ai"} and (max_volume_mm3 is not None or min_volume_mm3 != 0):
+        raise ValueError("AI does not accept region volume limits; apply explicit reviewed postprocessing separately.")
     original = read_image(input_path, modality=modality, series_uid=series_uid)
     processed = original
     roi = read_image(roi_path, kind="label") if roi_path else None
     if roi is not None:
         assert_same_grid(original, roi)
-    if method == "liver-ai" and (spacing is not None or orient or denoise):
+    if method in {"liver-ai", "organs-ai"} and (spacing is not None or orient or denoise):
         raise ValueError("AI adapter uses upstream training preprocessing; omit custom preprocessing flags.")
     if orient:
         processed = preprocess.orient_ras(processed)
@@ -64,6 +71,7 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
     if roi is not None and (orient or spacing is not None):
         roi = preprocess.resample_to_reference(roi, processed)
     model = None
+    definitions = {str(label_id): {"name": label_name, "color": [200, 60, 60, 255]}}
     if method in {"threshold", "region-grow"}:
         if lower is None or upper is None:
             raise ValueError("Semi-automatic segmentation requires explicit --lower and --upper.")
@@ -80,23 +88,39 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
         from backend.model_adapters import liver_ai
         mask, model = liver_ai(processed, cache_dir=model_cache, device=device, fast=fast)
         label_id, label_name = 1, "liver"
+        definitions = {"1": {"name": "liver", "color": AI_TARGETS["liver"]["color"]}}
+    elif method == "organs-ai":
+        if roi is not None or lower is not None or upper is not None or label_id != 1 or seeds_ras_mm:
+            raise ValueError("Registered AI uses fixed label IDs and does not accept threshold/seed/ROI options.")
+        if keep_components is not None or fill_holes:
+            raise ValueError("Multi-label AI preserves all components; apply reviewed per-label postprocessing separately.")
+        from backend.model_adapters import organs_ai
+        mask, model = organs_ai(processed, targets=selected, cache_dir=model_cache, device=device, fast=fast)
+        definitions = {str(AI_TARGETS[name]["label_id"]): {"name": name, "color": AI_TARGETS[name]["color"]}
+                       for name in selected}
     else:
         raise ValueError("Unknown segmentation method.")
     if orient or spacing is not None:
         mask = preprocess.resample_to_reference(mask, original)
-    mask = postprocess(mask, label_id=label_id, keep_components=keep_components,
-                       fill_holes=fill_holes, min_volume_mm3=min_volume_mm3)
+    if method != "organs-ai":
+        mask = postprocess(mask, label_id=label_id, keep_components=keep_components,
+                           fill_holes=fill_holes, min_volume_mm3=min_volume_mm3)
     assert_same_grid(original, mask)
-    count = int(np.count_nonzero(mask.data == label_id))
-    if count == 0:
+    targets = []
+    for key, definition in definitions.items():
+        count = int(np.count_nonzero(mask.data == int(key)))
+        targets.append({"label_id": int(key), "name": definition["name"], "voxel_count": count,
+                        "volume_mm3": count * original.voxel_volume_mm3,
+                        "volume_ml": count * original.voxel_volume_mm3 / 1000})
+    if not any(target["voxel_count"] for target in targets):
         raise ValueError("EMPTY_RESULT: no target voxels remain; adjust thresholds, seeds or postprocessing.")
-    quality = {str(label_id): mask_quality(mask, label_ids=[label_id])}
+    quality = {str(target["label_id"]): mask_quality(mask, label_ids=[target["label_id"]]) for target in targets}
     output.mkdir(parents=True, exist_ok=False)
     write_image(mask, output / "mask.nii.gz")
     write_image(processed, output / "preprocessed.nii.gz")
     write_json(output / "label.json", {"dict_version": "1.0", "task": method, "labels": {
         "0": {"name": "background", "color": [0, 0, 0, 0]},
-        str(label_id): {"name": label_name, "color": [200, 60, 60, 255]},
+        **definitions,
     }})
     write_json(output / "quality.json", quality)
     report = {
@@ -104,9 +128,7 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
         "created_at_utc": datetime.now(timezone.utc).isoformat(), "method": method,
         "status": "success", "source": original.metadata(), "result": mask.metadata(),
         "source_volume_sha256": volume_digest(original), "mask_volume_sha256": volume_digest(mask),
-        "target": {"label_id": label_id, "name": label_name, "voxel_count": count,
-                   "volume_mm3": count * original.voxel_volume_mm3,
-                   "volume_ml": count * original.voxel_volume_mm3 / 1000},
+        "target": next(target for target in targets if target["voxel_count"]), "targets": targets,
         "source_grid_restored": True, "model": model, "git": git_revision(),
         "dependencies": {p: version(p) for p in ["med3d-imaging", "numpy", "scipy", "nibabel", "SimpleITK", "pydicom"]},
         "accuracy_validation": "not performed; requires independent human-annotated held-out cases",

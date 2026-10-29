@@ -55,6 +55,63 @@ def mask_quality(volume, *, label_ids=(1,)):
     }
 
 
+def component_inventory(volume, *, label_id=1, limit=30):
+    """Reproducible foreground seeds and sizes; never delete disconnected bones."""
+    validate_labels([label_id])
+    if volume.kind != "label" or type(limit) is not int or limit < 1:
+        raise ValueError("Component inventory requires labels and a positive integer limit.")
+    components, count, sizes = _components(volume.data == label_id)
+    order = sorted(range(1, count + 1), key=lambda key: (-sizes[key], key))
+    boxes = ndimage.find_objects(components)
+    rows = []
+    for component_id in order[:limit]:
+        box = boxes[component_id - 1]
+        local = components[box] == component_id
+        distance = ndimage.distance_transform_edt(np.pad(local, 1), sampling=volume.spacing)[1:-1, 1:-1, 1:-1]
+        index = np.array(np.unravel_index(int(np.argmax(distance)), local.shape)) + [part.start for part in box]
+        rows.append({"component_id": int(component_id), "voxel_count": int(sizes[component_id]),
+                     "volume_mm3": float(sizes[component_id] * volume.voxel_volume_mm3),
+                     "index_bounds": [[part.start, part.stop] for part in box],
+                     "seed_index_xyz": index.tolist(), "seed_ras_mm": volume.index_to_world(index).tolist()})
+    return {"label_id": label_id, "connectivity": 6, "component_count": count,
+            "listed_components": rows, "omitted_components": max(0, count - limit),
+            "interpretation": "Foreground seed suggestions only; components have no inferred anatomical identity."}
+
+
+def voxel_topology_review(volume, *, label_id=1, limit=20):
+    """Locate alternating 2x2 faces that create ambiguous diagonal contacts.
+
+    This is a voxel review, not a substitute for member 2's mesh quality checks.
+    A nonzero count is not proof of a nonmanifold output for every extractor.
+    """
+    validate_labels([label_id])
+    if volume.kind != "label" or type(limit) is not int or limit < 1:
+        raise ValueError("Topology review requires labels and a positive integer limit.")
+    mask = volume.data == label_id
+    counts, examples = {}, []
+    for p, q in ((0, 1), (0, 2), (1, 2)):
+        arrays = []
+        for high_p, high_q in ((False, False), (True, False), (False, True), (True, True)):
+            bounds = [slice(None)] * 3
+            bounds[p] = slice(1, None) if high_p else slice(None, -1)
+            bounds[q] = slice(1, None) if high_q else slice(None, -1)
+            arrays.append(mask[tuple(bounds)])
+        a, b, c, d = arrays
+        ambiguous = (a & d & ~b & ~c) | (~a & ~d & b & c)
+        counts["xyz"[p] + "xyz"[q]] = int(np.count_nonzero(ambiguous))
+        if len(examples) < limit:
+            for index in np.argwhere(ambiguous)[:limit - len(examples)]:
+                center = index.astype(float)
+                center[[p, q]] += .5
+                examples.append({"plane_axes": [p, q], "face_center_index_xyz": center.tolist(),
+                                 "face_center_ras_mm": volume.index_to_world(center).tolist()})
+    _, count26 = ndimage.label(mask, ndimage.generate_binary_structure(3, 3))
+    return {"label_id": label_id, "alternating_face_counts": counts,
+            "alternating_faces_total": sum(counts.values()), "examples": examples,
+            "component_count_26": int(count26),
+            "interpretation": "Diagonal-contact review prompts; no mask edits or mesh quality certification."}
+
+
 def _dice(tp, fp, fn):
     denominator = 2 * tp + fp + fn
     return 2 * tp / denominator if denominator else None

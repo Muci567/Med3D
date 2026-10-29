@@ -9,6 +9,7 @@ from backend.batch import run_batch
 from backend.io_formats.dicom import list_dicom_series
 from backend.io_formats.images import read_image, write_image
 from backend.mask_edit import run_mask_edit
+from backend.model_adapters import AI_TARGETS
 from backend.pipeline import run_segmentation, write_json
 
 
@@ -24,7 +25,8 @@ def build_parser():
     segment = sub.add_parser("segment", help="Segment and export a mask on the original input grid")
     segment.add_argument("input", type=Path)
     segment.add_argument("--output", type=Path, required=True, help="New directory; existing runs are never overwritten")
-    segment.add_argument("--method", choices=["threshold", "region-grow", "liver-ai"], default="threshold")
+    segment.add_argument("--method", choices=["threshold", "region-grow", "liver-ai", "organs-ai"], default="threshold")
+    segment.add_argument("--ai-targets", nargs="+", choices=list(AI_TARGETS), help="organs-ai only; default both kidneys")
     segment.add_argument("--modality", choices=["CT", "MR", "UNKNOWN"], default="UNKNOWN")
     segment.add_argument("--series-uid")
     segment.add_argument("--lower", type=float)
@@ -95,8 +97,9 @@ def main(argv=None):
                 fill_holes=args.fill_holes, min_volume_mm3=args.min_volume_mm3,
                 max_volume_mm3=args.max_volume_mm3, series_uid=args.series_uid, roi_path=args.roi,
                 model_cache=args.model_cache, device=args.device, fast=not args.full_resolution,
+                ai_targets=args.ai_targets,
             )
-            result = {"status": report["status"], "output": str(args.output), "target": report["target"]}
+            result = {"status": report["status"], "output": str(args.output), "target": report["target"], "targets": report["targets"]}
         elif args.command == "edit-mask":
             report = run_mask_edit(
                 args.parent_run, args.output,
