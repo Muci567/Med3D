@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0",
+  "status": "success",
+  "git": {
+    "commit": "a684b57375a16741f86d0384d6d87f0e22f9bade",
+    "dirty": true
+  },
+  "purpose": "deliberate one-voxel edit/repaint/restore; not a medical correction or accuracy test",
+  "source_method": "liver-ai",
+  "source_run_id": "f8983f69-07d2-4620-bf7f-feab2d875e63",
+  "source_mask_sha256": "1d21aceb595f25725d13d9220300d05a310486868c39635f9240385a8672e394",
+  "original_files_unchanged": true,
+  "shape": [
+    122,
+    101,
+    112
+  ],
+  "affine_ras_mm": [
+    [
+      3.0,
+      0.0,
+      0.0,
+      -177.95632934570312
+    ],
+    [
+      0.0,
+      3.0,
+      0.0,
+      11.319000244140625
+    ],
+    [
+      0.0,
+      0.0,
+      3.0,
+      94.3017578125
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1.0
+    ]
+  ],
+  "edit_point_ras_mm": [
+    98.04367065429688,
+    164.31900024414062,
+    394.3017578125
+  ],
+  "edited_voxels": 1,
+  "changed_volume_mm3": 27.0,
+  "original_volume_ml": 1124.82,
+  "edited_volume_ml": 1124.793,
+  "repaint_matches_original": true,
+  "restore_matches_original": true,
+  "new_run_ids": [
+    "eff50fd0-d907-4154-a1b9-0dc542fe0277",
+    "c4c40b37-b104-4a18-ba13-e3242a44075c",
+    "b868509f-7ceb-4443-958e-cb93248789fb"
+  ],
+  "reconstruction": {
+    "status": "success",
+    "volume_mm3": 1123009.2415797736,
+    "quality_scope": "basic_surface",
+    "unchecked": [
+      "self_intersection",
+      "vertex_manifold"
+    ]
+  }
+}

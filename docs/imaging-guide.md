@@ -6,11 +6,13 @@
 
 当前提供：NIfTI、NRRD、MetaImage 和常规单帧 CT/MR DICOM 序列读取；RAS 方向重排、重采样、高斯/中值降噪、窗归一化/Z-score；阈值、物理种子区域增长、按标签连通域筛选与孔洞填充；TotalSegmentator 肝脏预训练模型适配；Dice、IoU、ASSD、HD95 评测。
 
+现已补充 RAS/mm 画笔、擦除、区域填充、其他标签保护、子版本另存与旧版恢复，并在新分割结果中附带按标签诊断。Python/CLI 接口及成员三接入约定见 [掩膜编辑交接说明](mask-editing.md)。网页画笔与版本管理尚需平台接入。
+
 已补充带人工标注的 MSD 肝脏 CT 下载、显式标签并集映射、逐病例批量推理/评测与 JSON/CSV 汇总，使用方法见 [批量评测指南](batch-evaluation.md)。公开样例验证与独立留出集验证需要区分，后者仍待完成。
 
 下载支持默认两例及扩展十例；新增误差分析包括漏分/误分、碎片、边界接触和后处理效果对比，见 [10 例验证说明](liver-validation-10.md)。
 
-以下仍是后续任务：肝脏留出集精度验证、模型训练与数据划分、多器官模型注册、肝八段、管状结构中心线、N4 校正、非局部均值去噪、人工编辑版本链。现有 Web 界面与算法调用见 [平台联调说明](platform-integration.md)。多帧 DICOM、倾斜/剪切网格、DICOM SEG/RTSTRUCT 会明确拒绝导入。
+以下仍是后续任务：肝脏留出集精度验证、模型训练与数据划分、多器官模型注册、肝八段、管状结构中心线、N4 校正、非局部均值去噪、平台人工编辑与版本切换。现有 Web 界面与算法调用见 [平台联调说明](platform-integration.md)。多帧 DICOM、剪切网格、DICOM SEG/RTSTRUCT 会明确拒绝导入；常规斜向正交网格通过完整 affine 保留物理位置。
 
 ## 安装环境
 
@@ -97,11 +99,12 @@ AI 使用上游训练预处理，因此禁止与自定义重采样、重定向�
 
 ## 与另两位同学的交接
 
-一次成功的 `segment` 运行提供四个文件：
+一次成功的 `segment` 运行提供五个文件：
 
 - `mask.nii.gz`：标签掩膜，还原至原始影像参考网格，0 为背景；交给重建同学。
 - `preprocessed.nii.gz`：本次分割使用的影像网格，可能与原始网格不同；原图与结果叠加时应使用原图配 `mask.nii.gz`。
 - `label.json`：标签含义和 RGBA 颜色；交给重建及前端同学。
+- `quality.json`：按标签编号记录连通域、体积和边界接触提示；不等同于网格质量或精度认证。
 - `run.json`：源/结果 shape、完整 affine、坐标系、毫米单位、处理参数、体积、代码版本与权重哈希。
 
 内部 `ImageVolume.data` 数组顺序固定为 `(x,y,z)`，affine 映射到 RAS 毫米坐标。SimpleITK 的 `(z,y,x)` / LPS 转换已集中在 `volume.py`。以 nibabel 读取 NIfTI 时用文件内 affine；不要额外再翻一次左右轴。标签重采样只使用最近邻；标签消失会产生警告和历史记录。
@@ -114,6 +117,8 @@ AI 使用上游训练预处理，因此禁止与自定义重采样、重定向�
 - `backend/io_formats/`：文件读取与写出、DICOM 校验。
 - `backend/algorithms/preprocess.py`：方向、重采样、去噪、归一化。
 - `backend/algorithms/segmentation.py`：阈值、区域增长、后处理。
+- `backend/algorithms/mask_edit.py`：物理画笔、擦除和区域填充。
+- `backend/mask_edit.py`：编辑、保存与恢复的版本文件交接。
 - `backend/algorithms/metrics.py`：分割指标。
 - `backend/model_adapters.py`：预训练模型加载及推理。
 - `backend/pipeline.py`：端到端流程与输出记录。

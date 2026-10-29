@@ -8,6 +8,7 @@ from backend.algorithms import preprocess
 from backend.batch import run_batch
 from backend.io_formats.dicom import list_dicom_series
 from backend.io_formats.images import read_image, write_image
+from backend.mask_edit import run_mask_edit
 from backend.pipeline import run_segmentation, write_json
 
 
@@ -42,6 +43,13 @@ def build_parser():
     segment.add_argument("--model-cache", type=Path, default=Path("models/totalsegmentator"))
     segment.add_argument("--device", choices=["cpu", "gpu", "mps"], default="cpu")
     segment.add_argument("--full-resolution", action="store_true", help="AI: use 1.5mm instead of fast 3mm model")
+    edit = sub.add_parser("edit-mask", help="Save manual edits or a restore as a new mask version")
+    edit.add_argument("parent_run", type=Path, help="Successful run containing mask.nii.gz, label.json, run.json")
+    edit.add_argument("--output", type=Path, required=True, help="New run directory; never overwrites existing masks")
+    action = edit.add_mutually_exclusive_group(required=True)
+    action.add_argument("--operations", type=Path, help="JSON array of RAS-mm brush/erase/fill operations")
+    action.add_argument("--restore-run", type=Path, help="Earlier run on the same source/version root")
+    edit.add_argument("--label-dictionary", type=Path, help="Complete label.json including new labels, if any")
     prep = sub.add_parser("preprocess", help="Orient/resample/denoise/normalize an image")
     prep.add_argument("input", type=Path)
     prep.add_argument("--output", type=Path, required=True, help="New directory")
@@ -89,6 +97,16 @@ def main(argv=None):
                 model_cache=args.model_cache, device=args.device, fast=not args.full_resolution,
             )
             result = {"status": report["status"], "output": str(args.output), "target": report["target"]}
+        elif args.command == "edit-mask":
+            report = run_mask_edit(
+                args.parent_run, args.output,
+                operations=json.loads(args.operations.read_text(encoding="utf-8-sig")) if args.operations else None,
+                restore_run_dir=args.restore_run,
+                label_dictionary=json.loads(args.label_dictionary.read_text(encoding="utf-8-sig")) if args.label_dictionary else None,
+            )
+            result = {"status": report["status"], "output": str(args.output), "run_id": report["run_id"],
+                      "targets": report["targets"], "changed_voxels": report["changed_voxels"],
+                      "lineage": report["lineage"]}
         elif args.command == "preprocess":
             if args.output.exists():
                 raise FileExistsError("Output directory already exists; choose a new run directory.")

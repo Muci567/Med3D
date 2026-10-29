@@ -10,8 +10,10 @@ import numpy as np
 
 from backend.algorithms import preprocess
 from backend.algorithms.segmentation import postprocess, region_grow, threshold
+from backend.algorithms.segmentation_diagnostics import mask_quality
 from backend.algorithms.volume import assert_same_grid
 from backend.io_formats.images import read_image, write_image
+from backend.model_adapters import sha256_file
 
 
 def write_json(path, value):
@@ -88,6 +90,7 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
     count = int(np.count_nonzero(mask.data == label_id))
     if count == 0:
         raise ValueError("EMPTY_RESULT: no target voxels remain; adjust thresholds, seeds or postprocessing.")
+    quality = {str(label_id): mask_quality(mask, label_ids=[label_id])}
     output.mkdir(parents=True, exist_ok=False)
     write_image(mask, output / "mask.nii.gz")
     write_image(processed, output / "preprocessed.nii.gz")
@@ -95,6 +98,7 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
         "0": {"name": "background", "color": [0, 0, 0, 0]},
         str(label_id): {"name": label_name, "color": [200, 60, 60, 255]},
     }})
+    write_json(output / "quality.json", quality)
     report = {
         "schema_version": "1.0", "run_id": str(uuid4()),
         "created_at_utc": datetime.now(timezone.utc).isoformat(), "method": method,
@@ -106,7 +110,10 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
         "source_grid_restored": True, "model": model, "git": git_revision(),
         "dependencies": {p: version(p) for p in ["med3d-imaging", "numpy", "scipy", "nibabel", "SimpleITK", "pydicom"]},
         "accuracy_validation": "not performed; requires independent human-annotated held-out cases",
-        "files": ["mask.nii.gz", "preprocessed.nii.gz", "label.json", "run.json"],
+        "quality": quality,
+        "files": ["mask.nii.gz", "preprocessed.nii.gz", "label.json", "quality.json", "run.json"],
+        "file_sha256": {name: sha256_file(output / name)
+                        for name in ["mask.nii.gz", "label.json", "quality.json"]},
     }
     write_json(output / "run.json", report)
     return report

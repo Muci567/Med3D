@@ -26,6 +26,11 @@ def test_cli_full_pipeline_and_no_overwrite(tmp_path):
     assert report["source_grid_restored"]
     assert report["model"] is None
     assert report["target"]["volume_mm3"] == pytest.approx(256 * .7 * .7 * 5)
+    quality = json.loads((output / "quality.json").read_text(encoding="utf-8"))
+    assert quality == report["quality"]
+    assert quality["2"]["component_count"] == 1
+    assert quality["2"]["voxel_count"] == 256
+    assert quality["2"]["volume_ml"] == pytest.approx(report["target"]["volume_ml"])
     assert main(command) == 2
     assert (output / "mask.nii.gz").exists()
 
