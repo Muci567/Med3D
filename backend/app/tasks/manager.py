@@ -13,6 +13,7 @@ from threading import RLock
 from uuid import uuid4
 
 from backend.app.services.pipeline_service import reconstruct_case, segment_case
+from backend.algorithms.reconstruction.pipeline import MeshQualityError
 
 logger = logging.getLogger(__name__)
 ACTIVE = {"PENDING", "RUNNING"}
@@ -144,6 +145,8 @@ class TaskManager:
         except Exception as exc:
             logger.exception("Task %s failed", task_id)
             code = "INVALID_INPUT" if isinstance(exc, ValueError) else "SERVICE_ERROR"
+            if isinstance(exc, MeshQualityError):
+                code = "MESH_QUALITY_FAILED"
             if "MODEL_NOT_AVAILABLE" in str(exc) or isinstance(exc, ImportError):
                 code = "MODEL_NOT_AVAILABLE"
             with self.lock:

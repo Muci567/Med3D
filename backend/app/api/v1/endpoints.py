@@ -13,6 +13,7 @@ from nibabel.filebasedimages import ImageFileError
 from PIL import Image
 
 from backend.algorithms.volume import assert_same_grid
+from backend.algorithms.reconstruction.pipeline import surface_preview
 from backend.app.schemas.volume import ReconstructionRequest, SegmentationRequest
 from backend.app.tasks.manager import utc_now
 from backend.io_formats.images import read_image, write_image
@@ -151,6 +152,33 @@ def download(request: Request, task_id: str, filename: str):
         raise HTTPException(404, "结果文件不存在。")
     media = "application/json" if filename.endswith(".json") else "application/vnd.openxmlformats-officedocument.wordprocessingml.document" if filename.endswith(".docx") else "application/octet-stream"
     return FileResponse(path, media_type=media, filename=filename)
+
+
+@router.get("/tasks/{task_id}/surface-preview")
+def failed_surface_preview(request: Request, task_id: str):
+    """Task-bound observation only; failed jobs retain blocked file downloads."""
+    task = task_or_404(request, task_id)
+    error = task.get("error") or {}
+    quality_failure = error.get("code") == "MESH_QUALITY_FAILED" or (
+        error.get("code") == "INVALID_INPUT"
+        and error.get("message", "").startswith("Mesh quality check failed:")
+    )
+    if task["kind"] != "reconstruction" or task["status"] != "FAILED" or not quality_failure:
+        raise HTTPException(409, "仅质检失败的重建任务可使用观察预览。")
+    source = task_or_404(request, task["source_task_id"])
+    if (source["case_id"] != task["case_id"] or source["kind"] != "segmentation"
+            or source["status"] != "SUCCESS"):
+        raise HTTPException(409, "重建任务的源分割记录不一致。")
+    try:
+        result = surface_preview(
+            manager(request).task_dir(source["task_id"]) / "result/mask.nii.gz",
+            source["result"]["target"]["label_id"],
+            smoothing_iterations=task["parameters"]["smoothing_iterations"],
+        )
+    except (ValueError, OSError) as exc:
+        raise HTTPException(422, f"观察预览生成失败：{exc}") from exc
+    result.update(task_id=task_id, source_task_id=source["task_id"], case_id=task["case_id"])
+    return result
 
 
 @router.get("/cases/{case_id}/preview")

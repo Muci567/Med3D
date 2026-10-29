@@ -12,7 +12,8 @@ import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
 const props = defineProps({
-  src: { type: String, required: true },
+  src: { type: String, default: '' },
+  surface: { type: Object, default: null },
   opacity: { type: Number, default: 1 },
   wireframe: { type: Boolean, default: false },
 })
@@ -32,13 +33,14 @@ function load() {
   const version = ++loadVersion
   disposeMesh()
   message.value = '正在加载模型…'
-  new STLLoader().load(props.src, (geometry) => {
+  const display = (geometry) => {
     if (version !== loadVersion) {
       geometry.dispose()
       return
     }
     mesh = new THREE.Mesh(geometry, new THREE.MeshPhongMaterial({
-      color: 0xe2745e, shininess: 60, transparent: true,
+      color: props.surface ? 0xe5b76a : 0xe2745e, shininess: 60, transparent: true,
+      side: props.surface ? THREE.DoubleSide : THREE.FrontSide,
       opacity: props.opacity, wireframe: props.wireframe, depthWrite: props.opacity === 1,
     }))
     geometry.computeBoundingBox()
@@ -56,7 +58,16 @@ function load() {
     controls.update()
     scene.add(mesh)
     message.value = ''
-  }, undefined, () => {
+  }
+  if (props.surface) {
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(props.surface.positions, 3))
+    geometry.setIndex(props.surface.indices)
+    geometry.computeVertexNormals()
+    display(geometry)
+    return
+  }
+  new STLLoader().load(props.src, display, undefined, () => {
     if (version === loadVersion) message.value = '模型加载失败，请检查任务文件或重新重建。'
   })
 }
@@ -95,7 +106,7 @@ onMounted(() => {
   } catch (error) { message.value = `无法启动三维查看器：${error.message}` }
 })
 
-watch(() => props.src, () => { if (renderer && controls) load() })
+watch([() => props.src, () => props.surface], () => { if (renderer && controls) load() })
 watch([() => props.opacity, () => props.wireframe], () => {
   if (!mesh) return
   mesh.material.opacity = props.opacity

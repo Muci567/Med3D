@@ -1,5 +1,6 @@
 """HTTP integration tests execute real image, segmentation and STL algorithms."""
 from io import BytesIO
+import hashlib
 import json
 from threading import Event
 import time
@@ -134,6 +135,58 @@ def test_failed_tasks_release_case_and_do_not_publish_success(client):
     assert current["segmentation_task_id"] is None
     assert client.get(f"/api/tasks/{failed['task_id']}/files/mask.nii.gz").status_code == 409
     assert segment(client, case)["status"] == "SUCCESS"
+
+
+def test_failed_nonmanifold_surface_can_be_observed_but_not_exported(client):
+    # Real marching-cubes ambiguity: no mocked mesh or quality result.
+    binary = np.array([
+        [[0, 0, 0], [1, 0, 0], [0, 0, 1]],
+        [[0, 0, 0], [0, 1, 1], [1, 0, 1]],
+        [[0, 1, 0], [1, 0, 1], [0, 0, 1]],
+    ], dtype=np.float32)
+    affine = np.diag([-2., 3., 4., 1.])
+    affine[:3, 3] = [30, -40, 100]
+    image = nib.Nifti1Image(binary * 500, affine)
+    image.header.set_xyzt_units("mm")
+    uploaded = client.post('/api/cases', files=[('files', ('ambiguous.nii', image.to_bytes()))], data={'modality': 'CT'})
+    assert uploaded.status_code == 201
+    case = uploaded.json()
+    segmentation = segment(client, case)
+    assert segmentation['status'] == 'SUCCESS'
+    mask = client.app.state.tasks.task_dir(segmentation['task_id']) / 'result/mask.nii.gz'
+    original_hash = hashlib.sha256(mask.read_bytes()).hexdigest()
+    failed = wait_task(client, client.post(f"/api/cases/{case['case_id']}/reconstruct", json={'smoothing_iterations': 0}))
+    assert failed['status'] == 'FAILED'
+    assert failed['error']['code'] == 'MESH_QUALITY_FAILED'
+    url = f"/api/tasks/{failed['task_id']}/surface-preview"
+    response = client.get(url)
+    assert response.status_code == 200, response.text
+    preview = response.json()
+    assert preview['preview_only'] and not preview['export_allowed']
+    assert not preview['quality_check']['passed']
+    assert not preview['quality_check']['details']['is_edge_manifold']
+    assert preview['source_task_id'] == segmentation['task_id']
+    assert preview['processing']['source_mask_sha256'] == original_hash
+    assert (preview['coordinate_system'], preview['unit']) == ('RAS', 'mm')
+    observed = trimesh.Trimesh(np.array(preview['positions']).reshape(-1, 3), np.array(preview['indices']).reshape(-1, 3), process=False)
+    indices = observed.vertices @ np.linalg.inv(affine)[:3, :3].T + np.linalg.inv(affine)[:3, 3]
+    np.testing.assert_allclose(indices.min(axis=0), [-.5, -.5, -.5])
+    np.testing.assert_allclose(indices.max(axis=0), [2.5, 2.5, 2.5])
+    for name in ['model_high.stl', 'model_manifest.json', 'model_report.docx']:
+        assert client.get(f"/api/tasks/{failed['task_id']}/files/{name}").status_code == 409
+    assert not (client.app.state.tasks.task_dir(failed['task_id']) / 'result/model_manifest.json').exists()
+    assert hashlib.sha256(mask.read_bytes()).hexdigest() == original_hash
+    assert client.get(f"/api/tasks/{segmentation['task_id']}/surface-preview").status_code == 409
+    # A newer segmentation must not change the historical preview's source.
+    again = segment(client, case)
+    assert again['status'] == 'SUCCESS'
+    assert client.get(url).json()['source_task_id'] == segmentation['task_id']
+    other_case, _ = upload(client)
+    other_segmentation = segment(client, other_case)
+    store = client.app.state.tasks
+    with store.lock:
+        store.tasks[failed['task_id']]['source_task_id'] = other_segmentation['task_id']
+    assert client.get(url).status_code == 409
 
 
 def test_same_case_cannot_run_two_tasks(client, monkeypatch):

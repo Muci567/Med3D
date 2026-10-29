@@ -50,7 +50,7 @@
           <template #header><div class="card-header">体积与任务状态</div></template>
           <div class="stat-box"><div><span>分割体积</span><strong>{{ segmentation ? segmentation.target.volume_ml.toFixed(2) : '—' }} <small>mL</small></strong></div><div><span>目标体素</span><strong>{{ segmentation?.target.voxel_count?.toLocaleString() ?? '—' }}</strong></div></div>
           <p v-if="activeTask" role="status">{{ activeTask.kind === 'segmentation' ? '分割' : '重建' }}任务：<el-tag :type="activeTask.status === 'FAILED' ? 'danger' : activeTask.status === 'SUCCESS' ? 'success' : 'warning'">{{ activeTask.status }}</el-tag></p>
-          <el-alert v-if="activeTask?.error" :title="activeTask.error.message" type="error" :closable="false" />
+          <el-alert v-if="activeTask?.error" :title="taskErrorMessage(activeTask)" type="error" :closable="false" />
           <el-button v-if="currentCase" size="small" :disabled="submitting" @click="loadCase(currentCase.case_id)">刷新病例状态</el-button>
           <div class="log-container"><p v-for="(log, index) in logs" :key="index"><time>{{ log.time }}</time> {{ log.message }}</p></div>
         </el-card>
@@ -71,13 +71,19 @@
         </el-card>
         <el-card shadow="never" class="custom-card">
           <template #header><div class="card-header">三维表面模型与导出</div></template>
-          <el-empty v-if="!reconstruction" description="完成分割后，点击生成三维模型" />
-          <template v-else>
+          <el-alert v-if="qualityFailure" title="表面质量检查未通过，正式模型未生成" description="当前分割表面存在异常连接或其他网格质量问题。下方仅供观察；STL 和报告导出仍被阻止。请检查分割掩膜及重建算法。" type="warning" show-icon :closable="false" />
+          <p v-if="surfaceLoading" role="status">正在生成三维观察预览…</p>
+          <p v-if="surfaceError" class="error-text">{{ surfaceError }} <el-button size="small" @click="loadSurfacePreview(activeTask, generation)">重试预览</el-button></p>
+          <el-empty v-if="!reconstruction && !surface && !surfaceLoading" :description="qualityFailure ? '重建未通过质检，当前没有可显示的观察预览' : busy ? '正在处理，请等待任务完成' : '完成分割后，点击生成三维模型'" />
+          <template v-if="reconstruction || surface">
             <div class="render-controls">
-              <el-select v-model="lod" aria-label="模型细节等级"><el-option v-for="(_, level) in manifest.lods" :key="level" :value="level" :label="level.toUpperCase()" /></el-select>
+              <el-select v-if="reconstruction" v-model="lod" aria-label="模型细节等级"><el-option v-for="(_, level) in manifest.lods" :key="level" :value="level" :label="level.toUpperCase()" /></el-select>
+              <el-tag v-else type="warning">仅供观察 · 未通过质检</el-tag>
               <span>透明度</span><el-slider v-model="opacity" :min="0.1" :max="1" :step="0.1" aria-label="模型透明度" /><el-switch v-model="wireframe" active-text="线框" aria-label="线框" />
             </div>
-            <MeshViewer :src="meshUrl" :opacity="opacity" :wireframe="wireframe" />
+            <MeshViewer :src="meshUrl" :surface="surface" :opacity="opacity" :wireframe="wireframe" />
+            <p v-if="surface" class="hint">{{ surface.coordinate_system }} / {{ surface.unit }} · {{ surface.n_faces.toLocaleString() }} 面。保留所有分割结构，未删除碎片或修改原始掩膜。基础检查不包含全局自相交和顶点流形检查。</p>
+            <template v-if="reconstruction">
             <div class="quality-panel">
               <el-tag :type="lodQuality?.details.is_watertight ? 'success' : 'danger'">水密性：{{ lodQuality?.details.is_watertight ? '通过' : '未通过' }}</el-tag>
               <el-tag :type="lodQuality?.details.is_winding_consistent ? 'success' : 'danger'">面片绕序：{{ lodQuality?.details.is_winding_consistent ? '一致' : '不一致' }}</el-tag>
@@ -86,6 +92,7 @@
             <p class="hint">质检范围：基础表面检查。未检查：{{ lodQuality?.unchecked?.map(item => ({ self_intersection: '全局自相交', vertex_manifold: '顶点流形' }[item] || item)).join('、') }}。</p>
             <p class="hint">High 网格体积 {{ (manifest.volume_mm3 / 1000).toFixed(2) }} mL；分割体素体积 {{ segmentation.target.volume_ml.toFixed(2) }} mL。表面插值与平滑可能产生差异。</p>
             <div class="download-row"><a :href="meshUrl" download>下载 {{ lod.toUpperCase() }} STL</a><a :href="reconstruction.downloads['model_manifest.json']" download>模型清单</a><a :href="reconstruction.downloads[manifest.report_file]" download>Word 报告</a></div>
+            </template>
           </template>
         </el-card>
       </main>
@@ -94,7 +101,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { ref, shallowRef, computed, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { ElMessage } from 'element-plus'
 const MeshViewer = defineAsyncComponent(() => import('./components/MeshViewer.vue'))
 import { api, errorMessage } from './api/client'
@@ -105,6 +112,7 @@ const uploadType = ref('nifti'), modality = ref('CT'), seriesUid = ref(''), uplo
 const method = ref('threshold'), lower = ref(300), upper = ref(3000), seedsText = ref('[]')
 const fillHoles = ref(false), largestOnly = ref(false), smoothing = ref(10)
 const segmentation = ref(null), reconstruction = ref(null), activeTask = ref(null), submitting = ref(false), loadingCase = ref(false)
+const surface = shallowRef(null), surfaceLoading = ref(false), surfaceError = ref('')
 const currentZ = ref(0), showOverlay = ref(true), windowCenter = ref(40), windowWidth = ref(400), previewFailed = ref(false)
 const opacity = ref(1), wireframe = ref(false), lod = ref('mid'), logs = ref([])
 let timer, generation = 0, mounted = true
@@ -113,12 +121,31 @@ const maxZ = computed(() => Math.max((currentCase.value?.geometry.shape[2] || 1)
 const manifest = computed(() => reconstruction.value?.manifest)
 const lodQuality = computed(() => manifest.value?.lods[lod.value]?.quality_check)
 const meshUrl = computed(() => reconstruction.value?.downloads[manifest.value?.lods[lod.value]?.file])
+const isQualityFailure = (task) => task?.kind === 'reconstruction' && task.status === 'FAILED' && (task.error?.code === 'MESH_QUALITY_FAILED' || (task.error?.code === 'INVALID_INPUT' && task.error?.message?.startsWith('Mesh quality check failed:')))
+const taskErrorMessage = (task) => isQualityFailure(task) ? '三维表面未通过质量检查：存在异常连接或其他表面缺陷。可查看观察预览，正式导出暂不可用。' : task.error.message
+const qualityFailure = computed(() => isQualityFailure(activeTask.value) && activeTask.value.source_task_id === currentCase.value?.segmentation_task_id)
 const previewUrl = computed(() => currentCase.value ? `/api/cases/${currentCase.value.case_id}/preview?z=${currentZ.value}&overlay=${showOverlay.value}&window_center=${windowCenter.value ?? 40}&window_width=${windowWidth.value ?? 400}&run=${currentCase.value.segmentation_task_id || ''}` : '')
 const addLog = (message) => { logs.value.unshift({ message, time: new Date().toLocaleTimeString() }); logs.value = logs.value.slice(0, 20) }
 const caseLabel = (item) => `${item.display_name} · ${item.case_id.slice(0, 8)}`
 const fail = (error) => { const message = errorMessage(error); ElMessage.error(message); addLog(message) }
 
 async function refreshCases() { cases.value = (await api.get('/cases')).data.cases }
+
+function clearSurface() { surface.value = null; surfaceError.value = ''; surfaceLoading.value = false }
+
+async function loadSurfacePreview(task, token) {
+  if (!isQualityFailure(task) || task.source_task_id !== currentCase.value?.segmentation_task_id) return
+  surfaceLoading.value = true
+  surfaceError.value = ''
+  try {
+    const result = (await api.get(`/tasks/${task.task_id}/surface-preview`)).data
+    if (!mounted || token !== generation || activeTask.value?.task_id !== task.task_id) return
+    if (result.preview_only !== true || result.export_allowed !== false || result.task_id !== task.task_id || result.source_task_id !== currentCase.value?.segmentation_task_id || result.case_id !== currentCase.value?.case_id) throw new Error('观察预览与当前分割不一致，请刷新病例。')
+    surface.value = result
+  } catch (error) {
+    if (mounted && token === generation && activeTask.value?.task_id === task.task_id) surfaceError.value = `三维观察预览加载失败：${errorMessage(error)}`
+  } finally { if (token === generation && activeTask.value?.task_id === task.task_id) surfaceLoading.value = false }
+}
 
 async function loadCase(caseId) {
   const token = ++generation
@@ -127,6 +154,7 @@ async function loadCase(caseId) {
   clearTimeout(timer)
   segmentation.value = null
   reconstruction.value = null
+  clearSurface()
   activeTask.value = null
   try {
     const item = (await api.get(`/cases/${caseId}`)).data
@@ -160,6 +188,7 @@ async function loadCase(caseId) {
       if (item.geometry.modality !== 'CT' && method.value === 'liver-ai') method.value = 'threshold'
     }
     if (tasks[2]) pollTask(tasks[2].task_id, token)
+    else if (qualityFailure.value) void loadSurfacePreview(activeTask.value, token)
     connectionError.value = ''
   } catch (error) { if (token === generation) fail(error) }
   finally { if (token === generation) loadingCase.value = false }
@@ -176,7 +205,7 @@ function pollTask(taskId, token) {
       connectionError.value = ''
       if (['PENDING', 'RUNNING'].includes(task.status)) return pollTask(taskId, token)
       addLog(`${task.kind === 'segmentation' ? '分割' : '重建'}：${task.status}`)
-      if (task.error) ElMessage.error(task.error.message)
+      if (task.error) ElMessage.error(taskErrorMessage(task))
       await loadCase(task.case_id)
       if (currentCase.value?.case_id === task.case_id) activeTask.value = task
       await refreshCases()
@@ -217,6 +246,7 @@ async function startSegmentation() {
     const task = (await api.post(`/cases/${caseId}/segment`, parameters)).data
     if (token !== generation) return
     activeTask.value = task
+    clearSurface()
     segmentation.value = null
     reconstruction.value = null
     currentCase.value.segmentation_task_id = null
@@ -234,6 +264,7 @@ async function startReconstruction() {
     const task = (await api.post(`/cases/${caseId}/reconstruct`, { smoothing_iterations: smoothing.value })).data
     if (token !== generation) return
     activeTask.value = task
+    clearSurface()
     reconstruction.value = null
     addLog('三维重建已进入计算队列')
     pollTask(task.task_id, token)

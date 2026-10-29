@@ -32,14 +32,18 @@ def _validate_parameters(label_id, smoothing_iterations):
         raise ValueError("smoothing_iterations must be an integer from 0 to 100.")
 
 
+class MeshQualityError(ValueError):
+    """A surface exists, but must not enter qualified export."""
+
+
 def _require_quality(mesh):
     report = check_mesh_quality(mesh)
     if not report["passed"]:
-        raise ValueError("Mesh quality check failed: " + "; ".join(report["issues"]))
+        raise MeshQualityError("Mesh quality check failed: " + "; ".join(report["issues"]))
     return report
 
 
-def mask_to_mesh(mask_path, label_id=1, *, smoothing_iterations=10):
+def _extract_surface(mask_path, label_id=1, *, smoothing_iterations=10):
     """Extract one label and apply the full xyz-to-RAS affine exactly once.
 
     Padding closes structures touching the image boundary. This is a surface
@@ -69,8 +73,6 @@ def mask_to_mesh(mask_path, label_id=1, *, smoothing_iterations=10):
             mesh, lamb=0.5, nu=0.5, iterations=2 * smoothing_iterations,
         )
         mesh.fix_normals(multibody=False)
-    _require_quality(mesh)
-
     with Path(mask_path).open("rb") as stream:
         source_hash = hashlib.file_digest(stream, "sha256").hexdigest()
     mesh.metadata["reconstruction"] = {
@@ -86,6 +88,31 @@ def mask_to_mesh(mask_path, label_id=1, *, smoothing_iterations=10):
         },
     }
     return mesh
+
+
+def mask_to_mesh(mask_path, label_id=1, *, smoothing_iterations=10):
+    """Return a surface only after the existing export quality gate passes."""
+    mesh = _extract_surface(mask_path, label_id, smoothing_iterations=smoothing_iterations)
+    _require_quality(mesh)
+    return mesh
+
+
+def surface_preview(mask_path, label_id=1, *, smoothing_iterations=10):
+    """Observation geometry; never a qualified model, measurement or export."""
+    mesh = _extract_surface(mask_path, label_id, smoothing_iterations=smoothing_iterations)
+    quality = check_mesh_quality(mesh)
+    # Invalid geometry cannot safely be sent to the renderer, even for preview.
+    if not len(mesh.faces) or not np.isfinite(mesh.vertices).all():
+        raise ValueError("Surface preview contains no finite geometry.")
+    return {
+        "preview_only": True, "export_allowed": False,
+        "coordinate_system": "RAS", "unit": "mm",
+        "processing": mesh.metadata["reconstruction"],
+        "quality_check": quality,
+        "n_faces": len(mesh.faces),
+        "positions": mesh.vertices.reshape(-1).tolist(),
+        "indices": mesh.faces.reshape(-1).tolist(),
+    }
 
 
 def run_reconstruction(mask_path, output_base, *, label_id=1, smoothing_iterations=10,
