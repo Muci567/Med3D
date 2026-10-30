@@ -9,7 +9,7 @@
 - `POST /cases`：multipart，`files`、`upload_type=nifti|dicom`、`modality=CT|MR|UNKNOWN`、可选 `series_uid`。来源字段为 `source_kind=unverified|public|synthetic`（默认待核实）、`source_name`、`source_url`、`source_license`；公开来源须填名称和 HTTP(S) 链接。记录为用户声明，不能仅根据文件名自动认证为真实影像。NIfTI 必须单文件；每次创建 UUID 病例，成功 201。DICOM 校验和空间/HU 读取复用成员一模块。
 - `GET /cases`：`{"cases": [...]}`，按创建时间倒序。
 - `GET /cases/{case_id}`：病例、源几何与当前/最近任务引用。
-- `GET /cases/{case_id}/preview`：`z` 为源网格索引，0 起；`overlay` 默认 true，`window_center=40`、`window_width=400`，可选 `label_id` 指定当前字典中的目标。返回 PNG，保持源 X/Y 物理纵横比；叠加掩膜时检查相同网格。超出实际 Z 范围为 422。
+- `GET /cases/{case_id}/preview`：`z` 为源网格索引，0 起；`overlay` 默认 true，`window_center=40`、`window_width=400`，可选 `label_id` 指定当前字典中的目标。网页始终传 `run=当前掩膜任务 UUID`；无掩膜时传空字符串。该值与当前指针不一致时返回 409，禁止旧页面获得新掩膜的叠加图；省略 `run` 的旧客户端仍读取当前版本。返回 PNG，保持源 X/Y 物理纵横比；叠加掩膜时检查相同网格。超出实际 Z 范围为 422。
 
 病例响应含 `case_id`、`display_name`、`created_at`、`geometry`、`active_task_id`、`latest_task_id`、`segmentation_task_id`、`reconstruction_task_id`。`geometry` 使用 `ImageVolume.metadata()` 的 xyz/RAS/mm、affine、spacing 和 shape。DICOM 不从上传表单覆盖源模态，不在响应导出患者姓名/ID。
 
@@ -48,6 +48,8 @@
 坐标必须来自当前影像完整 affine，示例数值不可直接用于其他病例。`brush/erase` 接受物理笔划和半径；`fill` 改用 `seed_ras_mm`，禁止传笔划/半径。网页编辑原网格单 Z 层，非标准轴位 MPR。保护其他标签，平台仅接受 `overwrite=false`；每操作默认变化上限 100000 mm³。最多 50 个操作、每笔 2000 点。恢复另存新版本，不覆盖旧目录。空标签可保存，但不能重建。
 
 成功分割/编辑结果增加 `targets`、`original_method`、`run_id`、`lineage`、`manually_edited`、`changed_voxels`、内容哈希、`quality` 和 `preview_z_by_label`（字符串标签编号到源 Z 层），供按器官浏览和追溯。
+
+`GET /tasks/{task_id}` 对成功分割/编辑另提供 `result.segmentation_parameters`：沿同病例成功任务来源链找到原分割请求，完整恢复 AI 部位、阈值、种子、标签和后处理参数。兼容已有编辑/恢复任务，不改写历史 `task.json` 或结果文件。页面切换病例、掩膜版本、器官或 Z 层时清空笔划撤销/重做记录，保存前再次核对笔划上下文。预览加载取消过期请求；版本冲突或页面重新获得焦点时发现分割已变化，会隐藏旧模型并要求刷新，未保存笔划不会自动重放到新版本。
 
 ## 截图报告与失败观察
 

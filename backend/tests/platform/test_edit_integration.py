@@ -95,6 +95,7 @@ def test_multi_organ_http_selects_label_and_protects_other_organ(client, monkeyp
     }))
     assert edited['status'] == 'SUCCESS', edited
     assert edited['result']['changed_voxels'] == 0
+    assert edited['result']['segmentation_parameters'] == original['parameters']
     assert [target['voxel_count'] for target in edited['result']['targets']] == [450,450]
     mesh = reconstruct(client, case, edited, label=3)
     assert mesh['status'] == 'SUCCESS'
@@ -213,3 +214,55 @@ def test_versions_survive_restart_and_empty_edit_cannot_reconstruct(tmp_path):
     with TestClient(create_app(root)) as client:
         assert client.get(f"/api/cases/{case['case_id']}").json()['segmentation_task_id'] == edited['task_id']
         assert len(client.get(f"/api/cases/{case['case_id']}/versions").json()['versions']) == 2
+
+
+@pytest.mark.parametrize('method', ['threshold', 'region-grow'])
+def test_original_parameters_survive_legacy_edit_chain_restore_and_restart(tmp_path, method):
+    root = tmp_path / 'workspace'
+    with TestClient(create_app(root)) as client:
+        case, affine = upload(client)
+        parameters = {'method': method, 'lower': 350, 'upper': 650, 'label_id': 7,
+                      'label_name': 'review_target', 'fill_holes': True, 'keep_components': 2}
+        if method == 'region-grow':
+            parameters['seeds_ras_mm'] = [(affine @ [8, 8, 7, 1])[:3].tolist()]
+        original = wait_task(client, client.post(f"/api/cases/{case['case_id']}/segment", json=parameters))
+        expected = original['parameters']
+        parent = original
+        for _ in range(2):
+            parent = wait_task(client, client.post(f"/api/cases/{case['case_id']}/mask-edits", json={
+                'source_task_id': parent['task_id'], 'operations': [erase(affine, label=7)],
+            }))
+            assert parent['status'] == 'SUCCESS', parent
+            assert parent['result']['segmentation_parameters'] == expected
+        restored = wait_task(client, client.post(f"/api/cases/{case['case_id']}/mask-edits", json={
+            'source_task_id': parent['task_id'], 'restore_task_id': original['task_id'],
+        }))
+        assert restored['status'] == 'SUCCESS', restored
+        # Derive the response for pre-existing tasks; never rewrite their immutable JSON.
+        saved = root / 'tasks' / restored['task_id'] / 'task.json'
+        before = saved.read_bytes()
+        assert 'segmentation_parameters' not in json.loads(before)['result']
+    with TestClient(create_app(root)) as client:
+        assert client.get(f"/api/tasks/{restored['task_id']}").json()['result']['segmentation_parameters'] == expected
+        assert saved.read_bytes() == before
+
+
+def test_preview_rejects_stale_or_cross_case_version_instead_of_showing_new_mask(client):
+    case, affine = upload(client)
+    url = f"/api/cases/{case['case_id']}/preview?z=7&label_id=1"
+    assert client.get(url + '&run=').status_code == 200
+    original = segment(client, case)
+    pinned = url + '&run=' + original['task_id']
+    assert client.get(pinned).status_code == 200
+    assert client.get(url + '&run=').status_code == 409
+    edited = wait_task(client, client.post(f"/api/cases/{case['case_id']}/mask-edits", json={
+        'source_task_id': original['task_id'], 'operations': [erase(affine)],
+    }))
+    assert edited['status'] == 'SUCCESS'
+    assert client.get(pinned).status_code == 409
+    assert client.get(pinned + '&overlay=false').status_code == 409
+    assert client.get(url + '&run=' + edited['task_id']).status_code == 200
+    other, _ = upload(client)
+    other_mask = segment(client, other)
+    assert client.get(url + '&run=' + other_mask['task_id']).status_code == 409
+    assert client.get(url).status_code == 200  # Unpinned v1 clients remain compatible.

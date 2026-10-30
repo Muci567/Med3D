@@ -85,7 +85,19 @@ class TaskManager:
 
     def get_task(self, task_id):
         with self.lock:
-            return deepcopy(self.tasks[task_id])
+            task = deepcopy(self.tasks[task_id])
+            if task["status"] == "SUCCESS" and task["kind"] in {"segmentation", "mask-edit"}:
+                # Resolve legacy edit tasks too, without rewriting published files.
+                source, seen = task, set()
+                while source["task_id"] not in seen:
+                    seen.add(source["task_id"])
+                    if source["kind"] == "segmentation":
+                        task["result"]["segmentation_parameters"] = deepcopy(source["parameters"])
+                        break
+                    source = self.tasks.get(source.get("source_task_id"))
+                    if not source or source["case_id"] != task["case_id"] or source["status"] != "SUCCESS":
+                        break
+            return task
 
     def versions(self, case_id):
         with self.lock:

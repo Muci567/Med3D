@@ -5,6 +5,7 @@
       <div class="header-tools"><el-tag :type="currentCase?.provenance?.kind === 'synthetic' ? 'warning' : 'info'">{{ sourceSummary }}</el-tag><el-switch v-model="isDark" active-text="阅片暗黑模式" aria-label="阅片暗黑模式" /></div>
     </header>
     <el-alert v-if="connectionError" :title="connectionError" type="error" show-icon :closable="false" />
+    <el-alert v-if="staleCase" title="病例分割版本已变化，请刷新病例后再继续" description="旧模型已隐藏；未保存笔划尚未提交，刷新病例会清除这些笔划。" type="warning" show-icon :closable="false" />
     <div class="workspace-grid">
       <aside>
         <el-card shadow="never" class="custom-card">
@@ -49,6 +50,7 @@
           </div>
           <div v-if="method === 'region-grow'"><label>种子坐标（RAS mm，JSON 数组）</label><el-input v-model="seedsText" type="textarea" placeholder="[[12, 20, 35]]" :disabled="busy" aria-label="区域增长种子" /></div>
           <div v-if="method !== 'organs-ai'" class="form-row"><el-checkbox v-model="fillHoles" :disabled="busy">填充内部孔洞</el-checkbox><el-checkbox v-model="largestOnly" :disabled="busy">仅保留最大连通域</el-checkbox></div>
+          <p v-if="!isAi && keepComponents > 1" class="hint">沿用原参数：保留前 {{ keepComponents }} 个连通域。</p>
           <el-button type="success" class="action-btn" @click="startSegmentation" :disabled="!currentCase || busy || uploading || pending.length > 0" :loading="activeTask?.kind === 'segmentation' && busy">开始分割</el-button>
           <template v-if="segmentation"><label>当前观察、编辑和重建的标签</label><el-select v-model="selectedLabel" aria-label="目标标签" :disabled="busy || pending.length > 0" @change="changeTarget"><el-option v-for="target in targets" :key="target.label_id" :value="target.label_id" :label="`${organName(target.name)} · ${target.volume_ml.toFixed(2)} mL${target.voxel_count ? '' : '（空）'}`" /></el-select></template>
           <label>Taubin 平滑迭代次数（0 关闭）</label>
@@ -62,7 +64,7 @@
           <p v-if="activeTask" role="status">{{ taskName(activeTask) }}任务：<el-tag :type="activeTask.status === 'FAILED' ? 'danger' : activeTask.status === 'SUCCESS' ? 'success' : 'warning'">{{ activeTask.status }}</el-tag></p>
           <el-tag v-if="segmentation?.manually_edited" type="warning">手动修正版本</el-tag>
           <el-alert v-if="activeTask?.error" :title="taskErrorMessage(activeTask)" type="error" :closable="false" />
-          <el-button v-if="currentCase" size="small" :disabled="submitting || pending.length > 0" @click="loadCase(currentCase.case_id)">刷新病例状态</el-button>
+          <el-button v-if="currentCase" size="small" :disabled="submitting || loadingCase || (pending.length > 0 && !staleCase)" @click="loadCase(currentCase.case_id)">刷新病例状态</el-button>
           <div class="log-container"><p v-for="(log, index) in logs" :key="index"><time>{{ log.time }}</time> {{ log.message }}</p></div>
         </el-card>
       </aside>
@@ -78,11 +80,12 @@
               <el-select v-model="editTool" aria-label="修正工具" :disabled="busy"><el-option label="观察 / 滚动" value="inspect" /><el-option label="画笔补画" value="brush" /><el-option label="擦除目标" value="erase" /><el-option label="填充封闭区域" value="fill" /></el-select>
               <label>半径（mm）<el-input-number v-model="editRadius" :min="0.5" :max="30" :step="0.5" :disabled="busy" aria-label="画笔半径" /></label>
               <el-button @click="undoStroke" :disabled="!pending.length || busy">撤销笔划</el-button><el-button @click="redoStroke" :disabled="!redo.length || busy">重做</el-button>
-              <el-button @click="discardStrokes" :disabled="!pending.length || busy">丢弃笔划</el-button>
+              <el-button @click="discardStrokes" :disabled="!pending.length || submitting || loadingCase">丢弃笔划</el-button>
               <el-checkbox v-model="autoRebuild" :disabled="busy">保存后重建三维</el-checkbox>
               <el-button type="primary" @click="saveEdits" :disabled="!pending.length || busy">保存修正（{{ pending.length }}）</el-button>
             </div>
-            <SliceEditor :key="currentCase.case_id" :src="previewUrl" :geometry="currentCase.geometry" :z="currentZ" :label-id="selectedLabel" :tool="editTool" :radius="editRadius" :pending="pending" :disabled="!segmentation || busy || !showOverlay" @stroke="queueStroke" @error="previewFailed = true" @load="previewFailed = false" />
+            <SliceEditor v-if="previewImageUrl" :key="currentCase.case_id" :src="previewImageUrl" :geometry="currentCase.geometry" :z="currentZ" :label-id="selectedLabel" :tool="editTool" :radius="editRadius" :pending="pending" :disabled="!segmentation || busy || !showOverlay || previewLoading || previewFailed" @stroke="queueStroke" @error="previewFailed = true; previewLoading = false" @load="previewFailed = false; previewLoading = false" />
+            <p v-else-if="previewLoading" role="status">正在加载当前版本切片…</p>
             <p v-if="segmentation" class="hint">修正仅作用于当前 Z 层，半径按物理毫米计算；默认保护其他标签。彩色笔划是未保存示意，保存后更新准确掩膜和体积。填充需点击封闭背景；保存后旧模型与报告失效。</p>
             <div v-if="versions.length" class="history-controls"><el-select v-model="restoreId" aria-label="掩膜历史版本" :disabled="busy || pending.length > 0"><el-option v-for="version in versions" :key="version.task_id" :value="version.task_id" :label="`${version.task_id === currentCase.segmentation_task_id ? '当前 · ' : ''}${version.method} · ${version.task_id.slice(0, 8)}`" /></el-select><el-button @click="restoreVersion" :disabled="!restoreId || restoreId === currentCase.segmentation_task_id || busy || pending.length > 0">恢复为新版本</el-button></div>
             <p v-if="previewFailed" class="error-text">切片加载失败，请刷新病例状态或检查后端服务。</p>
@@ -95,7 +98,7 @@
           <el-alert v-if="qualityFailure" title="表面质量检查未通过，正式模型未生成" description="当前分割表面存在异常连接或其他网格质量问题。下方仅供观察；STL 和报告导出仍被阻止。请检查分割掩膜及重建算法。" type="warning" show-icon :closable="false" />
           <p v-if="surfaceLoading" role="status">正在生成三维观察预览…</p>
           <p v-if="surfaceError" class="error-text">{{ surfaceError }} <el-button size="small" @click="loadSurfacePreview(activeTask, generation)">重试预览</el-button></p>
-          <el-empty v-if="!reconstruction && !surface && !surfaceLoading" :description="qualityFailure ? '重建未通过质检，当前没有可显示的观察预览' : busy ? '正在处理，请等待任务完成' : '完成分割后，点击生成三维模型'" />
+          <el-empty v-if="!reconstruction && !surface && !surfaceLoading" :description="staleCase ? '病例版本已变化，请刷新病例状态' : qualityFailure ? '重建未通过质检，当前没有可显示的观察预览' : busy ? '正在处理，请等待任务完成' : '完成分割后，点击生成三维模型'" />
           <template v-if="reconstruction || surface">
             <div class="render-controls">
               <el-select v-if="reconstruction" v-model="lod" aria-label="模型细节等级"><el-option v-for="(_, level) in manifest.lods" :key="level" :value="level" :label="level.toUpperCase()" /></el-select>
@@ -123,7 +126,7 @@
 </template>
 
 <script setup>
-import { ref, shallowRef, computed, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
+import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, defineAsyncComponent } from 'vue'
 import { ElMessage } from 'element-plus'
 const MeshViewer = defineAsyncComponent(() => import('./components/MeshViewer.vue'))
 import { api, errorMessage } from './api/client'
@@ -135,16 +138,19 @@ const uploadType = ref('nifti'), modality = ref('CT'), seriesUid = ref(''), uplo
 const sourceKind = ref('unverified'), sourceName = ref(''), sourceUrl = ref(''), sourceLicense = ref('')
 const aiTargets = ref(['kidney_left', 'kidney_right']), selectedLabel = ref(1)
 const method = ref('threshold'), lower = ref(300), upper = ref(3000), seedsText = ref('[]')
-const fillHoles = ref(false), largestOnly = ref(false), smoothing = ref(10)
+const fillHoles = ref(false), keepComponents = ref(null), smoothing = ref(10), originalParameters = ref({})
+const largestOnly = computed({ get: () => keepComponents.value === 1, set: value => { keepComponents.value = value ? 1 : null } })
 const segmentation = ref(null), reconstruction = ref(null), activeTask = ref(null), submitting = ref(false), loadingCase = ref(false)
 const surface = shallowRef(null), surfaceLoading = ref(false), surfaceError = ref('')
 const currentZ = ref(0), showOverlay = ref(true), windowCenter = ref(40), windowWidth = ref(400), previewFailed = ref(false)
+const previewImageUrl = ref(''), previewLoading = ref(false), staleCase = ref(false)
 const opacity = ref(1), wireframe = ref(false), lod = ref('mid'), logs = ref([])
 const pending = ref([]), redo = ref([]), editTool = ref('inspect'), editRadius = ref(3), autoRebuild = ref(true)
 const versions = ref([]), restoreId = ref(''), meshViewer = ref(null), reporting = ref(false)
 let rebuildAfterEdit = null
 let timer, generation = 0, mounted = true
-const busy = computed(() => submitting.value || loadingCase.value || ['PENDING', 'RUNNING'].includes(activeTask.value?.status))
+const busy = computed(() => staleCase.value || submitting.value || loadingCase.value || ['PENDING', 'RUNNING'].includes(activeTask.value?.status))
+const editContext = computed(() => [currentCase.value?.case_id, currentCase.value?.segmentation_task_id, selectedLabel.value, currentZ.value].join(':'))
 const isAi = computed(() => ['liver-ai', 'organs-ai'].includes(method.value))
 const targets = computed(() => segmentation.value?.targets || (segmentation.value ? [segmentation.value.target] : []))
 const selectedTarget = computed(() => targets.value.find(target => target.label_id === selectedLabel.value))
@@ -158,7 +164,7 @@ const meshUrl = computed(() => reconstruction.value?.downloads[manifest.value?.l
 const isQualityFailure = (task) => task?.kind === 'reconstruction' && task.status === 'FAILED' && (task.error?.code === 'MESH_QUALITY_FAILED' || (task.error?.code === 'INVALID_INPUT' && task.error?.message?.startsWith('Mesh quality check failed:')))
 const taskErrorMessage = (task) => isQualityFailure(task) ? '三维表面未通过质量检查：存在异常连接或其他表面缺陷。可查看观察预览，正式导出暂不可用。' : task.error.message
 const qualityFailure = computed(() => isQualityFailure(activeTask.value) && activeTask.value.source_task_id === currentCase.value?.segmentation_task_id && (activeTask.value.target_label_id || segmentation.value?.target.label_id) === selectedLabel.value)
-const previewUrl = computed(() => currentCase.value ? `/api/cases/${currentCase.value.case_id}/preview?z=${currentZ.value}&overlay=${showOverlay.value}&window_center=${windowCenter.value ?? 40}&window_width=${windowWidth.value ?? 400}&run=${currentCase.value.segmentation_task_id || ''}${segmentation.value ? `&label_id=${selectedLabel.value}` : ''}` : '')
+const previewUrl = computed(() => currentCase.value && !loadingCase.value && !staleCase.value ? `/cases/${currentCase.value.case_id}/preview?z=${currentZ.value}&overlay=${showOverlay.value}&window_center=${windowCenter.value ?? 40}&window_width=${windowWidth.value ?? 400}&run=${currentCase.value.segmentation_task_id || ''}${segmentation.value ? `&label_id=${selectedLabel.value}` : ''}` : '')
 const addLog = (message) => { logs.value.unshift({ message, time: new Date().toLocaleTimeString() }); logs.value = logs.value.slice(0, 20) }
 const caseLabel = (item) => `${item.display_name} · ${item.case_id.slice(0, 8)}`
 const fail = (error) => { const message = errorMessage(error); ElMessage.error(message); addLog(message) }
@@ -166,6 +172,55 @@ const fail = (error) => { const message = errorMessage(error); ElMessage.error(m
 async function refreshCases() { cases.value = (await api.get('/cases')).data.cases }
 
 function clearSurface() { surface.value = null; surfaceError.value = ''; surfaceLoading.value = false }
+
+function markCaseStale() {
+  staleCase.value = true
+  reconstruction.value = null
+  clearSurface()
+  rebuildAfterEdit = null
+}
+
+watch(previewUrl, async (url, _, cleanup) => {
+  const controller = new AbortController()
+  let objectUrl
+  cleanup(() => { controller.abort(); if (objectUrl) URL.revokeObjectURL(objectUrl) })
+  previewImageUrl.value = ''
+  previewLoading.value = Boolean(url)
+  previewFailed.value = false
+  if (!url) return
+  try {
+    const response = await api.get(url, { responseType: 'blob', signal: controller.signal })
+    if (controller.signal.aborted || url !== previewUrl.value) return
+    objectUrl = URL.createObjectURL(response.data)
+    previewImageUrl.value = objectUrl
+  } catch (error) {
+    if (controller.signal.aborted || url !== previewUrl.value) return
+    if (error.response?.status === 409) markCaseStale()
+    else previewFailed.value = true
+    previewLoading.value = false
+  }
+})
+
+async function checkCaseVersion() {
+  if (!currentCase.value || loadingCase.value || submitting.value || ['PENDING', 'RUNNING'].includes(activeTask.value?.status)) return
+  const caseId = currentCase.value.case_id, token = generation
+  try {
+    const item = (await api.get(`/cases/${caseId}`)).data
+    if (token === generation && !loadingCase.value && !submitting.value && !['PENDING', 'RUNNING'].includes(activeTask.value?.status) && item.segmentation_task_id !== currentCase.value.segmentation_task_id) markCaseStale()
+  } catch { /* Slice loads and writes still check their source version. */ }
+}
+
+function restoreParameters(parameters) {
+  originalParameters.value = parameters || {}
+  method.value = parameters?.method || segmentation.value?.original_method || 'threshold'
+  aiTargets.value = [...(parameters?.ai_targets || segmentation.value?.model?.requested_targets || ['kidney_left', 'kidney_right'])]
+  lower.value = parameters?.lower ?? 300
+  upper.value = parameters?.upper ?? 3000
+  fillHoles.value = parameters?.fill_holes ?? false
+  keepComponents.value = parameters?.keep_components ?? null
+  seedsText.value = JSON.stringify(parameters?.seeds_ras_mm || [])
+  if (currentCase.value.geometry.modality !== 'CT' && isAi.value) method.value = 'threshold'
+}
 
 async function loadSurfacePreview(task, token) {
   if (!qualityFailure.value || task.source_task_id !== currentCase.value?.segmentation_task_id) return
@@ -201,6 +256,7 @@ async function loadCase(caseId) {
     if (!mounted || token !== generation) return
     const changed = currentCase.value?.case_id !== caseId
     currentCase.value = item
+    staleCase.value = false
     segmentation.value = tasks[0]?.result || null
     versions.value = history
     restoreId.value = item.segmentation_task_id || ''
@@ -209,6 +265,7 @@ async function loadCase(caseId) {
     activeTask.value = tasks[2] || tasks[3] || tasks[1] || tasks[0]
     if (reconstruction.value) lod.value = reconstruction.value.manifest.default_lod
     if (changed || previousSegmentation !== item.segmentation_task_id) {
+      restoreParameters(tasks[0]?.result?.segmentation_parameters || (tasks[0]?.kind === 'segmentation' ? tasks[0].parameters : null))
       currentZ.value = segmentation.value?.preview_z_by_label?.[selectedLabel.value] ?? segmentation.value?.preview_z ?? Math.floor((item.geometry.shape[2] - 1) / 2)
     }
     if (changed) {
@@ -220,18 +277,6 @@ async function loadCase(caseId) {
       const url = new URL(window.location.href)
       url.searchParams.set('case', caseId)
       window.history.replaceState(null, '', url)
-      if (tasks[0]?.kind === 'segmentation') {
-        const parameters = tasks[0].parameters
-        method.value = parameters.method
-        aiTargets.value = parameters.ai_targets || ['kidney_left', 'kidney_right']
-        if (parameters.lower != null) lower.value = parameters.lower
-        if (parameters.upper != null) upper.value = parameters.upper
-        fillHoles.value = parameters.fill_holes
-        largestOnly.value = parameters.keep_components === 1
-        seedsText.value = JSON.stringify(parameters.seeds_ras_mm || [])
-      }
-      else if (segmentation.value?.original_method) method.value = segmentation.value.original_method
-      if (item.geometry.modality !== 'CT' && isAi.value) method.value = 'threshold'
     }
     if (tasks[2]) pollTask(tasks[2].task_id, token)
     else if (qualityFailure.value) void loadSurfacePreview(activeTask.value, token)
@@ -294,18 +339,16 @@ async function startSegmentation() {
   const caseId = currentCase.value.case_id, token = generation
   submitting.value = true
   try {
-    const parameters = { method: method.value, fill_holes: method.value === 'organs-ai' ? false : fillHoles.value, keep_components: method.value === 'organs-ai' ? null : largestOnly.value ? 1 : null }
-    if (!isAi.value) Object.assign(parameters, { lower: lower.value, upper: upper.value, label_name: 'target' })
+    const parameters = { method: method.value, fill_holes: method.value === 'organs-ai' ? false : fillHoles.value, keep_components: method.value === 'organs-ai' ? null : keepComponents.value }
+    if (!isAi.value) Object.assign(parameters, { lower: lower.value, upper: upper.value, label_id: originalParameters.value.label_id ?? 1, label_name: originalParameters.value.label_name || 'target' })
+    else parameters.device = originalParameters.value.device || 'cpu'
     if (method.value === 'organs-ai') parameters.ai_targets = aiTargets.value
     if (method.value === 'region-grow') parameters.seeds_ras_mm = JSON.parse(seedsText.value)
     const task = (await api.post(`/cases/${caseId}/segment`, parameters)).data
     if (token !== generation) return
     activeTask.value = task
     clearSurface()
-    segmentation.value = null
     reconstruction.value = null
-    currentCase.value.segmentation_task_id = null
-    currentCase.value.reconstruction_task_id = null
     addLog(`分割任务已进入计算队列：${task.task_id.slice(0, 8)}`)
     pollTask(task.task_id, token)
   } catch (error) { fail(error) }
@@ -329,12 +372,16 @@ async function startReconstruction() {
 
 function queueStroke(stroke) {
   if (pending.value.length >= 50) return ElMessage.warning('请先保存当前笔划，每批最多 50 笔。')
-  pending.value.push(stroke)
+  pending.value.push({ ...stroke, context: editContext.value })
   redo.value = []
 }
 function undoStroke() { if (pending.value.length) redo.value.push(pending.value.pop()) }
-function redoStroke() { if (redo.value.length) pending.value.push(redo.value.pop()) }
+function redoStroke() {
+  if (redo.value.at(-1)?.context !== editContext.value) return discardStrokes()
+  pending.value.push(redo.value.pop())
+}
 function discardStrokes() { pending.value = []; redo.value = [] }
+watch(editContext, discardStrokes, { flush: 'sync' })
 
 async function changeTarget() {
   clearSurface()
@@ -369,7 +416,13 @@ async function submitMaskEdit(parameters) {
   } catch (error) { fail(error) }
   finally { submitting.value = false }
 }
-async function saveEdits() { await submitMaskEdit({ operations: pending.value.map(stroke => stroke.operation) }) }
+async function saveEdits() {
+  if (pending.value.some(stroke => stroke.context !== editContext.value)) {
+    discardStrokes()
+    return ElMessage.warning('笔划所属的器官、切片或版本已变化，请重新绘制。')
+  }
+  await submitMaskEdit({ operations: pending.value.map(stroke => stroke.operation) })
+}
 async function restoreVersion() { await submitMaskEdit({ restore_task_id: restoreId.value }) }
 
 async function downloadScreenshotReport() {
@@ -395,6 +448,7 @@ async function downloadScreenshotReport() {
 }
 
 onMounted(async () => {
+  window.addEventListener('focus', checkCaseVersion)
   try {
     capabilities.value = (await api.get('/capabilities')).data
     method.value = capabilities.value.liver_ai_ready ? 'liver-ai' : 'threshold'
@@ -405,7 +459,7 @@ onMounted(async () => {
     if (initial) await loadCase(initial.case_id)
   } catch (error) { connectionError.value = `无法连接后端：${errorMessage(error)}` }
 })
-onBeforeUnmount(() => { mounted = false; ++generation; clearTimeout(timer) })
+onBeforeUnmount(() => { mounted = false; ++generation; clearTimeout(timer); window.removeEventListener('focus', checkCaseVersion) })
 </script>
 
 <style>

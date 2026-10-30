@@ -234,8 +234,11 @@ def preview(
     overlay: bool = True, window_center: float = Query(40, allow_inf_nan=False),
     window_width: float = Query(400, gt=0, allow_inf_nan=False),
     label_id: int | None = Query(None, ge=1, le=255),
+    run: str | None = Query(None, max_length=36),
 ):
     case = case_or_404(request, case_id)
+    if run is not None and run != (case.get("segmentation_task_id") or ""):
+        raise HTTPException(409, "病例分割版本已变化，请刷新病例后再查看或编辑。")
     store = manager(request)
     volume = read_image(store.case_dir(case_id) / "source.nii.gz", modality=case["geometry"]["modality"])
     if z >= volume.data.shape[2]:
