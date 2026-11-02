@@ -1,0 +1,76 @@
+{
+  "schema_version": "1.0",
+  "date": "2026-11-03",
+  "status": "implemented_not_experimentally_validated",
+  "scope": {
+    "modality": "CT/HU",
+    "package": "TotalSegmentator==2.18.0",
+    "tasks": {
+      "head_glands_cavities": {"model_id": 775, "targets": ["optic_nerve_left", "optic_nerve_right", "parotid_gland_left", "parotid_gland_right", "submandibular_gland_left", "submandibular_gland_right"]},
+      "headneck_bones_vessels": {"model_id": 776, "targets": ["thyroid_cartilage", "cricoid_cartilage", "internal_carotid_artery_left", "internal_carotid_artery_right"]},
+      "liver_vessels": {"model_id": 8, "targets": ["liver_vessels", "liver_tumor"]}
+    },
+    "crop_model_id": 298,
+    "project_label_ids": "59..70; original total-model IDs 1..58 unchanged",
+    "license": "Apache-2.0 (these upstream tasks)",
+    "upstream_source": "https://github.com/wasserth/TotalSegmentator/blob/v2.18.0/README.md"
+  },
+  "planned_cohorts": [
+    {
+      "dataset": "HaN-Seg v1.0",
+      "source": "https://doi.org/10.5281/zenodo.7442914",
+      "citation": "Podobnik et al., Medical Physics 2023, doi:10.1002/mp.16197",
+      "license": "CC-BY-NC-ND-4.0",
+      "patients_selected_before_inference": ["case_01", "case_02"],
+      "annotation_origin": "human expert annotations",
+      "targets_with_matched_truth": ["optic_nerve_left", "optic_nerve_right", "parotid_gland_left", "parotid_gland_right", "submandibular_gland_left", "submandibular_gland_right"],
+      "training_patient_overlap": "unknown",
+      "independent_held_out_status": "not_established",
+      "cartilage_ground_truth": "not available in this cohort; no cartilage Dice may be reported"
+    },
+    {
+      "dataset": "MSD Task03 Liver public annotated smoke2 subset",
+      "patients_selected_before_inference": ["liver_0", "liver_45"],
+      "license": "CC-BY-SA-4.0",
+      "source_manifest": "scripts/liver_validation_sources.json",
+      "model_training_task": "Dataset008_HepaticVessel",
+      "prediction_labels": [64],
+      "truth_labels": [2],
+      "normal_liver_label_1_included": false,
+      "training_patient_overlap": "unknown",
+      "independent_held_out_status": "not_established"
+    }
+  ],
+  "validation": {
+    "command": ".venv/Scripts/python.exe -m pytest -q",
+    "passed": 234,
+    "warnings": 73,
+    "warning_sources": ["upstream SWIG deprecations", "scikit-image / NumPy deprecations"],
+    "new_specialty_cohort_download_tests": 20,
+    "tests_are_independent_accuracy_evidence": false,
+    "specialty_inference_completed": false,
+    "specialty_accuracy_results": null,
+    "achieves_dice_0_95": null
+  },
+  "execution": {
+    "server_workspace": "teacher-server:/home/ma/med3d-member1",
+    "asset_status": "incomplete; no complete specialty asset set has passed preparation",
+    "attempted_transports": ["direct server downloads", "bounded ranged server downloads", "memory-only SSH relay", "SFTP and alternative SSH client connectivity check"],
+    "observed_failures": ["SSH connection reset", "SSH connection timeout", "public-download timeout or connection reset", "HTTP 429", "partial range rejected by size check"],
+    "failed_preparation_logs": ["/home/ma/med3d-member1/logs/specialty-prepare-20261102.log", "/home/ma/med3d-member1/logs/specialty-prepare-v2-20261102.log"],
+    "new_local_image_or_checkpoint_files": false,
+    "existing_local_datasets_modified_or_deleted": false,
+    "shared_server_environment_modified": false,
+    "other_users_jobs_stopped": false,
+    "specialty_job_running_confirmed": false
+  },
+  "remaining": [
+    "Finish server asset transfer, size/hash/CRC checks and environment check.",
+    "Run actual task-specific inference on preselected cases and preserve failures.",
+    "Compute per-patient/per-target human-reference metrics and publish a separate successful experiment record.",
+    "Establish training-patient exclusion before calling results independent held-out accuracy.",
+    "Acquire matched human cartilage annotations; do not substitute thyroid gland or another model prediction.",
+    "Peripheral nerve, knee cartilage and general tumour models are outside these scoped adapters.",
+    "Member 3 still needs HTTP/task/UI integration for the new specialty entry points."
+  ]
+}

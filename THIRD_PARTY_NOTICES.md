@@ -21,6 +21,7 @@
 - 底层框架：https://github.com/MIC-DKFZ/nnUNet ，许可 Apache-2.0。使用上游包，不复制修改其训练器或网络源码。
 - `backend/model_adapters.py` 为项目新增适配器：限制输入 CT/HU、沿用模型训练预处理、按语义名称映射独立项目标签、保留源网格、记录实际权重 SHA256、隔离本地缓存。固定标签和功能证据见 `docs/member1-showcase.md`，不将肾脏/骨功能运行算作精度验证。
 - 不将上游文章精度当作本项目实测值；此适配器当前不输出置信度图。
+- 专项扩展 `backend/specialty.py` 另使用该版本公开 Apache-2.0 任务 `head_glands_cavities`、`headneck_bones_vessels`、`liver_vessels`，权重 Dataset775、776、008，裁剪使用 298。独立项目标签 59..70 与原 1..58 不冲突；没有修改或复制模型网络源码，也没有绕过需要额外许可的任务。范围限定视神经、喉软骨、肝肿瘤等具体标签，不能泛化为通用神经／软骨／肿瘤模型。
 
 ## 项目新增路径与蒙版算法
 
@@ -54,3 +55,11 @@
 - 选择压缩 CT 文件最小的两例公开训练病例 `liver_0`、`liver_45` 进行带人工标注的功能验证，未按预测分数选样。评测全肝时合并人工标签 `{1,2}`，预测使用 `{1}`；标签合并是评测目标定义，不改变源标签。
 - 本项目未用这些病例训练；预训练模型训练数据与其是否重叠仍未知，不能称为独立留出集。详见 `docs/batch-evaluation.md`。
 - 后续扩展沿用同一压缩文件大小排序规则，固定选择最小 10 例；新增八例在其首次推理前确定。`--cohort validation10` 下载 10 例，默认 `smoke2` 仍保留两例，清单分别保存。病例和取样局限见 `docs/liver-validation-10.md`。
+- 专项肝肿瘤评测使用预测标签 64 对照 Task03 人工标签 2，正常肝标签 1 不参与；不沿用全肝合并标签的 Dice 作为肿瘤精度。
+
+## HaN-Seg 人工标注队列
+
+- 官方记录：https://doi.org/10.5281/zenodo.7442914 ，v1.0，匿名头颈 CT／MR 与专家人工 CT 器官标注；引用 Podobnik et al., *The head and neck organ-at-risk CT & MR segmentation dataset*, Medical Physics, 2023，https://doi.org/10.1002/mp.16197 。
+- 数据许可 CC-BY-NC-ND-4.0：https://creativecommons.org/licenses/by-nc-nd/4.0/ 。服务器保存原包内 `LICENSE.txt` 与 `README.md`；不随本仓库发布原始或转换后的数据。
+- `scripts/fetch_han_validation.py` 固定患者 01、02，在模型运行前选定，只下载选定 CT、六个对应人工标签与许可。记录 ZIP CRC、逐文件大小及 SHA256；未完整下载时不宣称验证整包 MD5。
+- 视神经、腮腺、颌下腺逐项与解剖相符的人工标注比较；无匹配软骨标注时不计算软骨 Dice，不把模型预测当真值。预训练患者重叠未知，结果不称独立留出精度。

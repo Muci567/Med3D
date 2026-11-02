@@ -6,6 +6,7 @@ import sys
 from backend.algorithms.metrics import evaluate
 from backend.algorithms import preprocess
 from backend.batch import run_batch
+from backend.cohort import run_cohort
 from backend.ai_catalog import target_catalog
 from backend.centerline import run_centerline
 from backend.io_formats.dicom import list_dicom_series
@@ -13,12 +14,25 @@ from backend.io_formats.images import read_image, write_image
 from backend.mask_edit import run_mask_edit, validate_mask_edit
 from backend.model_adapters import AI_TARGETS
 from backend.pipeline import run_segmentation, write_json
+from backend.specialty import TASK_MODELS, run_specialty, specialty_catalog
 
 
 def build_parser():
     parser = argparse.ArgumentParser(description="Med3D imaging and segmentation (RAS mm, xyz arrays)")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("targets", help="List stable CT AI labels and unavailable capabilities")
+    sub.add_parser("specialty-targets", help="List task-specific CT nerve/cartilage/liver-tumour models")
+    cohort = sub.add_parser("cohort-evaluate", help="Evaluate a human-labelled multi-tissue manifest (schema 2.0)")
+    cohort.add_argument("manifest", type=Path)
+    cohort.add_argument("--output", type=Path, required=True)
+    specialty = sub.add_parser("specialty-segment", help="Run a named specialty CT model on its native grid")
+    specialty.add_argument("input", type=Path)
+    specialty.add_argument("--output", type=Path, required=True)
+    specialty.add_argument("--task", choices=list(TASK_MODELS), required=True)
+    specialty.add_argument("--targets", nargs="+")
+    specialty.add_argument("--modality", choices=["CT", "MR", "UNKNOWN"], default="CT")
+    specialty.add_argument("--model-cache", type=Path, default=Path("models/totalsegmentator"))
+    specialty.add_argument("--device", choices=["cpu", "gpu", "mps"], default="cpu")
     center = sub.add_parser("centerline", help="Seed-assisted paths inside a selected tubular mask (RAS mm)")
     center.add_argument("mask", type=Path)
     center.add_argument("--output", type=Path, required=True)
@@ -99,6 +113,19 @@ def main(argv=None):
     try:
         if args.command == "targets":
             result = target_catalog()
+        elif args.command == "specialty-targets":
+            result = specialty_catalog()
+        elif args.command == "cohort-evaluate":
+            report = run_cohort(args.manifest, args.output)
+            result = {"status": report["status"], "output": str(args.output),
+                      "summary_by_target": report["summary_by_target"], "independence": report["independence"]}
+            print(json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False))
+            return 0 if report["status"] == "completed" else 2
+        elif args.command == "specialty-segment":
+            report = run_specialty(args.input, args.output, task=args.task, targets=args.targets,
+                                   modality=args.modality, model_cache=args.model_cache, device=args.device)
+            result = {"status": report["status"], "output": str(args.output), "targets": report["targets"],
+                      "empty_result": report["empty_result"]}
         elif args.command == "centerline":
             report = run_centerline(args.mask, args.output, label_id=args.label_id,
                                     start_ras_mm=args.start_ras, ends_ras_mm=args.end_ras,

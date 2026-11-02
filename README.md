@@ -23,6 +23,8 @@ npm run dev
 
 成员 1 最新算法交付：[58 标签、种子辅助路径、多边形蒙版及保存前校验](docs/member1-next-delivery.md)。新增数据集、权重和完整计算结果优先留在可用服务器，本地仅保留代码、来源/哈希、实验摘要与必要预览；每次任务前运行 `python -m scripts.probe_member1_servers` 检查两台服务器。注册能力、功能验证、独立精度与网页接入分别记录。
 
+成员 1 专项扩展：[视神经、喉软骨、肝肿瘤 AI 与逐组织人工标注评测](docs/member1-specialty.md)。通过独立的 `specialty-segment`／`cohort-evaluate` 接口交付，适用范围、患者训练重叠、空结果和人工真值缺口均单独记录，不代表网页已经接入或所有神经／软骨／肿瘤均已完成。
+
 十例实际评测、低分原因排查和后处理对比见 [10 例验证记录](docs/liver-validation-10.md)。
 
 实际运行与测试范围见 [首版验证记录](docs/verification.md)。

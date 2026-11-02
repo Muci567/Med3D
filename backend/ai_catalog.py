@@ -47,9 +47,9 @@ AI_TARGETS = {
 }
 
 UNAVAILABLE_TARGETS = {
-    "cartilage": "No registered and validated cartilage model.",
+    "cartilage": "No general cartilage model; specialty-segment offers thyroid/cricoid cartilage only, not knee cartilage.",
     "peripheral_nerve": "Spinal cord segmentation is not peripheral nerve segmentation.",
-    "tumour": "No registered tumour model; liver organ coverage is not tumour detection.",
+    "tumour": "No universal tumour model; specialty-segment offers a separate liver_tumor model, not whole-liver coverage.",
     "bile_duct": "No registered bile-duct model; gallbladder is a different structure.",
     "ureter": "No registered ureter model; kidney/bladder labels do not supply ureters.",
     "bronchial_tree": "Trachea label does not supply a complete distal bronchial tree.",
