@@ -17,10 +17,16 @@
 - 仓库：https://github.com/wasserth/TotalSegmentator
 - 适配包固定为 `TotalSegmentator==2.18.0`；API 来源：https://github.com/wasserth/TotalSegmentator/blob/v2.18.0/totalsegmentator/python_api.py
 - 官方模型说明：https://github.com/wasserth/TotalSegmentator/blob/v2.18.0/README.md
-- 使用官方标为 Apache-2.0 的 `total` CT 任务及其预训练权重，原有 `liver` 入口保留；新增左右肾、左右髋骨和左右股骨的显式注册目标，没有调用需要额外授权的任务。
+- 使用官方标为 Apache-2.0 的 `total` CT 任务及其预训练权重，原有 `liver` 入口保留；注册表已扩展到 58 类（包含肺叶、部分血管、肌群和肋骨），没有调用需要额外授权的任务。完整编号和未支持项以 `backend/ai_catalog.py` 为准。
 - 底层框架：https://github.com/MIC-DKFZ/nnUNet ，许可 Apache-2.0。使用上游包，不复制修改其训练器或网络源码。
 - `backend/model_adapters.py` 为项目新增适配器：限制输入 CT/HU、沿用模型训练预处理、按语义名称映射独立项目标签、保留源网格、记录实际权重 SHA256、隔离本地缓存。固定标签和功能证据见 `docs/member1-showcase.md`，不将肾脏/骨功能运行算作精度验证。
 - 不将上游文章精度当作本项目实测值；此适配器当前不输出置信度图。
+
+## 项目新增路径与蒙版算法
+
+- `backend/algorithms/centerline.py` 使用 SciPy 的距离变换及项目实现的中心偏好 Dijkstra 路径树；没有复制上游中心线源码，不宣称自动亚体素中轴或临床精度。
+- `backend/algorithms/mask_edit.py` 新增原生切片多边形栅格化、其他标签保护与轮廓校验，沿用项目的 RAS/mm 空间约定。
+- 原始数据与模型的使用条件仍分别核验。新增数据集、权重和完整结果优先留在服务器，Git 只保存代码和不含影像的验证摘要。
 
 ## 三维重建依赖
 

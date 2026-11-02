@@ -1,0 +1,908 @@
+{
+  "schema_version": "1.0",
+  "date": "2026-11-02",
+  "status": "member1_functional_delivery",
+  "scope": "Algorithms/CLI/file handoff; new polygon/preflight/path UI integration remains member 3.",
+  "git_at_verification": {
+    "commit": "d1f1d87738cb1f2d4c4513d54b926957cdc71190",
+    "dirty": true
+  },
+  "tests": {
+    "local_full_backend_passed": 214,
+    "local_upstream_deprecation_warnings": 73,
+    "server_member1_tests_passed": 77,
+    "server_upstream_deprecation_warnings": 3
+  },
+  "server": {
+    "ssh_alias": "teacher-server",
+    "workspace": "/home/ma/med3d-member1",
+    "code": "/home/ma/med3d-member1/releases/20261102",
+    "job": {
+      "status": "success",
+      "started_at_utc": "2026-11-02T13:54:38.503458+00:00",
+      "gpu_index": 0,
+      "gpu_uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+      "gpu_name": "NVIDIA GeForce RTX 4090 D",
+      "torch_version": "2.6.0+cu124",
+      "cuda_version": "12.4",
+      "input_sha256": "dbd3ae6d614d1d7ef3a46925c30c70038ed52da6b37fdd6afdc7b9b71387e3e1",
+      "code_snapshot_sha256": "a73acd63810008c0a1b32ad487de49c8815748f88789b2823094019d1dcb48f9",
+      "data_location": "/home/ma/med3d-member1/data/public_example/example_ct.nii.gz",
+      "model_cache": "/home/ma/med3d-member1/models/totalsegmentator",
+      "output": "/home/ma/med3d-member1/results/extension-20261102-final",
+      "nonempty_targets": 43,
+      "centerline_length_mm": 165.0613524037254,
+      "accuracy": "Functional verification only; no independent new-tissue annotation.",
+      "finished_at_utc": "2026-11-02T13:54:47.936834+00:00"
+    },
+    "environment": {
+      "torch": "2.6.0",
+      "TotalSegmentator": "2.18.0",
+      "nnunetv2": "2.8.1",
+      "numpy": "2.2.6",
+      "scipy": "1.18.1",
+      "SimpleITK": "2.5.3",
+      "nibabel": "5.4.2",
+      "pydicom": "3.0.2",
+      "scikit-image": "0.26.0",
+      "matplotlib": "3.11.2",
+      "scikit-learn": "1.9.1",
+      "pandas": "3.1.0",
+      "pillow": "10.4.0",
+      "pytest": "9.2.0"
+    },
+    "dataset_and_weights": "Pinned existing sample and cached weights copied to server; downloaded no new large local dataset.",
+    "selection": "teacher-server GPU 0 idle with ~23 GiB free; server2 SSH intermittent. No other jobs stopped.",
+    "command": "/home/ma/med3d-member1/.venv/bin/python /home/ma/med3d-member1/releases/20261102/scripts/run_member1_server.py --workspace /home/ma/med3d-member1 --output /home/ma/med3d-member1/results/NEW_RUN --gpu 0"
+  },
+  "input": {
+    "source_file_sha256": "dbd3ae6d614d1d7ef3a46925c30c70038ed52da6b37fdd6afdc7b9b71387e3e1",
+    "source": "TotalSegmentator public regression CT, pinned a026545ece6708b0160068fb35e960d986cdcf34",
+    "patient_cases": 1,
+    "independent_human_reference": false,
+    "license": "Repository code is Apache-2.0; separate per-image license not independently asserted. Local/server coursework only."
+  },
+  "model": {
+    "adapter": "totalsegmentator_registered",
+    "package_version": "2.18.0",
+    "nnunet_version": "2.8.1",
+    "torch_version": "2.6.0",
+    "task": "total",
+    "modality": "CT",
+    "fast": true,
+    "device": "gpu",
+    "weight_model_ids": [
+      297,
+      298
+    ],
+    "preprocessing": "upstream TotalSegmentator training pipeline, unchanged",
+    "label_mapping": {
+      "liver": {
+        "upstream_label": 5,
+        "project_label": 1
+      },
+      "kidney_left": {
+        "upstream_label": 3,
+        "project_label": 2
+      },
+      "kidney_right": {
+        "upstream_label": 2,
+        "project_label": 3
+      },
+      "hip_left": {
+        "upstream_label": 77,
+        "project_label": 4
+      },
+      "hip_right": {
+        "upstream_label": 78,
+        "project_label": 5
+      },
+      "femur_left": {
+        "upstream_label": 75,
+        "project_label": 6
+      },
+      "femur_right": {
+        "upstream_label": 76,
+        "project_label": 7
+      },
+      "lung_upper_lobe_left": {
+        "upstream_label": 10,
+        "project_label": 8
+      },
+      "lung_lower_lobe_left": {
+        "upstream_label": 11,
+        "project_label": 9
+      },
+      "lung_upper_lobe_right": {
+        "upstream_label": 12,
+        "project_label": 10
+      },
+      "lung_middle_lobe_right": {
+        "upstream_label": 13,
+        "project_label": 11
+      },
+      "lung_lower_lobe_right": {
+        "upstream_label": 14,
+        "project_label": 12
+      },
+      "spleen": {
+        "upstream_label": 1,
+        "project_label": 13
+      },
+      "gallbladder": {
+        "upstream_label": 4,
+        "project_label": 14
+      },
+      "stomach": {
+        "upstream_label": 6,
+        "project_label": 15
+      },
+      "pancreas": {
+        "upstream_label": 7,
+        "project_label": 16
+      },
+      "urinary_bladder": {
+        "upstream_label": 21,
+        "project_label": 17
+      },
+      "prostate": {
+        "upstream_label": 22,
+        "project_label": 18
+      },
+      "trachea": {
+        "upstream_label": 16,
+        "project_label": 19
+      },
+      "aorta": {
+        "upstream_label": 52,
+        "project_label": 20
+      },
+      "inferior_vena_cava": {
+        "upstream_label": 63,
+        "project_label": 21
+      },
+      "portal_vein_and_splenic_vein": {
+        "upstream_label": 64,
+        "project_label": 22
+      },
+      "iliac_artery_left": {
+        "upstream_label": 65,
+        "project_label": 23
+      },
+      "iliac_artery_right": {
+        "upstream_label": 66,
+        "project_label": 24
+      },
+      "iliopsoas_left": {
+        "upstream_label": 88,
+        "project_label": 25
+      },
+      "iliopsoas_right": {
+        "upstream_label": 89,
+        "project_label": 26
+      },
+      "gluteus_maximus_left": {
+        "upstream_label": 80,
+        "project_label": 27
+      },
+      "gluteus_maximus_right": {
+        "upstream_label": 81,
+        "project_label": 28
+      },
+      "gluteus_medius_left": {
+        "upstream_label": 82,
+        "project_label": 29
+      },
+      "gluteus_medius_right": {
+        "upstream_label": 83,
+        "project_label": 30
+      },
+      "gluteus_minimus_left": {
+        "upstream_label": 84,
+        "project_label": 31
+      },
+      "gluteus_minimus_right": {
+        "upstream_label": 85,
+        "project_label": 32
+      },
+      "autochthon_left": {
+        "upstream_label": 86,
+        "project_label": 33
+      },
+      "autochthon_right": {
+        "upstream_label": 87,
+        "project_label": 34
+      },
+      "rib_left_1": {
+        "upstream_label": 92,
+        "project_label": 35
+      },
+      "rib_left_2": {
+        "upstream_label": 93,
+        "project_label": 36
+      },
+      "rib_left_3": {
+        "upstream_label": 94,
+        "project_label": 37
+      },
+      "rib_left_4": {
+        "upstream_label": 95,
+        "project_label": 38
+      },
+      "rib_left_5": {
+        "upstream_label": 96,
+        "project_label": 39
+      },
+      "rib_left_6": {
+        "upstream_label": 97,
+        "project_label": 40
+      },
+      "rib_left_7": {
+        "upstream_label": 98,
+        "project_label": 41
+      },
+      "rib_left_8": {
+        "upstream_label": 99,
+        "project_label": 42
+      },
+      "rib_left_9": {
+        "upstream_label": 100,
+        "project_label": 43
+      },
+      "rib_left_10": {
+        "upstream_label": 101,
+        "project_label": 44
+      },
+      "rib_left_11": {
+        "upstream_label": 102,
+        "project_label": 45
+      },
+      "rib_left_12": {
+        "upstream_label": 103,
+        "project_label": 46
+      },
+      "rib_right_1": {
+        "upstream_label": 104,
+        "project_label": 47
+      },
+      "rib_right_2": {
+        "upstream_label": 105,
+        "project_label": 48
+      },
+      "rib_right_3": {
+        "upstream_label": 106,
+        "project_label": 49
+      },
+      "rib_right_4": {
+        "upstream_label": 107,
+        "project_label": 50
+      },
+      "rib_right_5": {
+        "upstream_label": 108,
+        "project_label": 51
+      },
+      "rib_right_6": {
+        "upstream_label": 109,
+        "project_label": 52
+      },
+      "rib_right_7": {
+        "upstream_label": 110,
+        "project_label": 53
+      },
+      "rib_right_8": {
+        "upstream_label": 111,
+        "project_label": 54
+      },
+      "rib_right_9": {
+        "upstream_label": 112,
+        "project_label": 55
+      },
+      "rib_right_10": {
+        "upstream_label": 113,
+        "project_label": 56
+      },
+      "rib_right_11": {
+        "upstream_label": 114,
+        "project_label": 57
+      },
+      "rib_right_12": {
+        "upstream_label": 115,
+        "project_label": 58
+      }
+    },
+    "requested_targets": [
+      "liver",
+      "kidney_left",
+      "kidney_right",
+      "hip_left",
+      "hip_right",
+      "femur_left",
+      "femur_right",
+      "lung_upper_lobe_left",
+      "lung_lower_lobe_left",
+      "lung_upper_lobe_right",
+      "lung_middle_lobe_right",
+      "lung_lower_lobe_right",
+      "spleen",
+      "gallbladder",
+      "stomach",
+      "pancreas",
+      "urinary_bladder",
+      "prostate",
+      "trachea",
+      "aorta",
+      "inferior_vena_cava",
+      "portal_vein_and_splenic_vein",
+      "iliac_artery_left",
+      "iliac_artery_right",
+      "iliopsoas_left",
+      "iliopsoas_right",
+      "gluteus_maximus_left",
+      "gluteus_maximus_right",
+      "gluteus_medius_left",
+      "gluteus_medius_right",
+      "gluteus_minimus_left",
+      "gluteus_minimus_right",
+      "autochthon_left",
+      "autochthon_right",
+      "rib_left_1",
+      "rib_left_2",
+      "rib_left_3",
+      "rib_left_4",
+      "rib_left_5",
+      "rib_left_6",
+      "rib_left_7",
+      "rib_left_8",
+      "rib_left_9",
+      "rib_left_10",
+      "rib_left_11",
+      "rib_left_12",
+      "rib_right_1",
+      "rib_right_2",
+      "rib_right_3",
+      "rib_right_4",
+      "rib_right_5",
+      "rib_right_6",
+      "rib_right_7",
+      "rib_right_8",
+      "rib_right_9",
+      "rib_right_10",
+      "rib_right_11",
+      "rib_right_12"
+    ],
+    "missing_targets": [
+      "lung_upper_lobe_right",
+      "lung_middle_lobe_right",
+      "trachea",
+      "rib_left_1",
+      "rib_left_2",
+      "rib_left_3",
+      "rib_left_4",
+      "rib_left_5",
+      "rib_left_6",
+      "rib_right_1",
+      "rib_right_2",
+      "rib_right_3",
+      "rib_right_4",
+      "rib_right_5",
+      "rib_right_6"
+    ],
+    "weights": [
+      {
+        "path": "nnunet/results/Dataset297_TotalSegmentator_total_3mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/fold_0/checkpoint_final.pth",
+        "sha256": "1e38e40356adc2706a662e365405a97f862d62a7da65f6bf81d025aee1b979ac"
+      },
+      {
+        "path": "nnunet/results/Dataset298_TotalSegmentator_total_6mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/fold_0/checkpoint_final.pth",
+        "sha256": "3489323a4b759506ab46b489eb78b72142f2143aea6e6d828604d754bd7a9270"
+      }
+    ],
+    "confidence": "not exported by this adapter",
+    "validation": "requires independent held-out data",
+    "license": "Apache-2.0 (upstream total task)"
+  },
+  "mask_volume_sha256": "c28501ad655ba42c21cbcacf4a1c538140905dfbd2a8b2240d5e78bbf7316ae2",
+  "registered_count": 58,
+  "nonempty_count": 43,
+  "missing_targets": [
+    "lung_upper_lobe_right",
+    "lung_middle_lobe_right",
+    "trachea",
+    "rib_left_1",
+    "rib_left_2",
+    "rib_left_3",
+    "rib_left_4",
+    "rib_left_5",
+    "rib_left_6",
+    "rib_right_1",
+    "rib_right_2",
+    "rib_right_3",
+    "rib_right_4",
+    "rib_right_5",
+    "rib_right_6"
+  ],
+  "targets": [
+    {
+      "label_id": 1,
+      "name": "liver",
+      "voxel_count": 41853,
+      "volume_mm3": 1130031.0,
+      "volume_ml": 1130.031
+    },
+    {
+      "label_id": 2,
+      "name": "kidney_left",
+      "voxel_count": 5088,
+      "volume_mm3": 137376.0,
+      "volume_ml": 137.376
+    },
+    {
+      "label_id": 3,
+      "name": "kidney_right",
+      "voxel_count": 7004,
+      "volume_mm3": 189108.0,
+      "volume_ml": 189.108
+    },
+    {
+      "label_id": 4,
+      "name": "hip_left",
+      "voxel_count": 13209,
+      "volume_mm3": 356643.0,
+      "volume_ml": 356.643
+    },
+    {
+      "label_id": 5,
+      "name": "hip_right",
+      "voxel_count": 13355,
+      "volume_mm3": 360585.0,
+      "volume_ml": 360.585
+    },
+    {
+      "label_id": 6,
+      "name": "femur_left",
+      "voxel_count": 4760,
+      "volume_mm3": 128520.0,
+      "volume_ml": 128.52
+    },
+    {
+      "label_id": 7,
+      "name": "femur_right",
+      "voxel_count": 4369,
+      "volume_mm3": 117963.0,
+      "volume_ml": 117.963
+    },
+    {
+      "label_id": 8,
+      "name": "lung_upper_lobe_left",
+      "voxel_count": 252,
+      "volume_mm3": 6804.0,
+      "volume_ml": 6.804
+    },
+    {
+      "label_id": 9,
+      "name": "lung_lower_lobe_left",
+      "voxel_count": 1303,
+      "volume_mm3": 35181.0,
+      "volume_ml": 35.181
+    },
+    {
+      "label_id": 10,
+      "name": "lung_upper_lobe_right",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 11,
+      "name": "lung_middle_lobe_right",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 12,
+      "name": "lung_lower_lobe_right",
+      "voxel_count": 2675,
+      "volume_mm3": 72225.0,
+      "volume_ml": 72.225
+    },
+    {
+      "label_id": 13,
+      "name": "spleen",
+      "voxel_count": 9742,
+      "volume_mm3": 263034.0,
+      "volume_ml": 263.034
+    },
+    {
+      "label_id": 14,
+      "name": "gallbladder",
+      "voxel_count": 1328,
+      "volume_mm3": 35856.0,
+      "volume_ml": 35.856
+    },
+    {
+      "label_id": 15,
+      "name": "stomach",
+      "voxel_count": 4853,
+      "volume_mm3": 131031.0,
+      "volume_ml": 131.031
+    },
+    {
+      "label_id": 16,
+      "name": "pancreas",
+      "voxel_count": 681,
+      "volume_mm3": 18387.0,
+      "volume_ml": 18.387
+    },
+    {
+      "label_id": 17,
+      "name": "urinary_bladder",
+      "voxel_count": 17943,
+      "volume_mm3": 484461.0,
+      "volume_ml": 484.461
+    },
+    {
+      "label_id": 18,
+      "name": "prostate",
+      "voxel_count": 540,
+      "volume_mm3": 14580.0,
+      "volume_ml": 14.58
+    },
+    {
+      "label_id": 19,
+      "name": "trachea",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 20,
+      "name": "aorta",
+      "voxel_count": 1822,
+      "volume_mm3": 49194.0,
+      "volume_ml": 49.194
+    },
+    {
+      "label_id": 21,
+      "name": "inferior_vena_cava",
+      "voxel_count": 2237,
+      "volume_mm3": 60399.0,
+      "volume_ml": 60.399
+    },
+    {
+      "label_id": 22,
+      "name": "portal_vein_and_splenic_vein",
+      "voxel_count": 1160,
+      "volume_mm3": 31320.0,
+      "volume_ml": 31.32
+    },
+    {
+      "label_id": 23,
+      "name": "iliac_artery_left",
+      "voxel_count": 656,
+      "volume_mm3": 17712.0,
+      "volume_ml": 17.712
+    },
+    {
+      "label_id": 24,
+      "name": "iliac_artery_right",
+      "voxel_count": 725,
+      "volume_mm3": 19575.0,
+      "volume_ml": 19.575
+    },
+    {
+      "label_id": 25,
+      "name": "iliopsoas_left",
+      "voxel_count": 10263,
+      "volume_mm3": 277101.0,
+      "volume_ml": 277.101
+    },
+    {
+      "label_id": 26,
+      "name": "iliopsoas_right",
+      "voxel_count": 9905,
+      "volume_mm3": 267435.0,
+      "volume_ml": 267.435
+    },
+    {
+      "label_id": 27,
+      "name": "gluteus_maximus_left",
+      "voxel_count": 11508,
+      "volume_mm3": 310716.0,
+      "volume_ml": 310.716
+    },
+    {
+      "label_id": 28,
+      "name": "gluteus_maximus_right",
+      "voxel_count": 13451,
+      "volume_mm3": 363177.0,
+      "volume_ml": 363.177
+    },
+    {
+      "label_id": 29,
+      "name": "gluteus_medius_left",
+      "voxel_count": 9047,
+      "volume_mm3": 244269.0,
+      "volume_ml": 244.269
+    },
+    {
+      "label_id": 30,
+      "name": "gluteus_medius_right",
+      "voxel_count": 9043,
+      "volume_mm3": 244161.0,
+      "volume_ml": 244.161
+    },
+    {
+      "label_id": 31,
+      "name": "gluteus_minimus_left",
+      "voxel_count": 2513,
+      "volume_mm3": 67851.0,
+      "volume_ml": 67.851
+    },
+    {
+      "label_id": 32,
+      "name": "gluteus_minimus_right",
+      "voxel_count": 2657,
+      "volume_mm3": 71739.0,
+      "volume_ml": 71.739
+    },
+    {
+      "label_id": 33,
+      "name": "autochthon_left",
+      "voxel_count": 15391,
+      "volume_mm3": 415557.0,
+      "volume_ml": 415.557
+    },
+    {
+      "label_id": 34,
+      "name": "autochthon_right",
+      "voxel_count": 15059,
+      "volume_mm3": 406593.0,
+      "volume_ml": 406.593
+    },
+    {
+      "label_id": 35,
+      "name": "rib_left_1",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 36,
+      "name": "rib_left_2",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 37,
+      "name": "rib_left_3",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 38,
+      "name": "rib_left_4",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 39,
+      "name": "rib_left_5",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 40,
+      "name": "rib_left_6",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 41,
+      "name": "rib_left_7",
+      "voxel_count": 100,
+      "volume_mm3": 2700.0,
+      "volume_ml": 2.7
+    },
+    {
+      "label_id": 42,
+      "name": "rib_left_8",
+      "voxel_count": 156,
+      "volume_mm3": 4212.0,
+      "volume_ml": 4.212
+    },
+    {
+      "label_id": 43,
+      "name": "rib_left_9",
+      "voxel_count": 206,
+      "volume_mm3": 5562.0,
+      "volume_ml": 5.562
+    },
+    {
+      "label_id": 44,
+      "name": "rib_left_10",
+      "voxel_count": 199,
+      "volume_mm3": 5373.0,
+      "volume_ml": 5.373
+    },
+    {
+      "label_id": 45,
+      "name": "rib_left_11",
+      "voxel_count": 221,
+      "volume_mm3": 5967.0,
+      "volume_ml": 5.967
+    },
+    {
+      "label_id": 46,
+      "name": "rib_left_12",
+      "voxel_count": 141,
+      "volume_mm3": 3807.0,
+      "volume_ml": 3.807
+    },
+    {
+      "label_id": 47,
+      "name": "rib_right_1",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 48,
+      "name": "rib_right_2",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 49,
+      "name": "rib_right_3",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 50,
+      "name": "rib_right_4",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 51,
+      "name": "rib_right_5",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 52,
+      "name": "rib_right_6",
+      "voxel_count": 0,
+      "volume_mm3": 0.0,
+      "volume_ml": 0.0
+    },
+    {
+      "label_id": 53,
+      "name": "rib_right_7",
+      "voxel_count": 67,
+      "volume_mm3": 1809.0,
+      "volume_ml": 1.809
+    },
+    {
+      "label_id": 54,
+      "name": "rib_right_8",
+      "voxel_count": 141,
+      "volume_mm3": 3807.0,
+      "volume_ml": 3.807
+    },
+    {
+      "label_id": 55,
+      "name": "rib_right_9",
+      "voxel_count": 167,
+      "volume_mm3": 4509.0,
+      "volume_ml": 4.509
+    },
+    {
+      "label_id": 56,
+      "name": "rib_right_10",
+      "voxel_count": 196,
+      "volume_mm3": 5292.0,
+      "volume_ml": 5.292
+    },
+    {
+      "label_id": 57,
+      "name": "rib_right_11",
+      "voxel_count": 208,
+      "volume_mm3": 5616.0,
+      "volume_ml": 5.616
+    },
+    {
+      "label_id": 58,
+      "name": "rib_right_12",
+      "voxel_count": 83,
+      "volume_mm3": 2241.0,
+      "volume_ml": 2.241
+    }
+  ],
+  "centerline": {
+    "length_mm": 165.0613524037254,
+    "label_id": 20,
+    "seed_selection": "Max EDT on two native-Z planes in largest component, demo only.",
+    "component_count": 1,
+    "seed_component_voxels": 1822,
+    "source_components_removed": false,
+    "seeds_ras_mm": [
+      [
+        -15.956329345703125,
+        173.31900024414062,
+        277.3017578125
+      ],
+      [
+        -24.956329345703125,
+        143.31900024414062,
+        424.3017578125
+      ]
+    ],
+    "quality": {
+      "all_points_inside_selected_label": true,
+      "all_edges_foreground_supported": true,
+      "all_requested_ends_reached": true,
+      "selected_voxels": 1822
+    }
+  },
+  "polygon": {
+    "preflight_changed_voxels": 1,
+    "saved_changed_voxels": 1,
+    "other_labels_unchanged": true,
+    "restored_digest_identical": true,
+    "invalid_operation_index": 1
+  },
+  "source_files_unchanged": true,
+  "provenance": {
+    "server_code_snapshot_sha256": "a73acd63810008c0a1b32ad487de49c8815748f88789b2823094019d1dcb48f9",
+    "all_server_python_files_equal_local_at_recording": true,
+    "cpu_gpu_weight_hashes_equal": true,
+    "cpu_gpu_input_hash_equal": true,
+    "cpu_gpu_targets_with_different_voxel_counts": 26,
+    "note": "Different runtimes/devices need not give byte-identical predictions. Agreement is not clinical accuracy."
+  },
+  "accuracy": {
+    "new_tissues": "Not evaluated; no independent human annotation supplied.",
+    "liver_previous_10case_mean_dice": 0.945317987,
+    "target": 0.95,
+    "target_met": false
+  },
+  "limitations": [
+    "One public regression CT; labels may be absent or truncated by scan coverage.",
+    "No new patient count inferred from multiple labels.",
+    "No independent tumour, nerve, cartilage, bile-duct or ureter model.",
+    "New centerline/polygon/preflight are algorithm/CLI handoffs; web UI integration remains member 3."
+  ],
+  "remaining_member1": [
+    "Independent human annotations and patient-separated accuracy evaluation for new structures.",
+    "Liver 0.945318 remains below 0.95; no new accuracy score is claimed.",
+    "Specialty tumour/cartilage/peripheral nerve/bile duct/ureter models not registered.",
+    "Automatic complete centreline trees, subvoxel accuracy and clinical specialty validation not performed.",
+    "Original DICOM file de-identification, beyond metadata suppression, remains future work."
+  ],
+  "handoff": {
+    "member2": [
+      "ai/mask.nii.gz",
+      "ai/label.json",
+      "ai/run.json",
+      "verification/aorta-path/centerline.json",
+      "Original unchanged bone threshold case and topology inventory remain in prior handoff."
+    ],
+    "member3": [
+      "Use display_name/category from the target catalogue.",
+      "Add polygon schema/UI and preflight route. Retain drafts until save SUCCESS.",
+      "Render seed-assisted paths/branch graph in RAS mm; preserve label/run identity.",
+      "Previously reviewed stale-response/history/smoothing UI bugs remain outside this member1 change."
+    ]
+  }
+}

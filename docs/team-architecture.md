@@ -81,6 +81,8 @@ Med3D/
 
 对外提供源影像、标签掩膜、标签字典和处理记录。已补充 RAS/mm 画笔、擦除、区域填充及不可覆盖的子版本保存/恢复接口，见 [掩膜编辑交接说明](mask-editing.md)。前端画笔操作、当前版本切换、并发控制及 API 由成员 3 接入。
 
+成员一续交付还提供 58 个固定 AI 标签、多边形蒙版、编辑预校验和种子辅助路径/分支图；新接口、真实验证、未支持的专项组织及服务器优先的数据流程见 [续交付清单](member1-next-delivery.md)。注册数量不等于精度达标。新增功能的页面/API 接入仍由成员三完成，体网格及 STEP/IGS 仍由成员二推进。
+
 ## 成员 2 三维重建与输出
 
 主要维护 `backend/algorithms/reconstruction/`、`quality/`、`geometry/`，以及 `backend/io_formats/mesh/`、`reports/` 和 `backend/tests/reconstruction/`。
@@ -113,7 +115,7 @@ Med3D/
 
 实际采用 FastAPI、Vue 3 JavaScript + Vite、Element Plus 和 Three.js。任务使用单个后台计算线程并持久化 JSON 状态，不依赖 Redis/Celery；多进程部署和取消尚未实现。目录树中 router、stores、数据库与编辑器目录仍为后续预留，不代表已实现。
 
-已完成上传 NIfTI/DICOM、真实算法任务提交与状态查询、原图/掩膜叠加、三维 LOD 查看、STL/清单/Word 下载。病例与每次运行独立保存，重复分割会解除旧重建关联但保留历史文件。人工画笔、擦除和完整版本管理仍待实现。
+已完成上传 NIfTI/DICOM、真实算法任务提交与状态查询、原图/掩膜叠加、三维 LOD 查看、STL/清单/Word 下载，以及基础画笔、擦除、填充和不可变版本保存/恢复。重复分割会解除旧重建关联但保留历史文件。完整多人版本管理尚未实现；新增多边形、编辑预校验和路径展示仍需接入。
 
 ## 首轮交接约定
 

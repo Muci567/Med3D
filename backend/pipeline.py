@@ -88,7 +88,7 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
         from backend.model_adapters import liver_ai
         mask, model = liver_ai(processed, cache_dir=model_cache, device=device, fast=fast)
         label_id, label_name = 1, "liver"
-        definitions = {"1": {"name": "liver", "color": AI_TARGETS["liver"]["color"]}}
+        definitions = {"1": {"name": "liver", **{key: value for key, value in AI_TARGETS["liver"].items() if key != "label_id"}}}
     elif method == "organs-ai":
         if roi is not None or lower is not None or upper is not None or label_id != 1 or seeds_ras_mm:
             raise ValueError("Registered AI uses fixed label IDs and does not accept threshold/seed/ROI options.")
@@ -96,7 +96,7 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
             raise ValueError("Multi-label AI preserves all components; apply reviewed per-label postprocessing separately.")
         from backend.model_adapters import organs_ai
         mask, model = organs_ai(processed, targets=selected, cache_dir=model_cache, device=device, fast=fast)
-        definitions = {str(AI_TARGETS[name]["label_id"]): {"name": name, "color": AI_TARGETS[name]["color"]}
+        definitions = {str(AI_TARGETS[name]["label_id"]): {"name": name, **{key: value for key, value in AI_TARGETS[name].items() if key != "label_id"}}
                        for name in selected}
     else:
         raise ValueError("Unknown segmentation method.")

@@ -35,7 +35,12 @@ def make_preview(image, mask, dictionary, targets, destination):
         upper = np.minimum(foreground.shape, points.max(axis=0) + 13)
         bounds = tuple(slice(int(lo), int(hi)) for lo, hi in zip(lower, upper))
         # Every panel is a native source-Z slice, not reoriented anatomical MPR.
-        low, high = (-400, 1200) if "hip" in target["name"] or "femur" in target["name"] else (-160, 240)
+        if target["name"].startswith("lung_"):
+            low, high = -1000, 400
+        elif target["name"].startswith("rib_") or "hip" in target["name"] or "femur" in target["name"]:
+            low, high = -400, 1200
+        else:
+            low, high = -160, 240
         pixels = np.clip((image.data[:, :, z][bounds] - low) / (high - low), 0, 1)
         rgb = np.repeat(pixels[:, :, None], 3, axis=2)
         chosen = foreground[bounds]
@@ -53,7 +58,7 @@ def make_preview(image, mask, dictionary, targets, destination):
     canvas.save(destination)
 
 
-def verify(image_path, run_dir, output, *, baseline_liver=None, truth_liver=None):
+def verify(image_path, run_dir, output, *, baseline_liver=None, truth_liver=None, reconstruct=True):
     output, run_dir = Path(output), Path(run_dir)
     if output.exists():
         raise FileExistsError("Verification output must be a new directory.")
@@ -101,6 +106,12 @@ def verify(image_path, run_dir, output, *, baseline_liver=None, truth_liver=None
             "metrics": evaluate(mask, truth, prediction_labels=[1], truth_labels=[1, 2]),
             "scope": "MSD public training case; whole-liver union, not independent held-out accuracy or tumour accuracy"
         }
+    summary["accuracy"]["other_targets"] = "No independent annotation supplied; nonempty prediction is not accuracy."
+    if not reconstruct:
+        summary["status"] = "functional_only"
+        summary["reconstruction_status"] = "not_run_by_request"
+        write_json(output / "verification.json", summary)
+        return summary
     from backend.algorithms.reconstruction.pipeline import run_reconstruction
     for target in report["targets"]:
         item = {"label_id": target["label_id"], "name": target["name"],
@@ -129,8 +140,10 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--baseline-liver", type=Path)
     parser.add_argument("--truth-liver", type=Path, help="MSD liver labels {1,2}; never used as kidney truth")
+    parser.add_argument("--skip-reconstruction", action="store_true", help="Verify member 1 outputs without running member 2 geometry")
     args = parser.parse_args()
-    summary = verify(args.image, args.run, args.output, baseline_liver=args.baseline_liver, truth_liver=args.truth_liver)
+    summary = verify(args.image, args.run, args.output, baseline_liver=args.baseline_liver, truth_liver=args.truth_liver,
+                     reconstruct=not args.skip_reconstruction)
     print(json.dumps({"targets": summary["targets"], "liver_baseline_foreground_identical": summary["liver_baseline_foreground_identical"],
                       "reconstruction": [{key: value for key, value in item.items() if key != "quality"}
                                          for item in summary["reconstruction"]]}, indent=2))

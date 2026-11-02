@@ -68,6 +68,39 @@ def _load_run(directory):
     return report, mask, dictionary
 
 
+def validate_mask_edit(parent_run_dir, operations, *, label_dictionary=None):
+    """Dry run for member 3: validate all strokes together before queueing/saving.
+
+    Errors include a zero-based operation index, and no output is published.
+    This cannot reserve the current platform version: the eventual save must
+    still perform its own source_task_id check and retain drafts on failure.
+    """
+    parent, mask, original = _load_run(parent_run_dir)
+    if not isinstance(operations, list) or not operations:
+        raise ValueError("operations must be a nonempty list.")
+    current, counts = mask, []
+    dictionary = original if label_dictionary is None else label_dictionary
+    for index, operation in enumerate(operations):
+        try:
+            edited = apply_mask_edits(current, [operation])
+            _dictionary(dictionary, edited)
+            if str(operation["label_id"]) not in dictionary["labels"]:
+                raise ValueError("Edited label_id is not registered in the dictionary.")
+            counts.append(int(np.count_nonzero(edited.data != current.data)))
+            current = edited
+        except (ValueError, TypeError, KeyError) as exc:
+            error = ValueError(f"Operation {index + 1} failed: {exc}")
+            error.operation_index = index
+            raise error from exc
+    if not original["labels"].keys() <= dictionary["labels"].keys():
+        raise ValueError("Editing cannot silently remove registered labels from the dictionary.")
+    return {"status": "valid", "source_run_id": parent["run_id"],
+            "source_mask_volume_sha256": parent["mask_volume_sha256"],
+            "operation_changed_voxels": counts,
+            "changed_voxels": int(np.count_nonzero(current.data != mask.data)),
+            "preview_only": True, "files_published": False}
+
+
 def run_mask_edit(parent_run_dir, output_dir, *, operations=None, restore_run_dir=None,
                   label_dictionary=None):
     """Save edits or restore an earlier mask as a new child run.

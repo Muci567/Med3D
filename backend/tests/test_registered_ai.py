@@ -128,3 +128,47 @@ def test_registered_ai_still_requires_ct_hu_and_correct_upstream_task(fake_total
         adapters.organs_ai(ImageVolume(ct().data, ct().affine, "MR", "arbitrary"), cache_dir=tmp_path)
     with pytest.raises(RuntimeError, match="label map"):
         adapters.organs_ai(ct(), targets=["femur_right"], cache_dir=tmp_path)
+
+
+def test_new_lung_vessel_muscle_rib_labels_follow_semantics_not_upstream_numbers(fake_total, tmp_path, monkeypatch):
+    mapping = sys.modules["totalsegmentator.map_to_binary"].class_map["total"]
+    names = ["lung_lower_lobe_left", "aorta", "iliopsoas_left", "rib_right_12"]
+    mapping.update({210 + index: name for index, name in enumerate(names)})
+
+    def predict(source, **kwargs):
+        data = np.zeros(source.shape, np.uint8)
+        for index in range(4):
+            data[index + 1, 2, 2] = 210 + index
+        data[6, 6, 2] = 41  # Unrequested kidney must not leak into this output.
+        return nib.Nifti1Image(data, source.affine)
+
+    monkeypatch.setattr(sys.modules["totalsegmentator.python_api"], "totalsegmentator", predict)
+    result, provenance = adapters.organs_ai(ct(), targets=names, cache_dir=tmp_path)
+    assert set(np.unique(result.data)) == {0, 9, 20, 25, 58}
+    assert result.data[6, 6, 2] == 0
+    assert provenance["requested_targets"] == names and not provenance["missing_targets"]
+
+
+def test_catalog_preserves_published_label_ids_and_names():
+    from backend.ai_catalog import AI_TARGETS, target_catalog
+    original = ["liver", "kidney_left", "kidney_right", "hip_left", "hip_right", "femur_left", "femur_right"]
+    assert [AI_TARGETS[name]["label_id"] for name in original] == list(range(1, 8))
+    assert len({entry["label_id"] for entry in AI_TARGETS.values()}) == len(AI_TARGETS) == 58
+    catalog = target_catalog()
+    assert not catalog["registration_is_accuracy_validation"]
+    assert "tumour" in catalog["unavailable"] and "bile_duct" in catalog["unavailable"]
+
+
+def test_full_resolution_provenance_includes_every_selected_model_family(fake_total, tmp_path):
+    mapping = sys.modules["totalsegmentator.map_to_binary"]
+    mapping.class_map_5_parts = {f"part_{i}": {} for i in range(291, 296)}
+    mapping.class_map_5_parts["part_291"] = {1: "kidney_left"}
+    mapping.class_map_5_parts["part_294"] = {1: "hip_left"}
+    mapping.map_taskid_to_partname_ct = {i: f"part_{i}" for i in range(291, 296)}
+    for model_id in (291, 294):
+        folder = tmp_path / "nnunet/results" / f"Dataset{model_id}_test"
+        folder.mkdir(parents=True)
+        (folder / "checkpoint_final.pth").write_bytes(b"family-specific-test-only")
+    _, provenance = adapters.organs_ai(ct(), targets=["kidney_left", "hip_left"], cache_dir=tmp_path, fast=False)
+    assert provenance["weight_model_ids"] == [291, 294, 298]
+    assert len(provenance["weights"]) == 3

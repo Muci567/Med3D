@@ -6,9 +6,11 @@ import sys
 from backend.algorithms.metrics import evaluate
 from backend.algorithms import preprocess
 from backend.batch import run_batch
+from backend.ai_catalog import target_catalog
+from backend.centerline import run_centerline
 from backend.io_formats.dicom import list_dicom_series
 from backend.io_formats.images import read_image, write_image
-from backend.mask_edit import run_mask_edit
+from backend.mask_edit import run_mask_edit, validate_mask_edit
 from backend.model_adapters import AI_TARGETS
 from backend.pipeline import run_segmentation, write_json
 
@@ -16,6 +18,19 @@ from backend.pipeline import run_segmentation, write_json
 def build_parser():
     parser = argparse.ArgumentParser(description="Med3D imaging and segmentation (RAS mm, xyz arrays)")
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("targets", help="List stable CT AI labels and unavailable capabilities")
+    center = sub.add_parser("centerline", help="Seed-assisted paths inside a selected tubular mask (RAS mm)")
+    center.add_argument("mask", type=Path)
+    center.add_argument("--output", type=Path, required=True)
+    center.add_argument("--label-id", type=int, required=True)
+    center.add_argument("--start-ras", type=float, nargs=3, required=True)
+    center.add_argument("--end-ras", type=float, nargs=3, action="append", required=True)
+    center.add_argument("--center-weight", type=float, default=2.)
+    center.add_argument("--max-nodes", type=int, default=200000)
+    validate = sub.add_parser("validate-edits", help="Dry-run all edits without publishing a new version")
+    validate.add_argument("parent_run", type=Path)
+    validate.add_argument("--operations", type=Path, required=True)
+    validate.add_argument("--label-dictionary", type=Path)
     series = sub.add_parser("series", help="List DICOM series without exporting patient identifiers")
     series.add_argument("directory", type=Path)
     inspect = sub.add_parser("inspect", help="Inspect volume spatial metadata")
@@ -49,7 +64,7 @@ def build_parser():
     edit.add_argument("parent_run", type=Path, help="Successful run containing mask.nii.gz, label.json, run.json")
     edit.add_argument("--output", type=Path, required=True, help="New run directory; never overwrites existing masks")
     action = edit.add_mutually_exclusive_group(required=True)
-    action.add_argument("--operations", type=Path, help="JSON array of RAS-mm brush/erase/fill operations")
+    action.add_argument("--operations", type=Path, help="JSON array of RAS-mm brush/erase/fill/polygon operations")
     action.add_argument("--restore-run", type=Path, help="Earlier run on the same source/version root")
     edit.add_argument("--label-dictionary", type=Path, help="Complete label.json including new labels, if any")
     prep = sub.add_parser("preprocess", help="Orient/resample/denoise/normalize an image")
@@ -82,7 +97,20 @@ def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
-        if args.command == "series":
+        if args.command == "targets":
+            result = target_catalog()
+        elif args.command == "centerline":
+            report = run_centerline(args.mask, args.output, label_id=args.label_id,
+                                    start_ras_mm=args.start_ras, ends_ras_mm=args.end_ras,
+                                    center_weight=args.center_weight, max_nodes=args.max_nodes)
+            result = {"status": report["status"], "output": str(args.output), "paths": report["paths"],
+                      "total_length_mm": report["total_length_mm"], "limitations": report["limitations"]}
+        elif args.command == "validate-edits":
+            result = validate_mask_edit(args.parent_run,
+                                        json.loads(args.operations.read_text(encoding="utf-8-sig")),
+                                        label_dictionary=json.loads(args.label_dictionary.read_text(encoding="utf-8-sig"))
+                                        if args.label_dictionary else None)
+        elif args.command == "series":
             if not args.directory.is_dir():
                 raise ValueError("DICOM input must be a directory.")
             result = list_dicom_series(args.directory)

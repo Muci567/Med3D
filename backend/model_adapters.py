@@ -8,21 +8,11 @@ import nibabel as nib
 import numpy as np
 
 from backend.algorithms.volume import ImageVolume, assert_same_grid
+from backend.ai_catalog import AI_TARGETS
 
 
 # Run-local dictionaries identify these stable project labels. Generic threshold
 # label IDs remain caller-defined and must never be merged without the dictionary.
-AI_TARGETS = {
-    "liver": {"label_id": 1, "color": [200, 60, 60, 255]},
-    "kidney_left": {"label_id": 2, "color": [240, 170, 50, 255]},
-    "kidney_right": {"label_id": 3, "color": [80, 180, 240, 255]},
-    "hip_left": {"label_id": 4, "color": [210, 210, 230, 255]},
-    "hip_right": {"label_id": 5, "color": [170, 210, 210, 255]},
-    "femur_left": {"label_id": 6, "color": [220, 160, 220, 255]},
-    "femur_right": {"label_id": 7, "color": [160, 220, 160, 255]},
-}
-
-
 def validate_ai_targets(targets):
     if (not isinstance(targets, (list, tuple)) or not targets
             or any(not isinstance(name, str) or name not in AI_TARGETS for name in targets)
@@ -37,6 +27,15 @@ def sha256_file(path):
         for chunk in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _weight_model_ids(targets, *, fast):
+    if fast:
+        return (297, 298)
+    from totalsegmentator.map_to_binary import class_map_5_parts, map_taskid_to_partname_ct
+    return tuple(identifier for identifier in range(291, 296)
+                 if any(name in class_map_5_parts[map_taskid_to_partname_ct[identifier]].values()
+                        for name in targets)) + (298,)
 
 
 def liver_ai(volume, *, cache_dir="models/totalsegmentator", device="cpu", fast=True):
@@ -93,7 +92,8 @@ def _total_ai(volume, *, targets, cache_dir, device, fast, adapter):
         mask[prediction.data == upstream[name]] = AI_TARGETS[name]["label_id"]
     if not mask.any():
         raise RuntimeError("EMPTY_RESULT: model produced no requested target; check coverage and input modality.")
-    model_ids = (297, 298) if fast else (291, 298)
+    # Full resolution runs selected organ-family networks plus 6-mm cropping.
+    model_ids = _weight_model_ids(targets, fast=fast)
     weights = []
     for model_id in model_ids:
         checkpoints = sorted((cache / "nnunet" / "results").glob(f"Dataset{model_id}_*/**/checkpoint_final.pth"))
@@ -104,6 +104,7 @@ def _total_ai(volume, *, targets, cache_dir, device, fast, adapter):
         "adapter": adapter, "package_version": installed,
         "nnunet_version": version("nnunetv2"), "torch_version": version("torch"),
         "task": "total", "modality": "CT", "fast": fast, "device": device,
+        "weight_model_ids": list(model_ids),
         "preprocessing": "upstream TotalSegmentator training pipeline, unchanged",
         "label_mapping": {name: {"upstream_label": upstream[name], "project_label": AI_TARGETS[name]["label_id"]}
                           for name in targets},
