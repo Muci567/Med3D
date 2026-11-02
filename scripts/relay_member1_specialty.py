@@ -30,7 +30,10 @@ with partial.open('wb') as stream:
 if size!=expected:raise ValueError('Incomplete asset')
 result={'path':str(path),'bytes':size,'sha256':digest.hexdigest(),'source':source}
 if path.exists():
-    with path.open('rb') as stream:previous=hashlib.file_digest(stream,'sha256').hexdigest()
+    previous_digest=hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda:stream.read(1048576),b''):previous_digest.update(chunk)
+    previous=previous_digest.hexdigest()
     if previous!=result['sha256']:raise ValueError('Refusing to replace a changed server asset')
     partial.unlink()
 else:partial.replace(path)

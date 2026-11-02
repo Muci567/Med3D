@@ -2,7 +2,6 @@
 
 import argparse
 from datetime import datetime, timezone
-import hashlib
 from importlib.metadata import version
 import json
 from pathlib import Path
@@ -21,6 +20,7 @@ from backend.io_formats.images import read_image
 from backend.io_formats.mesh.manifest import generate_mesh_manifest, save_manifest
 from backend.io_formats.reports.report_gen import generate_report
 from backend.pipeline import git_revision
+from backend.model_adapters import sha256_file
 
 
 def _validate_parameters(label_id, smoothing_iterations):
@@ -73,8 +73,7 @@ def _extract_surface(mask_path, label_id=1, *, smoothing_iterations=10):
             mesh, lamb=0.5, nu=0.5, iterations=2 * smoothing_iterations,
         )
         mesh.fix_normals(multibody=False)
-    with Path(mask_path).open("rb") as stream:
-        source_hash = hashlib.file_digest(stream, "sha256").hexdigest()
+    source_hash = sha256_file(mask_path)
     mesh.metadata["reconstruction"] = {
         "source_mask_sha256": source_hash,
         "source_geometry": volume.metadata(),

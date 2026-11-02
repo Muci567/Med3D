@@ -48,7 +48,11 @@ python -m scripts.run_member1_specialty \
 python -m backend cohort-evaluate /server/manifest.json --output /server/NEW-EVALUATION
 ```
 
-`run_member1_specialty` 在开始时再检查 GPU 空闲度和显存，按 GPU UUID 绑定设备；数据和权重准备完成后才进行推理。它逐病例、逐模型执行，保存代码快照、设备、来源哈希、失败与运行状态。模型失败时保留记录，缺失预测会进入评测错误数，不把成功子集当成完整队列。
+`run_member1_specialty` 在开始时再检查 GPU 空闲度和显存，按 GPU UUID 绑定设备；数据和权重准备完成后才进行推理。它逐病例、逐模型执行，保存代码快照、设备、来源哈希、失败与运行状态。模型失败时保留记录，缺失预测会进入评测错误数，不把成功子集当成完整队列。可用 `--tracks head-glands cartilage` 仅执行头颈实验。
+
+准备器现支持 `--assets han-data model-775 model-776` 选择缺失资源、`--asset-workers`／`--download-workers` 限制并发，并记录逐资源成功或失败。默认也准备裁剪模型 298。HaN-Seg 的已校验 ZIP 范围块保存在服务器数据目录的 `.zip-ranges`，中断后复用；模型分块同样保留。大小／CRC／SHA256 不符时拒绝发布，不以部分文件启动推理。
+
+可用一个入口连接准备和实验：`python -m scripts.execute_member1_specialty --workspace /server/med3d-member1 --output /server/med3d-member1/results/NEW-STUDY --gpu 0 --tracks head-glands cartilage`。准备失败时不会启动推理，失败原因保存在结果目录旁的 `NEW-STUDY-execution.json`；准备成功后才重新检查 GPU。已有实验名拒绝覆盖，重新尝试须使用新实验名，已校验下载块仍可复用。
 
 `cohort-evaluate` 使用版本 `2.0` 清单，要求每个目标明确预测标签、人工标签和解剖定义，每个病例有独立患者 ID、原图、预测与各目标人工标注路径。拒绝重复患者 ID、重复原图内容、预测文件自作真值、自动预测冒充人工标注的声明及缺少依据的留出声明；这些检查不能替代人工审计数据来源。原图／预测／人工标注必须同网格，不隐式配准。
 
@@ -56,7 +60,23 @@ python -m backend cohort-evaluate /server/manifest.json --output /server/NEW-EVA
 
 ## 验证记录
 
-当前状态：专项算法适配和人工标注评测工具已经实现，**全量代码测试 234 项通过**。专项真实推理及人工标注分数尚未完成：准备过程中服务器 SSH 反复重置／超时，公开下载也出现超时、断流和限流，完整的专项权重与选定影像尚未校验齐备。没有把部分下载当作可运行交付，也没有填写不存在的分数。
+2026-11-03 已完成两例真实肝肿瘤推理及人工标注评测。固定病例 `liver_0` 的 Dice 为 **0.628089**、IoU 0.457820、ASSD 4.184 mm、HD95 18.974 mm；`liver_45` 的 Dice 为 **0.073758**、IoU 0.038291、ASSD 38.988 mm、HD95 153.487 mm。两患者宏平均 Dice **0.350923**，**精度不足，不能宣传为稳定肿瘤分割或达到 0.95**。这与此前全肝平均 Dice 0.945318 是不同组织、不同评测，不能互相替代。
+
+错误分析保持原始预测不变：`liver_0` 有 1066 个漏检体素、740 个误检体素，体素召回率 58.86%；`liver_45` 有 4280 个漏检体素、2225 个误检体素，召回率仅 5.71%，其中 753 个预测体素在人工全肝范围外。说明当前模型在这些病例上的漏检／误检均明显；这些数值不能确定具体临床原因，仍需核查影像域、训练覆盖和模型适用性。26 邻域连通分量只用于定位问题，不能解释为临床病灶数量，未按分数挑病例或删除结构。
+
+本次 CPU 实验复用本地原有两例数据，**没有新增本地影像数据集**；新增 008 权重在忽略提交的模型缓存中。运行环境为 TotalSegmentator 2.18.0、nnUNet 2.8.1、Torch 2.13.0，CPU 2 线程、上游全分辨率设置、关闭 Torch 编译；每患者独立进程释放内存。完整运行目录为 `outputs/member1-liver-tumour-cpu-20261103`，包括掩膜、标签、权重与输入哈希、逐例日志、人工标注清单、`evaluation/report.json`、`cases.csv`，以及 `diagnostics-v2/tumour-reference-comparison.png`。可提交的数值及审计哈希见 [肝肿瘤实测记录](experiments/member1-liver-tumour-20261103.json)。
+
+复现使用已核对来源 SHA256 的既有数据及新输出目录：
+
+```bash
+python -m scripts.run_liver_tumour_validation \
+  --data-root data/msd_liver --model-cache models/totalsegmentator \
+  --device cpu --threads 2 --output outputs/NEW-TUMOUR-STUDY
+python -m scripts.analyse_tumour_validation outputs/NEW-TUMOUR-STUDY \
+  --output outputs/NEW-TUMOUR-DIAGNOSTICS
+```
+
+视神经／腺体的人工标注分数、喉软骨的真实推理尚未完成。服务器一已恢复分块下载，服务器二代码完整传输校验通过，正在私有环境中解决 CentOS7 的依赖 wheel 兼容；新的头颈影像仍只放服务器。没有把下载中或环境准备中称为实验完成。**全量代码测试 239 项通过**，其中新增测试覆盖断流后的分块复用、损坏拒绝、中断重启不丢失标注来源记录，以及准备失败禁止启动推理并保留失败记录。
 
 代码测试和服务器实际实验分开记录。本次状态与来源见 [专项实验状态](experiments/member1-specialty-20261103.json)。后续真实实验结果、环境、模型／影像哈希和未解决项应写入独立的成功运行记录；尚未生成的分数不填写。
 

@@ -26,7 +26,7 @@ def run(workspace, output, gpu, tracks=("head-glands", "cartilage", "liver-tumou
     if int(memory) < 16000 or int(utilization) > 10:
         raise RuntimeError("Selected GPU is no longer idle; re-probe servers. No other job will be stopped.")
     os.environ.update(CUDA_VISIBLE_DEVICES=identifier, CUDA_DEVICE_ORDER="PCI_BUS_ID", OMP_NUM_THREADS="4",
-                      MKL_NUM_THREADS="4", ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS="4")
+                      MKL_NUM_THREADS="4", ITK_GLOBAL_DEFAULT_NUMBER_OF_THREADS="4", nnUNet_compile="false")
     import torch
     from backend.algorithms.volume import assert_same_grid
     from backend.cohort import run_cohort

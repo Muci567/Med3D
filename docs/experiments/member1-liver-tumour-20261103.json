@@ -1,0 +1,229 @@
+{
+  "schema_version": "1.0",
+  "date_local": "2026-11-03",
+  "timezone": "Asia/Shanghai",
+  "status": "completed_low_accuracy",
+  "study": "MSD Task03 Liver tumour, preselected cases 0 and 45",
+  "dataset": {
+    "name": "MSD Task03 Liver preselected smoke2",
+    "source": "http://medicaldecathlon.com/",
+    "mirror": "https://huggingface.co/datasets/Novel-BioMedAI/Medical_Segmentation_Decathlon/resolve/f2f9890b0576b5dbae03368dff005cc6e93c9512/Task03_Liver.tar",
+    "mirror_revision": "f2f9890b0576b5dbae03368dff005cc6e93c9512",
+    "license": "CC-BY-SA-4.0",
+    "annotation_origin": "human",
+    "training_overlap": "unknown",
+    "selection": "Previously fixed cases 0 and 45, not selected by tumour scores.",
+    "model_training": "Dataset008_HepaticVessel; cross-dataset patient exclusion not independently verified"
+  },
+  "inference": {
+    "adapter": "totalsegmentator_specialty",
+    "task": "liver_vessels",
+    "package_version": "2.18.0",
+    "device": "cpu",
+    "fast": false,
+    "modality": "CT",
+    "weights": [
+      {
+        "path": "nnunet\\results\\Dataset008_HepaticVessel\\nnUNetTrainer__nnUNetPlans__3d_fullres\\fold_0\\checkpoint_final.pth",
+        "sha256": "5ee0c719698fc66835f6cafa85f50dafb1a0813afe4ce9beaa78fff8b705a32f"
+      },
+      {
+        "path": "nnunet\\results\\Dataset298_TotalSegmentator_total_6mm_1559subj\\nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres\\fold_0\\checkpoint_final.pth",
+        "sha256": "3489323a4b759506ab46b489eb78b72142f2143aea6e6d828604d754bd7a9270"
+      }
+    ],
+    "torch_version": "2.13.0",
+    "nnunet_version": "2.8.1",
+    "weight_model_ids": [
+      8,
+      298
+    ],
+    "preprocessing": "upstream task-specific pipeline, unchanged",
+    "requested_targets": [
+      "liver_tumor"
+    ],
+    "license": "Apache-2.0",
+    "label_mapping": {
+      "liver_tumor": {
+        "upstream_label": 2,
+        "project_label": 64
+      }
+    },
+    "missing_targets": [],
+    "limitations": [
+      "Optic nerves only; no peripheral nerve, brachial plexus or whole-body nerve model.",
+      "Thyroid/cricoid cartilage only; no knee articular cartilage or meniscus model.",
+      "Liver tumour only; not a universal tumour detector, diagnosis or malignancy classifier.",
+      "CT in HU only; MR, ultrasound and normalized arrays are unsupported.",
+      "An empty prediction is retained for evaluation; it does not rule out disease.",
+      "Registration and a nonempty mask are not accuracy validation; human review is required."
+    ]
+  },
+  "execution": {
+    "started_at_utc": "2026-11-02T17:26:21.416769+00:00",
+    "finished_at_utc": "2026-11-02T17:30:24.461929+00:00",
+    "device": "cpu",
+    "threads": 2,
+    "git": {
+      "commit": "0cb8dd6c3543daaf9e007fe65bab24195f774a59",
+      "dirty": true
+    },
+    "runner_sha256": "d693a867942689405f5d7979d2fbe3604be3668f6fd9897765fb4781ac183183",
+    "dataset_downloaded": false
+  },
+  "source_study_relative_path": "outputs/member1-liver-tumour-cpu-20261103",
+  "summary": {
+    "liver_tumor": {
+      "total": 2,
+      "evaluated": 2,
+      "counts": {
+        "ok": 2,
+        "one_empty": 0,
+        "both_empty": 0,
+        "error": 0
+      },
+      "aggregation": "macro per case; null excluded per metric; population standard deviation",
+      "metrics": {
+        "dice": {
+          "count": 2,
+          "mean": 0.35092330776659697,
+          "std": 0.27716565434213447,
+          "min": 0.07375765342446249,
+          "max": 0.6280889621087314,
+          "worst_case_id": "liver_45"
+        },
+        "iou": {
+          "count": 2,
+          "mean": 0.24805571321569098,
+          "std": 0.20976476111634149,
+          "min": 0.0382909520993495,
+          "max": 0.45782047433203243,
+          "worst_case_id": "liver_45"
+        },
+        "assd_mm": {
+          "count": 2,
+          "mean": 21.585946090135987,
+          "std": 17.402173657934096,
+          "min": 4.183772432201889,
+          "max": 38.98811974807008,
+          "worst_case_id": "liver_45"
+        },
+        "hd95_mm": {
+          "count": 2,
+          "mean": 86.23016903921436,
+          "std": 67.25663818517049,
+          "min": 18.973530854043858,
+          "max": 153.48680722438485,
+          "worst_case_id": "liver_45"
+        }
+      },
+      "total_seconds": 2.12129129999812
+    }
+  },
+  "per_case_diagnostics": [
+    {
+      "case_id": "liver_0",
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          64
+        ],
+        "truth_labels": [
+          2
+        ],
+        "prediction_voxels": 2265,
+        "truth_voxels": 2591,
+        "prediction_volume_mm3": 5598.907470703125,
+        "truth_volume_mm3": 6404.754638671875,
+        "dice": 0.6280889621087314,
+        "iou": 0.45782047433203243,
+        "assd_mm": 4.183772432201889,
+        "hd95_mm": 18.973530854043858,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "true_positive_voxels": 1525,
+      "false_positive_voxels": 740,
+      "false_negative_voxels": 1066,
+      "voxel_recall": 0.58857583944423,
+      "voxel_precision": 0.673289183222958,
+      "predicted_voxels_outside_reference_whole_liver": 18,
+      "predicted_components_26_neighbour": 7,
+      "reference_components_26_neighbour": 11,
+      "reference_components_with_zero_overlap": 4,
+      "predicted_components_with_zero_overlap": 0,
+      "component_definition": "26-neighbour voxel connectivity; not clinical lesion counts",
+      "preview_reference_max_area_native_slice": 58,
+      "preview_false_positive_max_area_native_slice": 57,
+      "input_sha256": {
+        "image": "ffc5bbc51875660f7e72a8b3b5391a8b256e3b83edffc7428041a54422d3fec7",
+        "prediction": "f4c37e2e2d0ca90a9785dcc5124c330adcee78a5e4b791cec7b9a33ad21525df",
+        "truth": "8915868143a1f73096c8068f80049c41f09466abce2bb6731f60c3a4e4e2a0cb"
+      },
+      "mask_changed": false
+    },
+    {
+      "case_id": "liver_45",
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          64
+        ],
+        "truth_labels": [
+          2
+        ],
+        "prediction_voxels": 2484,
+        "truth_voxels": 4539,
+        "prediction_volume_mm3": 2484.0,
+        "truth_volume_mm3": 4539.0,
+        "dice": 0.07375765342446249,
+        "iou": 0.0382909520993495,
+        "assd_mm": 38.98811974807008,
+        "hd95_mm": 153.48680722438485,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "true_positive_voxels": 259,
+      "false_positive_voxels": 2225,
+      "false_negative_voxels": 4280,
+      "voxel_recall": 0.057061026657854154,
+      "voxel_precision": 0.10426731078904992,
+      "predicted_voxels_outside_reference_whole_liver": 753,
+      "predicted_components_26_neighbour": 6,
+      "reference_components_26_neighbour": 1,
+      "reference_components_with_zero_overlap": 0,
+      "predicted_components_with_zero_overlap": 5,
+      "component_definition": "26-neighbour voxel connectivity; not clinical lesion counts",
+      "preview_reference_max_area_native_slice": 34,
+      "preview_false_positive_max_area_native_slice": 35,
+      "input_sha256": {
+        "image": "b1c37c7bb86bd8364c8ed839625ea6c12488ea07caad724f0206b16ad3ef4d65",
+        "prediction": "f81f0076dc36d043caad40bc5679f55fde7163b13123a782bc0ecc14ef6e47d4",
+        "truth": "32758c831ed05591d423b6cd9b65c021b434a8d9d3c9e97a4430e6bc05f2f5f8"
+      },
+      "mask_changed": false
+    }
+  ],
+  "artifact_sha256": {
+    "job.json": "6161fdfdbb2e0dc2603230b15ad40fd968ce7eee5454fda035aa66902e2cf8fb",
+    "manifest.json": "77fb126a6813e5cf080fbe5d5f4cd0c354a80dfc61c2fe0ef3a86a386c82cfb9",
+    "evaluation/report.json": "cd32d7b5d283352e29755642202ff1b7d736d8651e7365b15b5379cfcc293e45",
+    "evaluation/cases.csv": "478ee7cbdfa20b9fe5dd7a9e0bf029fc7cde19c3d559426e41cd09b7b479a521",
+    "diagnostics-v2/diagnostics.json": "3d6516b74dece069dda6986fdac2d97bfefda63e04acc82e195f81edd621b980",
+    "diagnostics-v2/tumour-reference-comparison.png": "4135c18322695c00b2a4728acc0ecebf681be86fab2da7b8a43b1fcead1ebdbb"
+  },
+  "reproduction": [
+    "python -m scripts.run_liver_tumour_validation --help",
+    "python -m backend cohort-evaluate outputs/member1-liver-tumour-cpu-20261103/manifest.json --output outputs/NEW-EVALUATION",
+    "python -m scripts.analyse_tumour_validation outputs/member1-liver-tumour-cpu-20261103 --output outputs/NEW-DIAGNOSTICS"
+  ],
+  "conclusions": [
+    "Prediction project label 64 is evaluated only against human tumour label 2; normal liver label 1 is excluded.",
+    "Two-patient descriptive human-reference validation, not established independent held-out accuracy; pretrained patient overlap unknown.",
+    "Mean Dice 0.35092330776659697; neither patient reaches 0.95. Do not advertise this model as stable tumour delineation.",
+    "Patient liver_45 has 4280 false-negative and 2225 false-positive voxels; model/domain suitability needs investigation.",
+    "Connectivity components are not clinical lesion counts. No mask edits or score-selected postprocessing were applied.",
+    "No new local dataset was downloaded; the already present smoke2 cases were reused. New HaN-Seg data stays on the server.",
+    "Original inference used the recorded runner hash; subsequent preview layout changes do not change the predictions or metrics."
+  ]
+}
