@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "date": "2026-11-03",
-  "status": "partially_experimentally_validated_low_tumour_accuracy",
+  "status": "scoped_experiments_completed_accuracy_insufficient",
   "scope": {
     "modality": "CT/HU",
     "package": "TotalSegmentator==2.18.0",
@@ -94,16 +94,52 @@
     "tests_are_independent_accuracy_evidence": false,
     "specialty_inference_completed": true,
     "specialty_accuracy_results": {
-      "record": "docs/experiments/member1-liver-tumour-20261103.json",
-      "organ": "liver_tumor",
-      "patients": 2,
-      "mean_dice": 0.35092330776659697
+      "liver_tumour": {
+        "record": "docs/experiments/member1-liver-tumour-20261103.json",
+        "patients": 2,
+        "mean_dice": 0.35092330776659697
+      },
+      "headneck": {
+        "record": "docs/experiments/member1-headneck-20261103.json",
+        "patients": 2,
+        "evaluated_tissues": 6,
+        "evaluated_rows": 12,
+        "mean_dice_by_tissue": {
+          "optic_nerve_left": 0.482265780730897,
+          "optic_nerve_right": 0.5730853486428988,
+          "parotid_gland_left": 0.6373746401493356,
+          "parotid_gland_right": 0.5272990866194304,
+          "submandibular_gland_left": 0.8304995457371216,
+          "submandibular_gland_right": 0.8134175401978216
+        }
+      },
+      "cartilage": {
+        "patients": 2,
+        "status": "functional_inference_only",
+        "human_reference_dice": null
+      }
     },
-    "achieves_dice_0_95": false
+    "achieves_dice_0_95": false,
+    "python310_core": {
+      "server": "teacher-server2",
+      "environment": "/home/xiao20244352113/med3d-member1/.venv-corecheck",
+      "python": "3.10.14",
+      "numpy": "1.26.4",
+      "scipy": "1.15.3",
+      "passed": 17,
+      "duration_seconds": 1.28,
+      "tests": [
+        "backend/tests/test_cohort.py",
+        "backend/tests/test_specialty_download.py",
+        "backend/tests/test_specialty_execution.py"
+      ],
+      "full_ai_environment_verified": false,
+      "log": "/home/xiao20244352113/med3d-member1/python310-corecheck-20261103.log"
+    }
   },
   "execution": {
     "server_workspace": "teacher-server:/home/ma/med3d-member1",
-    "asset_status": "Head-neck models and HaN-Seg data preparing on teacher-server; liver tumour CPU inference completed.",
+    "asset_status": "Selected head-neck data and models 298, 775, 776 verified; all scoped inference and evaluations completed.",
     "attempted_transports": [
       "direct server downloads",
       "bounded ranged server downloads",
@@ -132,18 +168,20 @@
       "liver_0",
       "liver_45"
     ],
-    "server2_environment_status": "Private Python 3.10 environment preparing; CentOS7 wheel compatibility being resolved.",
+    "server2_environment_status": "Python 3.10 core verified: 17 tests passed. Full private AI environment retrying with CentOS7 binary wheel pins (including python-gdcm 3.0.24.1).",
     "code_transfer_status": "server2 code archive verified by SHA256; server1 downloader update applied",
     "headneck_execution_record": "teacher-server:/home/ma/med3d-member1/results/headneck-20261103-v2-execution.json",
-    "headneck_execution_phase": "preparing second patient CT; both specialty weights and first patient data verified"
+    "headneck_execution_phase": "completed",
+    "new_local_headneck_image_files": false,
+    "headneck_text_evidence_copied_locally": true,
+    "server1_results_preserved": "/home/ma/med3d-member1/results/headneck-20261103-v2"
   },
   "remaining": [
-    "Complete server head-neck weights and preselected HaN-Seg file checks; code transfer is now working.",
-    "Run actual optic-nerve/gland inference and per-target human-reference evaluation; run cartilage function checks without claiming Dice.",
-    "Investigate liver-tumour generalisation and missed/false-positive regions; current mean Dice 0.3509 is inadequate.",
-    "Establish training-patient exclusion before calling results independent held-out accuracy.",
-    "Acquire matched human cartilage annotations; do not substitute thyroid gland or another model prediction.",
+    "Improve optic-nerve, gland and liver-tumour accuracy; present measured scores without claiming the 0.95 goal is achieved.",
+    "Establish training-patient exclusion and expand the cohort before calling scores independent held-out accuracy.",
+    "Acquire matched human thyroid/cricoid cartilage annotations before reporting cartilage Dice.",
     "Peripheral nerve, knee cartilage and general tumour models are outside these scoped adapters.",
-    "Member 3 still needs HTTP/task/UI integration for the new specialty entry points."
+    "Member 3 still needs HTTP/task/UI integration for the specialty entry points.",
+    "Finish and verify the private CentOS7 environment on teacher-server2 for future failover; this completed study used teacher-server."
   ]
 }
