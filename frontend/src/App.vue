@@ -12,7 +12,7 @@
     </header>
 
     <el-alert
-      title="联调演示：当前 nnunet 接口实际使用 Otsu，不是真实 AI；网格物理空间待成员2交付。"
+      title="联调演示：当前 nnunet 接口实际使用 Otsu，不是真实 AI；重建输出为 RAS/mm，预览质检不代表已完成打印用途验证。"
       type="warning"
       :closable="false"
     />
@@ -492,12 +492,7 @@ const meshUrl = computed(
 
 const manifestUrl = computed(
   () => (
-    state.value.mesh?.id === 'legacy'
-      ? `${API}/api/download_manifest`
-      : meshUrl.value.replace(
-        'model_mid.stl',
-        'manifest.json',
-      )
+    `${API}${state.value.mesh?.manifest_url || '/api/download_manifest'}`
   ),
 )
 

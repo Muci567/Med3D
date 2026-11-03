@@ -69,8 +69,8 @@ def generate_report(
         
         # 自相交状态 (明确展示未检查项)
         self_intersect = details.get("has_self_intersection")
-        if self_intersect == "not_checked":
-            doc.add_paragraph("自相交检测: 未执行（当前环境不支持精确检测）")
+        if self_intersect is None or self_intersect == "not_checked":
+            doc.add_paragraph("自相交检测: 未检查（未知，不能认定无自相交）")
         else:
             doc.add_paragraph(f"自相交检测: {'未发现' if not self_intersect else '发现异常'}")
             
@@ -80,6 +80,10 @@ def generate_report(
             doc.add_paragraph("具体问题列表：")
             for issue in issues:
                 doc.add_paragraph(f"- {issue}")
+        doc.add_paragraph(f"适用用途: {quality_report.get('purpose', '未知')}")
+        doc.add_paragraph("打印用途验证: " + ("已完成" if quality_report.get("print_verified") else "未完成"))
+        for warning in quality_report.get("warnings", []):
+            doc.add_paragraph(f"检查限制: {warning}")
     else:
         doc.add_paragraph("（暂无质量检查数据）")
         

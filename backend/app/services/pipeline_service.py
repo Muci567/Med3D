@@ -1,8 +1,6 @@
 import numpy as np
 from pathlib import Path
-from skimage import filters, morphology, measure
-import scipy.ndimage as ndimage
-import trimesh
+from skimage import filters, morphology
 
 from backend.io_formats.images import read_image, write_image
 from backend.algorithms.volume import ImageVolume
@@ -32,37 +30,11 @@ def get_volume_stats(mask_path: str):
     fg_count = np.sum(vol.data > 0)
     return {"voxels": int(fg_count), "volume_ml": round(float(fg_count * voxel_vol / 1000), 2)}
 
-def build_3d_model(mask_path: str, output_dir: str):
-    print(f"\n🚀 [三维重建] 开始处理...")
-    vol = read_image(mask_path, kind="label")
-    data = vol.data
-    
-    if np.sum(data) == 0:
-        raise ValueError("当前掩膜为空，无法生成三维模型。")
-        
-    # 强制缩放
-    target_size = 128
-    zoom_factor = [target_size / s if s > target_size else 1.0 for s in data.shape]
-    if any(z < 1.0 for z in zoom_factor):
-        print(f"  -> 强制降采样中... 原尺寸: {data.shape}")
-        data = ndimage.zoom(data, zoom_factor, order=0)
-    
-    data = (data > 0.5).astype(np.float32)
-    
-    # 边界补全（修复水密性）
-    data = np.pad(data, pad_width=1, mode='constant', constant_values=0)
-    
-    print("  -> 正在提取三维表面 (Marching Cubes)...")
-    try:
-        verts, faces, normals, values = measure.marching_cubes(data, level=0.5)
-        mesh = trimesh.Trimesh(vertices=verts, faces=faces)
-    except Exception as e:
-        print(f"  ❌ Marching Cubes 失败: {e}")
-        raise ValueError("网格提取失败")
-    
-    print(f"  -> 提取成功, 面片数: {len(faces)}。正在保存 STL...")
-    out_path = Path(output_dir) / "model_mid.stl"
-    mesh.export(out_path)
-    
-    print(f"  ✅ 三维模型已成功保存至: {out_path}")
-    return str(out_path)
+def build_3d_model(mask_path: str, output_dir: str, *, label_id=1,
+                   source_version=None, return_result=False, purpose="preview"):
+    """Thin platform adapter; no second reconstruction or manifest implementation."""
+    from backend.algorithms.reconstruction.pipeline import run_reconstruction
+
+    result = run_reconstruction(mask_path, output_dir, label_id=label_id,
+                                source_version=source_version, purpose=purpose)
+    return result if return_result else result["lods"]["mid"]

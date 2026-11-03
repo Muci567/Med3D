@@ -1,99 +1,84 @@
-# backend/algorithms/quality/mesh_check.py
-import trimesh
+"""Preview acceptance is not print certification."""
+from collections import defaultdict
+
 import numpy as np
-from typing import Dict, Any
 
-def check_mesh_quality(mesh: trimesh.Trimesh) -> Dict[str, Any]:
-    """
-    检查三维网格的质量。
-    
-    返回:
-        Dict: 包含 'passed' (是否通过) 和 'issues' (问题列表) 以及 'details' (详细数据)
-    """
-    issues = []
-    details = {}
-    
-    # 1. 检查是否为空
-    if len(mesh.vertices) == 0 or len(mesh.faces) == 0:
-        return {
-            "passed": False,
-            "issues": ["网格为空，没有任何顶点或面片"],
-            "details": {}
-        }
 
-    # 2. 检查水密性 (Watertight) - 封闭实体模型无孔洞
-    is_watertight = bool(mesh.is_watertight)
-    details["is_watertight"] = is_watertight
-    if not is_watertight:
-        issues.append("模型不封闭（非水密），存在孔洞，无法用于3D打印或体网格生成")
+def _nonmanifold_vertices(faces, vertex_count):
+    # The link of each closed manifold vertex is a single degree-two cycle.
+    links = [[] for _ in range(vertex_count)]
+    for a, b, c in faces:
+        links[a].append((b, c))
+        links[b].append((c, a))
+        links[c].append((a, b))
+    bad = 0
+    for edges in links:
+        if not edges:
+            bad += 1
+            continue
+        graph = defaultdict(list)
+        for a, b in edges:
+            graph[a].append(b)
+            graph[b].append(a)
+        visited, stack = set(), [next(iter(graph))]
+        while stack:
+            node = stack.pop()
+            if node not in visited:
+                visited.add(node)
+                stack.extend(graph[node])
+        if len(visited) != len(graph) or any(len(v) != 2 for v in graph.values()):
+            bad += 1
+    return bad
 
-    # 3. 检查流形性 (Manifold) - 无非流形边与非流形顶点
-    # 检查每条边被几个面共享，如果所有边都恰好被2个面共享，则是流形
-    edges_face_count = np.bincount(mesh.edges_unique_inverse)
-    is_manifold = bool(np.all(edges_face_count == 2))
-    details["is_manifold"] = is_manifold
-    if not is_manifold:
-        issues.append("存在非流形边或顶点（一条边连接了超过两个面）")
 
-    # 4. 检查自相交 (Self-intersection)
-    # 【任务2修改】：明确记录未检查项
-    try:
-        # 检查是否有面片互相穿插
-        has_self_intersection = bool(mesh.is_self_intersecting)
-        details["has_self_intersection"] = has_self_intersection
-        if has_self_intersection:
-            issues.append("检测到自相交面片")
-    except Exception as e:
-        # 如果模型太小或 trimesh 版本不支持，明确记录为未检查，符合老师要求
-        details["has_self_intersection"] = "not_checked"
-        print(f"自相交检测未执行 (环境不支持): {e}")
-
-    # 5. 检查法向一致性 (Normals) - 确保朝外
-    # 只有在网格水密的情况下，体积才是有意义的，才能通过体积正负判断法向
-    if is_watertight:
-        volume = float(mesh.volume)
-        details["volume_mm3"] = volume
-        if volume <= 0:
-            issues.append("网格体积为负或零，法向可能朝内")
-    else:
-        details["volume_mm3"] = "无法计算（非水密）"
-
-    # 6. 检查退化面片 (Degenerate faces) - 面积为 0 的三角形
-    # trimesh 在加载时默认会尝试 process=True 清理，但为了以防万一还是查一下
-    degenerate_faces = np.sum(mesh.area_faces < 1e-8)
-    details["degenerate_faces"] = int(degenerate_faces)
-    if degenerate_faces > 0:
-        issues.append(f"存在 {degenerate_faces} 个面积接近于0的退化面片")
-
-    # 7. 检查包围盒尺寸 (Bounding Box) - 验证单位是否为 mm
-    bbox_extents = mesh.bounding_box.extents
-    details["bbox_extents_mm"] = bbox_extents.tolist()
-    
-    # 如果包围盒极值小于 1mm 或大于 1000mm，大概率是单位错了（可能是米或英寸）
-    if np.any(bbox_extents < 1.0) or np.any(bbox_extents > 1000.0):
-        issues.append(f"包围盒尺寸异常 (extents={bbox_extents})，请确认单位是否为毫米(mm)")
-
-    # 汇总结果
-    passed = len(issues) == 0
-    
-    return {
-        "passed": passed,
-        "issues": issues,
-        "details": details
-    }
-
-# ================= 测试代码 =================
-# 可以直接运行 python mesh_check.py 来验证这个文件是否工作正常
-if __name__ == "__main__":
-    print("1. 测试完美的球体：")
-    sphere = trimesh.creation.icosphere(radius=10)
-    report_sphere = check_mesh_quality(sphere)
-    print(f"通过: {report_sphere['passed']}, 体积: {report_sphere['details'].get('volume_mm3'):.2f} mm³")
-    
-    print("\n2. 测试破损的模型（删掉一个面）：")
-    # 复制一个球体，强制删除第一个面，制造破洞
-    broken_sphere = sphere.copy()
-    broken_sphere.update_faces(np.arange(len(broken_sphere.faces)) != 0)
-    report_broken = check_mesh_quality(broken_sphere)
-    print(f"通过: {report_broken['passed']}")
-    print(f"发现的问题: {report_broken['issues']}")
+def check_mesh_quality(mesh, *, purpose="preview", min_extent_mm=None):
+    if purpose not in {"preview", "print", "solid"}:
+        raise ValueError("purpose must be preview, print or solid")
+    issues, warnings, details = [], [], {}
+    report = {"passed": False, "purpose": purpose, "print_verified": False,
+              "issues": issues, "warnings": warnings, "details": details, "checks": {}}
+    vertices, faces = np.asarray(mesh.vertices), np.asarray(mesh.faces)
+    if (vertices.ndim != 2 or vertices.shape[1:] != (3,) or not len(vertices)
+            or faces.ndim != 2 or faces.shape[1:] != (3,) or not len(faces)):
+        issues.append("网格为空或顶点/面形状非法")
+        return report
+    if (not np.isfinite(vertices).all() or not np.issubdtype(faces.dtype, np.integer)
+            or faces.min() < 0 or faces.max() >= len(vertices)):
+        issues.append("顶点非有限数或面索引非法")
+        return report
+    counts = np.bincount(mesh.edges_unique_inverse)
+    details.update(boundary_edges=int(np.sum(counts == 1)),
+                   non_manifold_edges=int(np.sum(counts > 2)),
+                   non_manifold_vertices=_nonmanifold_vertices(faces, len(vertices)),
+                   is_watertight=bool(mesh.is_watertight),
+                   winding_consistent=bool(mesh.is_winding_consistent),
+                   degenerate_faces=int(np.sum(mesh.area_faces <= 1e-10)),
+                   bbox_extents_mm=mesh.extents.tolist())
+    details["is_manifold"] = bool(np.all(counts == 2) and details["non_manifold_vertices"] == 0)
+    for key, message in (("is_watertight", "模型不封闭"),
+                         ("is_manifold", "存在边界或非流形边/顶点"),
+                         ("winding_consistent", "面绕序不一致")):
+        if not details[key]:
+            issues.append(message)
+    if details["degenerate_faces"] or not np.isfinite(mesh.area_faces).all():
+        issues.append("存在退化面或非有限面积")
+    volume = float(mesh.volume) if mesh.is_watertight else None
+    details["volume_mm3"] = volume
+    if volume is not None and (not np.isfinite(volume) or volume <= 0):
+        issues.append("体积非有限数、零或负，法向可能朝内")
+    components = mesh.split(only_watertight=False)
+    details["connected_components"] = len(components)
+    details["components"] = [
+        {"faces": len(c.faces), "volume_mm3": float(abs(c.volume)) if c.is_watertight else None,
+         "action": "retained", "reason": "默认保留，不能将合法小结构当作噪声删除"}
+        for c in components]
+    if min_extent_mm is not None and np.any(mesh.extents < np.asarray(min_extent_mm)):
+        issues.append("尺寸低于调用方配置的组织阈值")
+    details["has_self_intersection"] = "not_checked"
+    report["checks"]["self_intersection"] = {
+        "status": "not_checked", "reason": "未配置经过验证的精确自相交后端", "method": None}
+    warnings.append("自相交未检查；不能据此认定可打印或可生成 CAD 实体")
+    if purpose != "preview":
+        issues.append("严格用途要求自相交验证，当前未完成")
+    report["passed"] = not issues
+    return report

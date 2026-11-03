@@ -1,6 +1,6 @@
 # 三人交接约定
 
-由三人共同维护。当前仅记录已有基准与待确认事项，没有已实现的 HTTP API、任务协议或模型输出 Schema。
+由三人共同维护。重建清单 V1.1 与公共调用接口见 [模型交接契约](mesh_contract.md) 和 [重建联调指南](../reconstruction-guide.md)。其他任务协议以各模块当前实现和后续共同确认的文档为准。
 
 已有基准为 `ImageVolume` 的 xyz/RAS/mm 约定及分割结果 `mask.nii.gz`、`label.json`、`run.json`。详见 [项目分工说明](../team-architecture.md) 与 [算法指南](../imaging-guide.md)。
 

@@ -157,6 +157,7 @@ def public_state(state):
     for entry in result.values():
         if isinstance(entry, dict):
             entry.pop("path", None)
+            entry.pop("manifest_path", None)
 
     mask = state.get("mask")
     source = state.get("input")
@@ -177,6 +178,10 @@ def public_state(state):
     )
 
     if mesh:
+        result["mesh"]["manifest_url"] = (
+            f"/api/artifacts/{mesh['id']}/model_manifest.json"
+            if mesh.get("manifest_path") else "/api/download_manifest"
+        )
         result["mesh"]["url"] = (
             f"/api/artifacts/{mesh['id']}/model_mid.stl"
             if mesh["id"] != "legacy"
@@ -537,7 +542,7 @@ def get_preview(z: int = Query(-1)):
 
 
 @router.post("/reconstruct")
-def reconstruct():
+def reconstruct(label_id: int = Query(1, ge=1, le=255)):
     import trimesh
 
     with LOCK:
@@ -548,12 +553,11 @@ def reconstruct():
 
         # 不实现底层网格提取、光顺、简化或格式转换。
         # 现有服务必须写入独立版本目录，不能覆盖旧模型。
-        generated = Path(
-            build_3d_model(
-                mask["path"],
-                str(directory),
-            )
-        ).resolve()
+        result = build_3d_model(
+            mask["path"], str(directory), label_id=label_id,
+            source_version=mask["id"], return_result=True,
+        )
+        generated = Path(result["lods"]["mid"]).resolve()
 
         target = directory / "model_mid.stl"
 
@@ -578,8 +582,7 @@ def reconstruct():
                 "重建服务返回无效网格"
             )
 
-        # 当前 pipeline_service 未应用 affine。
-        # 不能把演示模型错误标记为 RAS/mm 或完整质检通过。
+        manifest = result["manifest"]
         entry = {
             "id": version,
             "path": str(target),
@@ -587,29 +590,13 @@ def reconstruct():
             "provenance": mask["provenance"],
             "faces": int(len(mesh.faces)),
             "is_watertight": bool(mesh.is_watertight),
-            "coordinate_system": "voxel_index",
-            "unit": "voxel",
-            "warning": (
-                "现有重建服务未应用物理 affine；"
-                "仅供演示，等待成员2交付 RAS/mm 模型"
-            ),
+            "coordinate_system": manifest["coordinate_system"],
+            "unit": manifest["unit"],
+            "label_id": label_id,
+            "manifest_path": result["manifest_path"],
+            "quality_check": manifest["lods"]["mid"]["quality_check"],
+            "warning": "预览检查通过不代表打印已验证；详见清单中的检查限制和误差统计",
         }
-
-        manifest = {
-            **entry,
-            "format": "STL",
-            "created_at": datetime.datetime.now().isoformat(),
-        }
-        manifest.pop("path")
-
-        (directory / "manifest.json").write_text(
-            json.dumps(
-                manifest,
-                ensure_ascii=False,
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
 
         state["mesh"] = entry
 
@@ -665,6 +652,11 @@ def download_artifact(
         not re.fullmatch(r"[0-9a-f]{32}", version)
         or filename not in {
             "model_mid.stl",
+            "model_high.stl",
+            "model_low.stl",
+            "model_raw.stl",
+            "model_manifest.json",
+            "model_report.docx",
             "manifest.json",
             "report.docx",
         }
@@ -703,7 +695,7 @@ def download_manifest():
         )
 
         return file_response(
-            Path(mesh["path"]).with_name("manifest.json"),
+            mesh.get("manifest_path", Path(mesh["path"]).with_name("manifest.json")),
             "manifest.json",
             "application/json",
         )
@@ -760,6 +752,11 @@ def create_report(req: ReportRequest):
 
         stats = get_volume_stats(mask["path"])
         target = directory / "report.docx"
+        mesh_entry = state.get("mesh")
+        mesh_manifest = None
+        if (mesh_entry and mesh_entry.get("mask_id") == mask["id"]
+                and mesh_entry.get("manifest_path")):
+            mesh_manifest = json.loads(Path(mesh_entry["manifest_path"]).read_text(encoding="utf-8"))
 
         # 仅调用成员2现有报告导出接口。
         generate_report(
@@ -785,10 +782,16 @@ def create_report(req: ReportRequest):
                     "截图仅供演示，"
                     "不代表完整网格质检通过"
                 ),
+                "重建误差与处理记录": json.dumps(
+                    {"lods": mesh_manifest["lods"], "processing": mesh_manifest["processing"]}
+                    if mesh_manifest else {"status": "未检查，当前掩膜无匹配重建清单"},
+                    ensure_ascii=False,
+                ),
             },
             volume_data={
                 "靶区体积": stats["volume_ml"] * 1000,
             },
+            quality_report=mesh_manifest["quality_check"] if mesh_manifest else None,
         )
 
         if not target.is_file():

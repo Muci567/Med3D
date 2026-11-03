@@ -20,15 +20,12 @@ def generate_mesh_manifest(
         "coordinate_system": "RAS",
         "unit": "mm",
         "source_mask": str(source_mask_path),
-        "output_file": str(output_stl_path),
+        "output_file": Path(output_stl_path).name,
         "n_vertices": int(len(mesh.vertices)),
         "n_faces": int(len(mesh.faces)),
         "volume_mm3": float(mesh.volume) if mesh.is_watertight else None,
         "bbox_mm": mesh.bounding_box.extents.tolist(),
-        "quality_check": {
-            "passed": quality_report.get("passed", False),
-            "details": quality_report.get("details", {})
-        }
+        "quality_check": quality_report
     }
     return manifest
 
@@ -37,5 +34,5 @@ def save_manifest(manifest_data: Dict[str, Any], output_json_path: Path) -> None
     将清单保存为 JSON 文件。
     """
     with open(output_json_path, 'w', encoding='utf-8') as f:
-        json.dump(manifest_data, f, indent=4, ensure_ascii=False)
+        json.dump(manifest_data, f, indent=4, ensure_ascii=False, allow_nan=False)
     print(f"已生成清单文件: {output_json_path}")

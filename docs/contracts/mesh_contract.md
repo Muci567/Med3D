@@ -1,5 +1,21 @@
 # 三维重建与输出交接规范（成员 2 交接给成员 3）
 
+## V1.1 实现补充
+
+本节优先于下方 V1.0 示例。公共入口及可运行命令见 [重建与联调说明](../reconstruction-guide.md)。
+生产方为成员 2，消费方为成员 3；输入使用成员 1 的 xyz/RAS/mm `ImageVolume`。
+`run_reconstruction` 返回 manifest_path、manifest、各档绝对路径；清单内所有成果引用是相对清单目录的文件名。
+必填字段包含 version、run_id、coordinate_system、unit、source_mask、source_sha256、source_version（未知时 null）、label_id、
+source_grid、parameters、processing、raw_file、report_file、output_file 和 lods。
+output_file 指向真实 High；lods 的 high/mid/low 每档包含 file、n_faces、n_vertices、volume_mm3、quality_check、errors。
+High 为全量，Mid/Low 是面数上限而非必须达到的面数。原始未平滑表面另存 raw。
+quality_check 保留 passed、purpose、print_verified、issues、warnings、checks 和 details，不能丢弃诊断。
+errors 包含掩膜/网格体积、相对体积误差、预算及近似表面距离的方法和限制。
+默认 passed 仅表示预览策略通过，自相交 not_checked 时 print_verified 为 false，不能解释成打印已验证。
+所有文件在临时目录完成后整体发布；任何失败不发布新 STL/清单，不替换旧成果。
+
+以下为 V1.0 示例，仅供字段历史参考：
+
 本规范定义了三维重建任务完成后，交由平台（前端/Web后端）展示和下载的文件组织结构及数据格式。所有输出必须严格遵循物理单位毫米（mm）与坐标系 RAS。
 
 ## 输出文件目录结构

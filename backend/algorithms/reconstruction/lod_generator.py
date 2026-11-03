@@ -1,39 +1,31 @@
-# backend/algorithms/reconstruction/lod_generator.py
-import trimesh
+"""Each reduced mesh is derived independently from full-resolution High."""
 from pathlib import Path
-from typing import Dict
 
-def generate_lods(mesh: trimesh.Trimesh, base_output_path: Path) -> Dict[str, Path]:
-    """
-    根据原始网格，生成高、中、低三档 LOD 模型。
-    返回一个字典，记录每档模型的保存路径。
-    """
-    lods = {}
-    
-    # 1. High (全量模型)
-    high_path = base_output_path.with_name(f"{base_output_path.stem}_high.stl")
-    mesh.export(high_path)
-    lods["high"] = high_path
-    print(f"生成 High LOD ({len(mesh.faces)} 面): {high_path}")
-    
-    # 2. Mid (约 30 万面)
-    if len(mesh.faces) > 300000:
-        mid_mesh = mesh.simplify_quadric_decimation(face_count=300000)
-    else:
-        mid_mesh = mesh.copy()
-    mid_path = base_output_path.with_name(f"{base_output_path.stem}_mid.stl")
-    mid_mesh.export(mid_path)
-    lods["mid"] = mid_path
-    print(f"生成 Mid LOD ({len(mid_mesh.faces)} 面): {mid_path}")
-    
-    # 3. Low (约 10 万面)
-    if len(mesh.faces) > 100000:
-        low_mesh = mesh.simplify_quadric_decimation(face_count=100000)
-    else:
-        low_mesh = mid_mesh.copy()
-    low_path = base_output_path.with_name(f"{base_output_path.stem}_low.stl")
-    low_mesh.export(low_path)
-    lods["low"] = low_path
-    print(f"生成 Low LOD ({len(low_mesh.faces)} 面): {low_path}")
-    
-    return lods
+from backend.algorithms.quality.mesh_check import check_mesh_quality
+from backend.io_formats.mesh.mesh_io import export_stl
+
+
+def build_lod_meshes(mesh, *, mid_faces=300000, low_faces=100000):
+    if not 0 < low_faces <= mid_faces:
+        raise ValueError("Require 0 < low_faces <= mid_faces")
+    return {
+        "high": mesh.copy(),
+        "mid": mesh.simplify_quadric_decimation(face_count=mid_faces)
+        if len(mesh.faces) > mid_faces else mesh.copy(),
+        "low": mesh.simplify_quadric_decimation(face_count=low_faces)
+        if len(mesh.faces) > low_faces else mesh.copy(),
+    }
+
+
+def generate_lods(mesh, base_output_path: Path):
+    """Compatibility helper. Use run_reconstruction for atomic delivery."""
+    meshes = build_lod_meshes(mesh)
+    for name, candidate in meshes.items():
+        quality = check_mesh_quality(candidate)
+        if not quality["passed"]:
+            raise ValueError(f"{name} 质检失败: {quality['issues']}")
+    base = Path(base_output_path)
+    paths = {name: base.with_name(f"{base.stem}_{name}.stl") for name in meshes}
+    for name, candidate in meshes.items():
+        export_stl(candidate, paths[name])
+    return paths

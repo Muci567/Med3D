@@ -18,6 +18,12 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "pytest-cov>=5,<8"]
 ai = ["TotalSegmentator==2.18.0"]
+reconstruction = [
+    "trimesh>=4.6,<6",
+    "scikit-image>=0.25,<1",
+    "python-docx>=1.1,<2",
+    "fast-simplification>=0.1.10,<0.3",
+]
 
 [project.scripts]
 med3d = "backend.cli:main"

@@ -1,149 +1,175 @@
-# backend/algorithms/reconstruction/pipeline.py
-import os
+"""Member 1 xyz/RAS volume -> checked surface -> atomic task delivery."""
 import datetime
+import hashlib
+import json
 from pathlib import Path
-import SimpleITK as sitk
+import tempfile
+import uuid
+
 import numpy as np
 import trimesh
-from skimage import measure
+from scipy.spatial import cKDTree
+from skimage.measure import marching_cubes
 
-# 导入你写好的所有模块
-from backend.io_formats.mesh.mesh_io import export_stl
+from backend.algorithms.volume import ImageVolume
 from backend.algorithms.quality.mesh_check import check_mesh_quality
-from backend.algorithms.reconstruction.lod_generator import generate_lods
+from backend.algorithms.reconstruction.lod_generator import build_lod_meshes
+from backend.io_formats.images import read_image
+from backend.io_formats.mesh.mesh_io import export_stl
 from backend.io_formats.mesh.manifest import generate_mesh_manifest, save_manifest
-from backend.algorithms.geometry.measure import calculate_mesh_volume_area
 from backend.io_formats.reports.report_gen import generate_report
 
-def mask_to_mesh(mask_path: str, label_id: int = 1) -> trimesh.Trimesh:
+
+def _extract(volume, label_id):
+    if volume.kind != "label" or not isinstance(label_id, (int, np.integer)) or label_id <= 0:
+        raise ValueError("Require a label volume and positive integer label_id")
+    foreground = volume.data == label_id
+    if not foreground.any():
+        raise ValueError(f"标签 {label_id} 为空，无法重建")
+    vertices, faces, _, _ = marching_cubes(
+        np.pad(foreground.astype(np.uint8), 1), level=0.5, allow_degenerate=False)
+    # No spacing argument: the full affine already includes spacing.
+    vertices = (vertices - 1) @ volume.affine[:3, :3].T + volume.affine[:3, 3]
+    mesh = trimesh.Trimesh(vertices=vertices, faces=faces, process=False)
+    trimesh.repair.fix_normals(mesh, multibody=True)
+    return mesh, int(foreground.sum()) * volume.voxel_volume_mm3
+
+
+def _prepare(volume, label_id, smoothing_iterations):
+    if not isinstance(smoothing_iterations, int) or smoothing_iterations < 0:
+        raise ValueError("smoothing_iterations must be a nonnegative integer")
+    raw, mask_volume = _extract(volume, label_id)
+    mesh = raw.copy()
+    mesh.merge_vertices()
+    mesh.update_faces(mesh.nondegenerate_faces())
+    mesh.update_faces(mesh.unique_faces())
+    mesh.remove_unreferenced_vertices()
+    # Do not silently fill large holes or discard bone components.
+    trimesh.repair.fix_normals(mesh, multibody=True)
+    repaired_volume = float(mesh.volume)
+    if smoothing_iterations:
+        trimesh.smoothing.filter_taubin(mesh, lamb=0.5, nu=0.53, iterations=smoothing_iterations)
+    trimesh.repair.fix_normals(mesh, multibody=True)
+    return raw, mesh, mask_volume, {
+        "raw_volume_mm3": float(raw.volume), "repaired_volume_mm3": repaired_volume,
+        "smoothed_volume_mm3": float(mesh.volume),
+        "repair_actions": ["merge_vertices", "remove_degenerate_and_duplicate_faces",
+                           "remove_unreferenced_vertices", "fix_normals_multibody"],
+        "component_policy": "retain_all", "hole_filling": "not_attempted"}
+
+
+def mask_to_mesh(mask_path, label_id=1, *, smoothing_iterations=0, purpose="preview"):
+    volume = mask_path if isinstance(mask_path, ImageVolume) else read_image(mask_path, kind="label")
+    _, mesh, _, _ = _prepare(volume, label_id, smoothing_iterations)
+    quality = check_mesh_quality(mesh, purpose=purpose)
+    if not quality["passed"]:
+        raise ValueError(f"网格质检失败: {quality['issues']}")
+    return mesh
+
+
+def _error_metrics(raw, mesh, mask_volume, budget):
+    # Deterministic bounded vertex samples, NOT a continuous-surface Hausdorff distance.
+    a = raw.vertices[np.linspace(0, len(raw.vertices) - 1, min(5000, len(raw.vertices)), dtype=int)]
+    b = mesh.vertices[np.linspace(0, len(mesh.vertices) - 1, min(5000, len(mesh.vertices)), dtype=int)]
+    distances = np.concatenate((cKDTree(mesh.vertices).query(a)[0], cKDTree(raw.vertices).query(b)[0]))
+    error = abs(float(mesh.volume) - mask_volume) / mask_volume
+    return {"mask_volume_mm3": mask_volume, "mesh_volume_mm3": float(mesh.volume),
+            "relative_volume_error": error, "volume_error_budget": budget,
+            "volume_within_budget": error < budget,
+            "surface_distance": {"status": "approximate", "method": "symmetric sampled vertex nearest-neighbour",
+                                 "reference": "raw marching-cubes surface", "unit": "mm",
+                                 "samples_per_mesh_max": 5000,
+                                 "mean": float(distances.mean()), "max": float(distances.max()),
+                                 "limitation": "不是连续表面距离或严格 Hausdorff 距离"}}
+
+
+def run_reconstruction(mask_path, output_dir, *, label_id=1, base_name="model",
+                       source_version=None, case_info=None, smoothing_iterations=0,
+                       purpose="preview", volume_error_budget=0.02,
+                       mid_faces=300000, low_faces=100000):
+    """Publish a new directory in one rename; an existing empty directory is accepted.
+
+    Returns absolute paths and the manifest. ValueError means input/quality rejection.
+    Strict purposes also reject incomplete checks and volume-budget overruns.
     """
-    读取掩膜并生成三维网格，包含光顺、简化和强制质检。
-    【针对老师意见修改】：增强了非流形结构的自动修复逻辑。
-    """
-    print(f"读取掩膜: {mask_path}")
-    mask_img = sitk.ReadImage(mask_path)
-    
-    # 1. 提取数组和物理信息
-    binary_array = (sitk.GetArrayFromImage(mask_img) == label_id)
-    spacing = mask_img.GetSpacing() # 顺序是 (x, y, z)
-    origin = mask_img.GetOrigin()
-    
-    # 2. 使用 skimage 生成网格
-    print("生成三维表面 (Marching Cubes)...")
-    verts, faces, normals, values = measure.marching_cubes(
-        binary_array.astype(np.float32), level=0.5, spacing=(spacing[2], spacing[1], spacing[0])
-    )
-    
-    # 加上原点偏移
-    verts += np.array(origin)
-    t_mesh = trimesh.Trimesh(vertices=verts, faces=faces, process=False)
-    
-    print(f"原始网格面片数: {len(t_mesh.faces)}")
-    
-    # ================= 【老师意见：核心修复逻辑】 =================
-    print("正在执行网格自动修复 (处理骨头碎片与非流形结构)...")
-    
-    # 1. 移除重复顶点、退化面片和孤立顶点
-    t_mesh.merge_vertices()
-    t_mesh.remove_degenerate_faces()
-    t_mesh.remove_unreferenced_vertices()
-    
-    # 2. 尝试自动补洞 (对开放边界进行缝合)
-    try:
-        trimesh.repair.fill_holes(t_mesh)
-    except Exception as e:
-        print(f"  - 补洞修复跳过: {e}")
-        
-    # 3. 尝试修复法向
-    trimesh.repair.fix_normals(t_mesh)
+    if Path(base_name).name != base_name or not base_name or base_name in {".", ".."}:
+        raise ValueError("base_name must be a plain file stem")
+    if not np.isfinite(volume_error_budget) or volume_error_budget <= 0:
+        raise ValueError("volume_error_budget must be finite and positive")
+    target = Path(output_dir).resolve()
+    if target.exists() and (not target.is_dir() or any(target.iterdir())):
+        raise ValueError("输出任务目录必须不存在或为空；禁止覆盖旧成果")
+    source = Path(mask_path).resolve()
+    volume = read_image(source, kind="label")
+    source_hash = hashlib.sha256(source.read_bytes()).hexdigest()
+    raw, mesh, mask_volume, processing = _prepare(volume, label_id, smoothing_iterations)
+    meshes = build_lod_meshes(mesh, mid_faces=mid_faces, low_faces=low_faces)
+    qualities, errors = {}, {}
+    for name, candidate in meshes.items():
+        quality = check_mesh_quality(candidate, purpose=purpose)
+        metrics = _error_metrics(raw, candidate, mask_volume, volume_error_budget)
+        if not metrics["volume_within_budget"]:
+            quality["warnings"].append("体积相对误差超预算")
+            if purpose != "preview":
+                quality["issues"].append("体积相对误差超预算")
+                quality["passed"] = False
+        if not quality["passed"]:
+            raise ValueError(f"{name} 网格质检失败: {quality['issues']}")
+        qualities[name], errors[name] = quality, metrics
+    parameters = {"smoothing": "Taubin" if smoothing_iterations else "none",
+                  "smoothing_iterations": smoothing_iterations, "lambda": 0.5, "nu": 0.53,
+                  "mid_faces": mid_faces, "low_faces": low_faces, "purpose": purpose}
+    manifest = generate_mesh_manifest(meshes["high"], str(source), f"{base_name}_high.stl", qualities["high"])
+    manifest.update(version="1.1", run_id=uuid.uuid4().hex,
+                    created_at=datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                    source_sha256=source_hash, source_version=source_version, label_id=int(label_id),
+                    source_grid=volume.metadata(), parameters=parameters, processing=processing,
+                    software={"trimesh": trimesh.__version__},
+                    raw_file=f"{base_name}_raw.stl", report_file=f"{base_name}_report.docx",
+                    lods={name: {"file": f"{base_name}_{name}.stl", "n_faces": len(m.faces),
+                                 "n_vertices": len(m.vertices), "volume_mm3": float(m.volume),
+                                 "quality_check": qualities[name], "errors": errors[name]}
+                          for name, m in meshes.items()})
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".reconstruction-", dir=target.parent) as temporary:
+        stage = Path(temporary) / "result"
+        stage.mkdir()
+        export_stl(raw, stage / manifest["raw_file"])
+        for name, candidate in meshes.items():
+            path = stage / manifest["lods"][name]["file"]
+            export_stl(candidate, path)
+            reread = trimesh.load_mesh(path, process=True)
+            if (not np.allclose(reread.bounds, candidate.bounds, atol=1e-4, rtol=1e-6)
+                    or not np.isclose(reread.volume, candidate.volume, rtol=1e-4, atol=1e-4)
+                    or not check_mesh_quality(reread, purpose=purpose)["passed"]):
+                raise ValueError(f"{name} STL 读回验证失败")
+        generate_report(case_info=case_info or {}, output_path=str(stage / manifest["report_file"]),
+                        measurements={"来源版本": source_version or "未知", "标签": label_id,
+                                      "误差统计": json.dumps(errors, ensure_ascii=False),
+                                      "处理记录": json.dumps(processing, ensure_ascii=False)},
+                        volume_data={"掩膜体积": mask_volume, "重建体积": float(mesh.volume)},
+                        quality_report=qualities["high"])
+        save_manifest(manifest, stage / f"{base_name}_manifest.json")
+        if target.exists():
+            target.rmdir()  # Only an empty task directory can be replaced.
+        stage.rename(target)
+    return {"output_dir": str(target), "manifest": manifest,
+            "manifest_path": str(target / f"{base_name}_manifest.json"),
+            "lods": {name: str(target / item["file"]) for name, item in manifest["lods"].items()}}
 
-    # 4. 光顺与简化 (放在修复之后，防止光顺放大破洞)
-    print("执行网格光顺...")
-    t_mesh = t_mesh.smoothed(iterations=15, lamb=0.5)
-    
-    if len(t_mesh.faces) > 300000:
-        print("执行网格简化...")
-        t_mesh = t_mesh.simplify_quadric_decimation(face_count=300000)
-        print(f"简化后网格面片数: {len(t_mesh.faces)}")
-        
-    t_mesh.fix_normals()
-    # ==========================================================
 
-    # 5. 强制质检（老师强调：不能关闭质检强行导出）
-    print("正在执行导出前质量检查...")
-    report = check_mesh_quality(t_mesh)
-    if not report["passed"]:
-        print("\n❌ 质检不通过！阻断导出。问题如下：")
-        for issue in report["issues"]:
-            print(f"  - {issue}")
-        # 抛出异常，阻止后续的导出和生成报告
-        raise ValueError(f"网格质量不合格，无法生成合规模型。问题：{report['issues']}")
-    
-    print("✅ 质检通过！网格具备导出条件。")
-    return t_mesh
-
-# ================= 下面的主程序保持不变 =================
 if __name__ == "__main__":
     import argparse
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--mask", required=True, help="输入 mask.nii.gz 路径，或输入 'test' 生成测试球体")
-    parser.add_argument("--out", required=True, help="输出基础路径（如 outputs/liver.stl）")
-    parser.add_argument("--label", type=int, default=1, help="目标标签ID")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mask", required=True)
+    parser.add_argument("--out", required=True, help="新任务目录，或兼容的基础 STL 路径")
+    parser.add_argument("--label", type=int, default=1)
+    parser.add_argument("--purpose", choices=["preview", "print", "solid"], default="preview")
+    parser.add_argument("--smoothing-iterations", type=int, default=0)
     args = parser.parse_args()
-
-    out_dir = os.path.dirname(args.out)
-    if out_dir:
-        os.makedirs(out_dir, exist_ok=True)
-
-    # 获取网格
-    if args.mask == "test":
-        print(">>> 没有真实数据，生成一个测试球体...")
-        m = trimesh.creation.icosphere(subdivisions=4, radius=10)
-        m.fix_normals()
-    else:
-        try:
-            m = mask_to_mesh(args.mask, args.label)
-        except Exception as e:
-            print(f"程序中止: {e}")
-            exit(1)
-
-    # 核心大串联
-    print("\n>>> 1. 计算体积和面积...")
-    vol, area = calculate_mesh_volume_area(m)
-    print(f"模型体积: {vol:.2f} mm³, 表面积: {area:.2f} mm²")
-
-    print("\n>>> 2. 生成并导出三档 LOD 模型...")
-    lods_dict = generate_lods(m, Path(args.out))
-    
-    print("\n>>> 3. 生成 manifest.json 清单...")
-    report = check_mesh_quality(m) 
-    manifest_path = str(args.out).replace(".stl", "_manifest.json")
-    manifest_data = generate_mesh_manifest(
-        mesh=m,
-        source_mask_path=args.mask,
-        output_stl_path=args.out,
-        quality_report=report
-    )
-    save_manifest(manifest_data, Path(manifest_path))
-
-    print("\n>>> 4. 生成 Word 报告...")
-    case_info = {
-        "anon_code": "TEST-0001" if args.mask == "test" else Path(args.mask).parent.name,
-        "body_part": "骨骼" if args.label == 2 else "肝脏",
-        "modality": "CT",
-        "timestamp": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    }
-    measurements = {"表面积": f"{area:.2f} mm²"}
-    volume_data = {"重建体积": vol}
-    
-    report_path = str(args.out).replace(".stl", "_report.docx")
-    generate_report(
-        case_info=case_info,
-        output_path=report_path,
-        screenshot_path=None, 
-        measurements=measurements,
-        volume_data=volume_data,
-        quality_report=report  # <--- 【重要修正】把质检报告传入生成器
-    )
-
-    print(f"\n流程彻底跑通！所有文件已保存在 {out_dir} 目录下。")
+    output = Path(args.out)
+    directory = output.with_suffix("") if output.suffix.lower() == ".stl" else output
+    result = run_reconstruction(args.mask, directory, label_id=args.label,
+                                base_name=output.stem if output.suffix == ".stl" else "model",
+                                purpose=args.purpose, smoothing_iterations=args.smoothing_iterations)
+    print(result["manifest_path"])
