@@ -38,12 +38,13 @@
           <label>分割方法</label>
           <el-select v-model="method" :disabled="busy">
             <el-option label="肝脏 AI · TotalSegmentator / nnU-Net" value="liver-ai" :disabled="!capabilities.liver_ai_ready || currentCase?.geometry.modality === 'MR'" />
-            <el-option label="多器官 AI · 肝脏 / 肾脏 / 指定骨" value="organs-ai" :disabled="!capabilities.organs_ai_ready || currentCase?.geometry.modality !== 'CT'" />
+            <el-option label="多器官 AI · 器官 / 肺叶 / 血管 / 肌肉 / 骨" value="organs-ai" :disabled="!capabilities.organs_ai_ready || currentCase?.geometry.modality !== 'CT'" />
             <el-option label="强度阈值（半自动）" value="threshold" />
             <el-option label="区域增长（RAS 种子）" value="region-grow" />
           </el-select>
           <p v-if="isAi" class="hint">{{ method === 'organs-ai' ? 'TotalSegmentator 2.18.0，已注册器官，3 mm fast' : capabilities.liver_ai_message }}。仅支持 CT；使用真实预训练模型，不以阈值替代模型。</p>
-          <el-select v-if="method === 'organs-ai'" v-model="aiTargets" multiple aria-label="AI 分割部位" :disabled="busy"><el-option v-for="target in capabilities.ai_targets" :key="target.name" :value="target.name" :label="organName(target.name)" /></el-select>
+          <el-select v-if="method === 'organs-ai'" v-model="aiTargets" multiple filterable aria-label="AI 分割部位" :disabled="busy"><el-option-group v-for="group in targetGroups" :key="group.category" :label="group.label"><el-option v-for="target in group.targets" :key="target.name" :value="target.name" :label="target.display_name || target.name" /></el-option-group></el-select>
+          <p v-if="method === 'organs-ai'" class="hint">注册部位表示可调用范围，不代表每个组织都已通过独立精度验证；扫描未覆盖的组织可能为空。</p>
           <div v-if="!isAi" class="form-row">
             <div><label>阈值下限</label><el-input-number v-model="lower" :disabled="busy" controls-position="right" aria-label="阈值下限" /></div>
             <div><label>阈值上限</label><el-input-number v-model="upper" :disabled="busy" controls-position="right" aria-label="阈值上限" /></div>
@@ -77,16 +78,20 @@
             <el-slider v-model="currentZ" :min="0" :max="maxZ" :disabled="pending.length > 0 || busy" aria-label="Z 层切片" />
             <div class="form-row window-controls"><div><label>窗位</label><el-input-number v-model="windowCenter" aria-label="窗位" /></div><div><label>窗宽</label><el-input-number v-model="windowWidth" :min="1" aria-label="窗宽" /></div></div>
             <div v-if="segmentation" class="edit-toolbar">
-              <el-select v-model="editTool" aria-label="修正工具" :disabled="busy"><el-option label="观察 / 滚动" value="inspect" /><el-option label="画笔补画" value="brush" /><el-option label="擦除目标" value="erase" /><el-option label="填充封闭区域" value="fill" /></el-select>
-              <label>半径（mm）<el-input-number v-model="editRadius" :min="0.5" :max="30" :step="0.5" :disabled="busy" aria-label="画笔半径" /></label>
+              <el-select v-model="editTool" aria-label="修正工具" :disabled="busy"><el-option label="观察 / 滚动" value="inspect" /><el-option label="画笔补画" value="brush" /><el-option label="擦除目标" value="erase" /><el-option label="填充封闭区域" value="fill" /><el-option label="圈选补画" value="polygon-add" /><el-option label="圈选擦除" value="polygon-erase" /></el-select>
+              <label v-if="['brush', 'erase'].includes(editTool)">半径（mm）<el-input-number v-model="editRadius" :min="0.5" :max="30" :step="0.5" :disabled="busy" aria-label="画笔半径" /></label>
               <el-button @click="undoStroke" :disabled="!pending.length || busy">撤销笔划</el-button><el-button @click="redoStroke" :disabled="!redo.length || busy">重做</el-button>
               <el-button @click="discardStrokes" :disabled="!pending.length || submitting || loadingCase">丢弃笔划</el-button>
               <el-checkbox v-model="autoRebuild" :disabled="busy">保存后重建三维</el-checkbox>
+              <el-button @click="validateEdits(false)" :disabled="!pending.length || busy">检查修正</el-button>
               <el-button type="primary" @click="saveEdits" :disabled="!pending.length || busy">保存修正（{{ pending.length }}）</el-button>
             </div>
-            <SliceEditor v-if="previewImageUrl" :key="currentCase.case_id" :src="previewImageUrl" :geometry="currentCase.geometry" :z="currentZ" :label-id="selectedLabel" :tool="editTool" :radius="editRadius" :pending="pending" :disabled="!segmentation || busy || !showOverlay || previewLoading || previewFailed" @stroke="queueStroke" @error="previewFailed = true; previewLoading = false" @load="previewFailed = false; previewLoading = false" />
+            <p v-if="editTool.startsWith('polygon-')" class="hint">按住鼠标沿边界圈选，松开后自动闭合；至少经过三个不同体素。轮廓不可交叉，圈选不使用画笔半径。</p>
+            <el-alert v-if="editValidation" :title="editValidation.message" :type="editValidation.valid ? 'success' : 'error'" :closable="false" show-icon />
+            <ol v-if="pending.length" class="draft-list" aria-label="未保存修正列表"><li v-for="(stroke, index) in pending" :key="index" :class="{ 'error-text': editValidation?.operationIndex === index }">{{ strokeName(stroke.operation) }}<span v-if="editValidation?.counts"> · 改变 {{ editValidation.counts[index] }} 体素</span> <el-button size="small" :disabled="busy" @click="removeStroke(index)" :aria-label="`删除第 ${index + 1} 笔修正`">删除此笔</el-button></li></ol>
+            <SliceEditor v-if="previewImageUrl" :key="currentCase.case_id" :src="previewImageUrl" :geometry="currentCase.geometry" :z="currentZ" :label-id="selectedLabel" :tool="editTool" :radius="editRadius" :pending="pending" :disabled="!segmentation || busy || !showOverlay || previewLoading || previewFailed" @stroke="queueStroke" @invalid-stroke="message => ElMessage.warning(message)" @error="previewFailed = true; previewLoading = false" @load="previewFailed = false; previewLoading = false" />
             <p v-else-if="previewLoading" role="status">正在加载当前版本切片…</p>
-            <p v-if="segmentation" class="hint">修正仅作用于当前 Z 层，半径按物理毫米计算；默认保护其他标签。彩色笔划是未保存示意，保存后更新准确掩膜和体积。填充需点击封闭背景；保存后旧模型与报告失效。</p>
+            <p v-if="segmentation" class="hint">修正仅作用于当前 Z 层，默认保护其他标签。彩色轮廓是未保存示意；保存前自动检查整批修正，成功后更新掩膜和体积，旧模型与报告失效。填充需点击封闭背景。检查或保存失败时保留草稿，可删除错误笔划后重试。</p>
             <div v-if="versions.length" class="history-controls"><el-select v-model="restoreId" aria-label="掩膜历史版本" :disabled="busy || pending.length > 0"><el-option v-for="version in versions" :key="version.task_id" :value="version.task_id" :label="`${version.task_id === currentCase.segmentation_task_id ? '当前 · ' : ''}${version.method} · ${version.task_id.slice(0, 8)}`" /></el-select><el-button @click="restoreVersion" :disabled="!restoreId || restoreId === currentCase.segmentation_task_id || busy || pending.length > 0">恢复为新版本</el-button></div>
             <p v-if="previewFailed" class="error-text">切片加载失败，请刷新病例状态或检查后端服务。</p>
             <p class="hint">显示源网格 Z 层；斜向影像未重采样为标准轴位。红色叠加使用同一网格。</p>
@@ -146,6 +151,7 @@ const currentZ = ref(0), showOverlay = ref(true), windowCenter = ref(40), window
 const previewImageUrl = ref(''), previewLoading = ref(false), staleCase = ref(false)
 const opacity = ref(1), wireframe = ref(false), lod = ref('mid'), logs = ref([])
 const pending = ref([]), redo = ref([]), editTool = ref('inspect'), editRadius = ref(3), autoRebuild = ref(true)
+const editValidation = ref(null)
 const versions = ref([]), restoreId = ref(''), meshViewer = ref(null), reporting = ref(false)
 let rebuildAfterEdit = null
 let timer, generation = 0, mounted = true
@@ -154,7 +160,12 @@ const editContext = computed(() => [currentCase.value?.case_id, currentCase.valu
 const isAi = computed(() => ['liver-ai', 'organs-ai'].includes(method.value))
 const targets = computed(() => segmentation.value?.targets || (segmentation.value ? [segmentation.value.target] : []))
 const selectedTarget = computed(() => targets.value.find(target => target.label_id === selectedLabel.value))
-const organName = name => ({ liver: '肝脏', kidney_left: '左肾', kidney_right: '右肾', hip_left: '左髋骨', hip_right: '右髋骨', femur_left: '左股骨', femur_right: '右股骨', target: '目标区域' }[name] || name)
+const organName = name => capabilities.value.ai_targets?.find(target => target.name === name)?.display_name || (name === 'target' ? '目标区域' : name)
+const targetGroups = computed(() => {
+  const labels = { organ: '器官', lung: '肺叶', airway: '气道', vessel: '血管', muscle: '肌肉', bone: '骨骼' }
+  return Object.entries(labels).map(([category, label]) => ({ category, label, targets: (capabilities.value.ai_targets || []).filter(target => target.category === category) })).filter(group => group.targets.length)
+})
+const strokeName = operation => operation.op === 'polygon' ? (operation.mode === 'erase' ? '圈选擦除' : '圈选补画') : ({ brush: '画笔补画', erase: '擦除目标', fill: '填充封闭区域' }[operation.op] || operation.op)
 const sourceSummary = computed(() => !currentCase.value ? '尚未载入影像' : ({ public: '公开来源 · 上传者登记', synthetic: '合成测试 · 上传者登记' }[currentCase.value.provenance?.kind] || '影像来源待核实'))
 const taskName = task => ({ segmentation: '分割', reconstruction: '重建', 'mask-edit': '修正' }[task.kind] || task.kind)
 const maxZ = computed(() => Math.max((currentCase.value?.geometry.shape[2] || 1) - 1, 0))
@@ -299,6 +310,9 @@ function pollTask(taskId, token) {
       if (task.error) ElMessage.error(taskErrorMessage(task))
       await loadCase(task.case_id)
       if (currentCase.value?.case_id === task.case_id) activeTask.value = task
+      if (task.kind === 'mask-edit' && task.status === 'FAILED' && pending.value.length) {
+        editValidation.value = { valid: false, message: `保存失败，草稿已保留：${taskErrorMessage(task)}` }
+      }
       await refreshCases()
       if (task.kind === 'mask-edit' && rebuildAfterEdit === task.task_id) {
         rebuildAfterEdit = null
@@ -381,6 +395,8 @@ function redoStroke() {
   pending.value.push(redo.value.pop())
 }
 function discardStrokes() { pending.value = []; redo.value = [] }
+function removeStroke(index) { pending.value.splice(index, 1); redo.value = [] }
+watch(pending, () => { editValidation.value = null }, { deep: true, flush: 'sync' })
 watch(editContext, discardStrokes, { flush: 'sync' })
 
 async function changeTarget() {
@@ -409,19 +425,46 @@ async function submitMaskEdit(parameters) {
     activeTask.value = task
     reconstruction.value = null
     clearSurface()
-    discardStrokes()
     if (autoRebuild.value) rebuildAfterEdit = task.task_id
     addLog('修正另存为新版本；成功后旧模型失效')
     pollTask(task.task_id, token)
-  } catch (error) { fail(error) }
+  } catch (error) {
+    if (token !== generation) return
+    editValidation.value = { valid: false, message: `保存未提交，草稿已保留：${errorMessage(error)}` }
+    if (error.response?.status === 409) await checkCaseVersionAfterConflict(caseId, token)
+    fail(error)
+  }
   finally { submitting.value = false }
 }
 async function saveEdits() {
+  await validateEdits(true)
+}
+async function validateEdits(saveAfterCheck = false) {
+  if (!pending.value.length || busy.value) return
   if (pending.value.some(stroke => stroke.context !== editContext.value)) {
     discardStrokes()
     return ElMessage.warning('笔划所属的器官、切片或版本已变化，请重新绘制。')
   }
-  await submitMaskEdit({ operations: pending.value.map(stroke => stroke.operation) })
+  const token = generation, context = editContext.value, caseId = currentCase.value.case_id
+  const parameters = { source_task_id: currentCase.value.segmentation_task_id, operations: pending.value.map(stroke => stroke.operation) }
+  submitting.value = true
+  try {
+    const result = (await api.post(`/cases/${caseId}/mask-edits/validate`, parameters)).data
+    if (token !== generation || context !== editContext.value) return
+    editValidation.value = { valid: true, counts: result.operation_changed_voxels, message: `检查通过：最终改变 ${result.changed_voxels} 个体素，尚未保存。` }
+    if (saveAfterCheck) await submitMaskEdit(parameters)
+  } catch (error) {
+    if (token !== generation || context !== editContext.value) return
+    editValidation.value = { valid: false, message: errorMessage(error), operationIndex: error.response?.data?.detail?.operation_index }
+    if (error.response?.status === 409) await checkCaseVersionAfterConflict(caseId, token)
+    fail(error)
+  } finally { submitting.value = false }
+}
+async function checkCaseVersionAfterConflict(caseId, token) {
+  try {
+    const item = (await api.get(`/cases/${caseId}`)).data
+    if (token === generation && item.segmentation_task_id !== currentCase.value?.segmentation_task_id) markCaseStale()
+  } catch { /* The next write still checks source_task_id. */ }
 }
 async function restoreVersion() { await submitMaskEdit({ restore_task_id: restoreId.value }) }
 
@@ -463,6 +506,8 @@ onBeforeUnmount(() => { mounted = false; ++generation; clearTimeout(timer); wind
 </script>
 
 <style>
+.draft-list { max-height: 150px; overflow-y: auto; padding-left: 28px; font-size: 13px; }
+.draft-list li { padding: 4px 0; }
 :root { --el-color-primary: #4c9ac9; --el-color-success: #398c79; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; color: #2c3e50; background: #f5f7f9; }
 * { box-sizing: border-box; }
 body { margin: 0; }

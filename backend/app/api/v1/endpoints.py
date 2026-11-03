@@ -14,7 +14,7 @@ from PIL import Image
 
 from backend.algorithms.volume import assert_same_grid
 from backend.algorithms.reconstruction.pipeline import surface_preview
-from backend.app.schemas.volume import MaskEditRequest, ReconstructionRequest, ScreenshotReportRequest, SegmentationRequest
+from backend.app.schemas.volume import MaskEditRequest, MaskEditValidationRequest, ReconstructionRequest, ScreenshotReportRequest, SegmentationRequest
 from backend.app.services.report_service import screenshot_report
 from backend.app.tasks.manager import utc_now
 from backend.io_formats.images import read_image, write_image
@@ -160,6 +160,34 @@ def mask_versions(request: Request, case_id: str):
 @router.post("/cases/{case_id}/mask-edits", status_code=202)
 def mask_edit(request: Request, case_id: str, parameters: MaskEditRequest):
     return submit(request, case_id, "mask-edit", parameters.model_dump(mode="json", exclude_none=True))
+
+
+@router.post("/cases/{case_id}/mask-edits/validate")
+def validate_edit(request: Request, case_id: str, parameters: MaskEditValidationRequest):
+    from backend.mask_edit import validate_mask_edit
+
+    store = manager(request)
+    source_id = str(parameters.source_task_id)
+
+    def check_source():
+        case = case_or_404(request, case_id)
+        if case.get("active_task_id") or case.get("segmentation_task_id") != source_id:
+            raise HTTPException(409, "病例忙碌或分割版本已变化，请刷新病例后重试。")
+
+    with store.lock:
+        check_source()
+    # Published runs are immutable. Do the expensive dry run outside the queue
+    # lock, then check again in case another request advanced the case meanwhile.
+    try:
+        result = validate_mask_edit(store.task_dir(source_id) / "result", [
+            operation.model_dump(mode="json", exclude_none=True) for operation in parameters.operations
+        ])
+    except ValueError as exc:
+        index = getattr(exc, "operation_index", None)
+        raise HTTPException(422, {"message": str(exc), "operation_index": index}) from exc
+    with store.lock:
+        check_source()
+    return {**result, "source_task_id": source_id}
 
 
 @router.post("/tasks/{task_id}/report")

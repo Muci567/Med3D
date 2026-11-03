@@ -1,0 +1,65 @@
+{
+  "date": "2026-11-03",
+  "scope": "Member 1 editing algorithm delivery and UI integration; no new accuracy experiments",
+  "base_commit": "9ef6a3f",
+  "backend_tests": {
+    "command": ".venv/Scripts/python.exe -m pytest backend/tests -q",
+    "passed": 282,
+    "skipped": 1,
+    "skip_reason": "Linux-only experiment driver",
+    "upstream_deprecation_warnings": 77
+  },
+  "frontend_build": {
+    "command": "npm run build",
+    "status": "passed",
+    "limitation": "Existing chunks over 500 kB"
+  },
+  "browser": {
+    "status": "passed",
+    "fixture": "synthetic, oblique reflected CT; not accuracy validation",
+    "case_id": "a6b24df2-f942-48a4-8a92-1bf3736bed2c",
+    "checks": [
+      "58 Chinese targets grouped in selector",
+      "polygon validation changes 9 voxels without publishing",
+      "self-crossing stroke located, both drafts retained",
+      "worker failure retains draft and original segmentation",
+      "retry saves 891-voxel child version and then clears drafts",
+      "edited mask reconstructs, renders WebGL and exports screenshot report"
+    ],
+    "page_errors": [],
+    "engine": "Local Chrome headless / SwiftShader software WebGL",
+    "before_voxels": 900,
+    "validated_changes": 9,
+    "saved_voxels": 891,
+    "report_images": 1,
+    "report_image_pixels": [
+      1110,
+      390
+    ]
+  },
+  "regression_discovery": {
+    "initial": "2 failures: oblique/reflected affine round-trip dropped boundary voxel centres",
+    "fix": "Snap polygon index coordinates within 1e-5 of integer centres; retain real subvoxel vertices",
+    "verified": "9 expected boundary-inclusive voxels on both grid orientations, ordered dry-run/save and parent immutability"
+  },
+  "artifacts": {
+    "accepted.png": {
+      "local_path": "outputs/member1-edit-ui-20261103/accepted.png",
+      "sha256": "4246c328a1153a74a90af85729bf779aa499fe93afc5434d25db4124f90f5b46"
+    },
+    "screenshot-report.docx": {
+      "local_path": "outputs/member1-edit-ui-20261103/screenshot-report.docx",
+      "sha256": "b850365e72a60aa809c6efb5c540bb3b943dfff32b0e6cf4545802e3155c9879"
+    },
+    "acceptance.cjs": {
+      "local_path": "outputs/member1-edit-ui-20261103/acceptance.cjs",
+      "sha256": "5c1b962be4dacee48a2d7d5090226d874341430b233faf095a1bb0c03b2092e3"
+    }
+  },
+  "limitations": [
+    "Synthetic fixture verifies functionality, not medical accuracy.",
+    "Drafts survive failures in the current tab; they are not persisted across reloads.",
+    "Specialty research inference and centerline remain separate file/CLI workflows.",
+    "No new training, inference experiment, dataset download, production deployment or remote push."
+  ]
+}

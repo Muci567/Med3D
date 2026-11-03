@@ -41,6 +41,14 @@ def test_concave_contour_fills_only_its_interior():
     assert result.data[7, 7, 3] == 0 and result.data[5, 5, 3] == 2
 
 
+def test_subvoxel_vertices_are_not_rounded_to_voxel_centres():
+    v = volume()
+    op = polygon(v, vertices=((3.1, 3.1, 3), (6.9, 3.1, 3), (6.9, 6.9, 3), (3.1, 6.9, 3)))
+    result = apply_mask_edits(v, [op])
+    assert np.count_nonzero(result.data == 1) == 8
+    assert result.data[3, 3, 3] == 0 and result.data[7, 7, 3] == 0
+
+
 @pytest.mark.parametrize("kwargs", [{"slice_axis": None}, {"mode": "unknown"}, {"mode": "erase", "overwrite": True},
                                     {"max_volume_mm3": 20}])
 def test_polygon_rejects_unsafe_options_without_modifying_input(kwargs):

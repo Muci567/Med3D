@@ -60,10 +60,12 @@ class ReconstructionRequest(BaseModel):
 
 class EditOperation(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
-    op: Literal["brush", "erase", "fill"]
+    op: Literal["brush", "erase", "fill", "polygon"]
     label_id: int = Field(ge=1, le=255, strict=True)
     points_ras_mm: list[tuple[float, float, float]] | None = Field(default=None, min_length=1, max_length=2000)
     seed_ras_mm: tuple[float, float, float] | None = None
+    vertices_ras_mm: list[tuple[float, float, float]] | None = Field(default=None, min_length=3, max_length=512)
+    mode: Literal["add", "erase"] | None = None
     radius_mm: float | None = Field(default=None, gt=0, le=100)
     slice_axis: int | None = Field(default=2, ge=0, le=2, strict=True)
     overwrite: Literal[False] = False
@@ -71,12 +73,25 @@ class EditOperation(BaseModel):
 
     @model_validator(mode="after")
     def check_operation(self):
+        if self.op == "polygon":
+            if (self.vertices_ras_mm is None or self.slice_axis is None
+                    or self.points_ras_mm is not None or self.seed_ras_mm is not None or self.radius_mm is not None):
+                raise ValueError("多边形需要 vertices_ras_mm 和 slice_axis，不接受画笔或填充参数。")
+            return self
+        if self.vertices_ras_mm is not None or self.mode is not None:
+            raise ValueError("vertices_ras_mm 和 mode 仅适用于多边形。")
         if self.op == "fill":
             if self.seed_ras_mm is None or self.points_ras_mm is not None or self.radius_mm is not None:
                 raise ValueError("填充仅接受一个 seed_ras_mm。")
         elif self.points_ras_mm is None or self.radius_mm is None or self.seed_ras_mm is not None:
             raise ValueError("画笔和擦除需要 points_ras_mm 与 radius_mm。")
         return self
+
+
+class MaskEditValidationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_task_id: UUID
+    operations: list[EditOperation] = Field(min_length=1, max_length=50)
 
 
 class MaskEditRequest(BaseModel):

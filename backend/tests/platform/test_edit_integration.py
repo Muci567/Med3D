@@ -266,3 +266,82 @@ def test_preview_rejects_stale_or_cross_case_version_instead_of_showing_new_mask
     other_mask = segment(client, other)
     assert client.get(url + '&run=' + other_mask['task_id']).status_code == 409
     assert client.get(url).status_code == 200  # Unpinned v1 clients remain compatible.
+
+
+def polygon(affine, *, mode='erase', label=1):
+    return {'op': 'polygon', 'mode': mode, 'label_id': label, 'slice_axis': 2,
+            'vertices_ras_mm': [(affine @ [x, y, 7, 1])[:3].tolist()
+                                for x, y in [(6, 6), (8, 6), (8, 8), (6, 8)]]}
+
+
+@pytest.mark.parametrize('reflect', [False, True])
+def test_polygon_dry_run_and_save_match_without_publishing_or_mutating_parent(client, reflect):
+    case, affine = upload(client, reflect=reflect)
+    original = segment(client, case)
+    store = client.app.state.tasks
+    parent = store.task_dir(original['task_id']) / 'result'
+    before = {p.name: p.read_bytes() for p in parent.iterdir() if p.is_file()}
+    url = f"/api/cases/{case['case_id']}/mask-edits"
+    payload = {'source_task_id': original['task_id'], 'operations': [polygon(affine)]}
+    tasks_before = set(store.tasks)
+    case_before = store.get_case(case['case_id'])
+    response = client.post(url + '/validate', json=payload)
+    assert response.status_code == 200, response.text
+    check = response.json()
+    assert check['preview_only'] and not check['files_published']
+    assert check['operation_changed_voxels'] == [9] and check['changed_voxels'] == 9
+    assert check['source_task_id'] == original['task_id']
+    assert set(store.tasks) == tasks_before
+    assert store.get_case(case['case_id']) == case_before
+    # Execute the operations in order; erase then re-add has zero net effect.
+    both = {**payload, 'operations': [polygon(affine), polygon(affine, mode='add')]}
+    checked = client.post(url + '/validate', json=both).json()
+    assert checked['operation_changed_voxels'] == [9, 9] and checked['changed_voxels'] == 0
+    edited = wait_task(client, client.post(url, json=payload))
+    assert edited['status'] == 'SUCCESS', edited
+    assert edited['result']['changed_voxels'] == check['changed_voxels']
+    saved = read_image(store.task_dir(edited['task_id']) / 'result/mask.nii.gz', kind='label')
+    np.testing.assert_allclose(saved.affine, affine, atol=1e-5)
+    assert before == {p.name: p.read_bytes() for p in parent.iterdir() if p.is_file()}
+    assert client.post(url + '/validate', json=payload).status_code == 409
+
+
+def test_dry_run_reports_failed_stroke_and_rejects_cross_case_and_racing_version(client, monkeypatch):
+    from backend import mask_edit
+    case, affine = upload(client)
+    original = segment(client, case)
+    store = client.app.state.tasks
+    url = f"/api/cases/{case['case_id']}/mask-edits/validate"
+    payload = {'source_task_id': original['task_id'], 'operations': [erase(affine), polygon(affine)]}
+    payload['operations'][1]['max_volume_mm3'] = 1
+    count = len(store.tasks)
+    response = client.post(url, json=payload)
+    assert response.status_code == 422
+    assert response.json()['detail']['operation_index'] == 1
+    assert len(store.tasks) == count
+    assert store.get_case(case['case_id'])['segmentation_task_id'] == original['task_id']
+    other, _ = upload(client)
+    other_task = segment(client, other)
+    assert client.post(url, json={**payload, 'source_task_id': other_task['task_id']}).status_code == 409
+    validate = mask_edit.validate_mask_edit
+
+    def advance_case(*args, **kwargs):
+        result = validate(*args, **kwargs)
+        segment(client, case)
+        return result
+
+    monkeypatch.setattr(mask_edit, 'validate_mask_edit', advance_case)
+    assert client.post(url, json={**payload, 'operations': [erase(affine)]}).status_code == 409
+
+
+@pytest.mark.parametrize('extra', [
+    {'vertices_ras_mm': [[0, 0, 0], [1, 0, 0]]},
+    {'slice_axis': None}, {'radius_mm': 3}, {'mode': 'paint'},
+])
+def test_polygon_http_rejects_ambiguous_or_incomplete_parameters(client, extra):
+    case, affine = upload(client)
+    original = segment(client, case)
+    response = client.post(f"/api/cases/{case['case_id']}/mask-edits/validate", json={
+        'source_task_id': original['task_id'], 'operations': [{**polygon(affine), **extra}],
+    })
+    assert response.status_code == 422

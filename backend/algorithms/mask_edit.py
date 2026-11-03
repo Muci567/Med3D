@@ -110,6 +110,11 @@ def _polygon(volume, data, *, vertices_ras_mm, label_id, slice_axis, mode="add",
         raise ValueError("Polygon vertices must lie on one native slice plane.")
     axes = [axis for axis in range(3) if axis != slice_axis]
     vertices = np.array([point[axes] for point, _ in parsed])
+    # NIfTI stores affine entries as float32. Coordinates picked before a
+    # save/read round trip can therefore miss exact voxel centres by ~1e-7.
+    # Snap only this numerical neighbourhood, preserving subvoxel contours.
+    rounded = np.rint(vertices)
+    vertices = np.where(np.abs(vertices - rounded) <= 1e-5, rounded, vertices)
     if np.allclose(vertices[0], vertices[-1], atol=1e-8, rtol=0):
         vertices = vertices[:-1]
     if len(vertices) < 3 or len(np.unique(vertices, axis=0)) != len(vertices):
@@ -156,7 +161,7 @@ def _polygon(volume, data, *, vertices_ras_mm, label_id, slice_axis, mode="add",
 
 
 def apply_mask_edits(labels, operations):
-    """Apply brush/erase/fill operations atomically and return a new ImageVolume.
+    """Apply brush/erase/fill/polygon operations and return a new ImageVolume.
 
     Empty masks are valid saved edits (and reported by diagnostics); callers must
     block reconstruction for absent labels. Undo/redo and current-version pointers
@@ -174,7 +179,7 @@ def apply_mask_edits(labels, operations):
         parameters = deepcopy(operation)
         name = parameters.pop("op", None)
         if not isinstance(name, str):
-            raise ValueError("Edit op must be brush, erase or fill.")
+            raise ValueError("Edit op must be brush, erase, fill or polygon.")
         common = {"label_id", "slice_axis", "overwrite", "max_volume_mm3"}
         special = {"fill": {"seed_ras_mm"}, "polygon": {"vertices_ras_mm", "mode"}}
         allowed = common | special.get(name, {"points_ras_mm", "radius_mm"})
