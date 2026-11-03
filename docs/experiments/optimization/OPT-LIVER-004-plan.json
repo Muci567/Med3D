@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "OPT-LIVER-004",
+  "registered_date": "2026-11-03",
+  "goal": "Remove extrahepatic false positives from the fixed best OPT-LIVER-003 checkpoint without deleting structures based on human truth or component size.",
+  "source_study": "opt-liver-003-finetune-v1",
+  "checkpoint": "Use selected-checkpoint.json, already selected exclusively on validation cases63/66",
+  "development": [63, 66],
+  "known_diagnostics": [0, 45],
+  "independent_test": false,
+  "training": false,
+  "candidate_operations": ["raw", "voxel-liver-3mm", "voxel-liver-6mm", "component-touches-liver-0mm", "component-touches-liver-3mm"],
+  "algorithm_inputs": "Existing fixed tumour prediction plus existing AI model297 liver ROI and source spacing; no human mask or human-derived crop supplied to the mask operation",
+  "component_rule": "26-neighbour connectivity, retain a whole predicted component if any voxel touches AI liver plus the declared physical margin; no removal by component volume, no reference-label access",
+  "selection": "On validation63/66, retain candidates with each Dice>=original step0, mean gain>=0.03, mean>=0.65 and each>=0.5; select highest worst-patient Dice, then mean, then candidate ID. Freeze setting before diagnostic evaluation.",
+  "diagnostic_reporting": "Always report both known diagnostic cases, including any regression relative to OPT-LIVER-001 and geometry uncertainty in case45; do not claim all-patient reliability or an independent benchmark.",
+  "baseline": "Original step0 from OPT-LIVER-003 through identical ROI/preprocessing pipeline; also report change relative to the fixed fine-tuned raw mask.",
+  "production_label_64_modified": false,
+  "recording": "New immutable experiment directory, code snapshot, all source hashes, all candidates/metrics including negative results, selected operation before diagnostic evaluation, masks remain server-side."
+}

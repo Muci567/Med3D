@@ -1,0 +1,327 @@
+{
+  "dataset": "Medical Segmentation Decathlon Task03 Liver",
+  "mirror_revision": "f2f9890b0576b5dbae03368dff005cc6e93c9512",
+  "archive_url": "https://huggingface.co/datasets/Novel-BioMedAI/Medical_Segmentation_Decathlon/resolve/f2f9890b0576b5dbae03368dff005cc6e93c9512/Task03_Liver.tar",
+  "archive_bytes": 28925891584,
+  "archive_lfs_sha256": "4007d9db1acda850d57a6ceb2b3998b7a0d43f8ad5a3f740dc38bc0cb8b7a2c5",
+  "archive_hash_note": "Upstream LFS metadata only; partial download verifies individual member SHA256, not the entire archive.",
+  "license": "CC-BY-SA-4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "upstream": "http://medicaldecathlon.com/",
+  "citation": "Simpson et al. A large annotated medical image dataset for the development and evaluation of segmentation algorithms. arXiv:1902.09063 (2019).",
+  "members": [
+    {
+      "name": "Task03_Liver/dataset.json",
+      "offset": 1536,
+      "size": 12445,
+      "sha256": "da3c97af43a8fcb9788299769f82d0d977fcc57d4ece272dd8fa889a01a828ed"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_0.nii.gz",
+      "offset": 9765691904,
+      "size": 21048864,
+      "sha256": "ffc5bbc51875660f7e72a8b3b5391a8b256e3b83edffc7428041a54422d3fec7"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_1.nii.gz",
+      "offset": 2718516736,
+      "size": 35494992,
+      "sha256": "86931dc0e9559d28b626482bcbb74783f0452d08137e011644875db6e3bfab42",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_31.nii.gz",
+      "offset": 10839488512,
+      "size": 30623721,
+      "sha256": "86c8f3b6ef777ef98f900c85676e5585b3298ecc53b827bccf7a53fde8b51cec"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_35.nii.gz",
+      "offset": 19332102656,
+      "size": 35846021,
+      "sha256": "0dcb4b3cff4ba7517ab6ad1a7d94e6828c5f7bdbfaa751600a2e0fd2c60cbcd5",
+      "source_manifest_sha256": "2406aa071e5544d6383b10217517f1835483879a5d2d3111247fec653e32d314"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_37.nii.gz",
+      "offset": 15851036672,
+      "size": 34544882,
+      "sha256": "85403c88031e097612bdd3091753f83fa2e84daa9bf1a4993b9a3e8a4e6da735",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_41.nii.gz",
+      "offset": 1871208448,
+      "size": 33963665,
+      "sha256": "9f0fac0d26bfab882941e840a7a4eef6dab9d35d19bc64e1e79e7ec5738503bc",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_42.nii.gz",
+      "offset": 12828207616,
+      "size": 34246358,
+      "sha256": "4bd473cfa6aaa69b9fe0fd16dc5f486849d45a25910f08d192550df0d0835647",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_44.nii.gz",
+      "offset": 18656300032,
+      "size": 35124936,
+      "sha256": "2b5891558365f2314bfc236be7642e63ac3a667d0f531d0f445c564ed88c6352",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_45.nii.gz",
+      "offset": 7875952128,
+      "size": 23075884,
+      "sha256": "b1c37c7bb86bd8364c8ed839625ea6c12488ea07caad724f0206b16ad3ef4d65"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_46.nii.gz",
+      "offset": 16471601664,
+      "size": 34692726,
+      "sha256": "2772bb10a6bdc412b637b0e29b9b70476509781e9f02713d98573088f365b2ef",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_53.nii.gz",
+      "offset": 1540835840,
+      "size": 28808539,
+      "sha256": "fb2c353bc4cc35aedd9c8070883791c2241beb36bf7e5f884cd8a0f418226b9d"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_54.nii.gz",
+      "offset": 15932451328,
+      "size": 27689322,
+      "sha256": "029fa4d85222c665e45b43707254f82f23378964782aa3344fbfc90bfcfb205b"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_63.nii.gz",
+      "offset": 7222415872,
+      "size": 31788164,
+      "sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_66.nii.gz",
+      "offset": 13601736192,
+      "size": 31929118,
+      "sha256": "87790bc9e2e24c7136555b43f1f1e0997c59173509132406c1f7bbc0a2cde888"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_71.nii.gz",
+      "offset": 7011415552,
+      "size": 35081325,
+      "sha256": "6b5d31b8f33ace1356a7af1d292ec9b252c4e29a1745c16ab129c14bcb7bd260",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_72.nii.gz",
+      "offset": 18374378496,
+      "size": 28959118,
+      "sha256": "48e6ee63a54378a34221cb2745e5110510682164030f637989942e9eb19533e1"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_73.nii.gz",
+      "offset": 8787838976,
+      "size": 35848927,
+      "sha256": "0bffdc2efe46fcbeb5175a8fcbdb57d181c846b200e5d40d1625b5f2e9b67e10",
+      "source_manifest_sha256": "2406aa071e5544d6383b10217517f1835483879a5d2d3111247fec653e32d314"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_74.nii.gz",
+      "offset": 13888660480,
+      "size": 33012298,
+      "sha256": "486c4f7fac2712eda92ff546540ae52a05b695a0a3c480a85ea23e947fe3e3d6",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_75.nii.gz",
+      "offset": 4020169728,
+      "size": 31479316,
+      "sha256": "ad7f47600291b87f46c31ee99e97f271bbcc5cc37810f55cceb993eefb873e02"
+    },
+    {
+      "name": "Task03_Liver/imagesTr/liver_77.nii.gz",
+      "offset": 303361024,
+      "size": 28269023,
+      "sha256": "122a6b1e2eaff24dbc9c00a507c03752af73a9e6c5bd15770bea7324a8f94c13"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_0.nii.gz",
+      "offset": 28910295040,
+      "size": 42025,
+      "sha256": "8915868143a1f73096c8068f80049c41f09466abce2bb6731f60c3a4e4e2a0cb"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_1.nii.gz",
+      "offset": 28899272704,
+      "size": 58161,
+      "sha256": "6bf80c133bddaef6a3af616f82185c3da20b2b655d382c4feaff61d2c0a5cfe7",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_31.nii.gz",
+      "offset": 28912015872,
+      "size": 75571,
+      "sha256": "b80998498bf9fb1210ee6690432fab58cd9dc1eeb06fe84c74b881922eedb8d9"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_35.nii.gz",
+      "offset": 28925273600,
+      "size": 150442,
+      "sha256": "bbe4be30806c5ab50685a55549ee0f3cc6d7e1c6003ac53570986eea876d63ab",
+      "source_manifest_sha256": "2406aa071e5544d6383b10217517f1835483879a5d2d3111247fec653e32d314"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_37.nii.gz",
+      "offset": 28919489536,
+      "size": 108052,
+      "sha256": "719f8f1e26268544dd7bdaf4e66e7e4c1d8ac3bbe5599f05141422b7120d0406",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_41.nii.gz",
+      "offset": 28897947648,
+      "size": 100434,
+      "sha256": "e5ec79c42475d308595a6108b3f48d231bfcba2d3692bbe773584f2d458d2fad",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_42.nii.gz",
+      "offset": 28915061760,
+      "size": 91449,
+      "sha256": "51296e96345dc8edf04e4ff16811a517853455f667ad4d5c4f2d0d382082d3f4",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_44.nii.gz",
+      "offset": 28924150272,
+      "size": 124662,
+      "sha256": "bae2b7bd020758f72c8bd2d663a0b8473012f1cfbea5e1bdc09d78cfeda7d660",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_45.nii.gz",
+      "offset": 28907335168,
+      "size": 70285,
+      "sha256": "32758c831ed05591d423b6cd9b65c021b434a8d9d3c9e97a4430e6bc05f2f5f8"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_46.nii.gz",
+      "offset": 28920467456,
+      "size": 63835,
+      "sha256": "9b275d91304143cefdece36200b9f0f125cacaa819040792085385cc27bf33d9",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_53.nii.gz",
+      "offset": 28897463808,
+      "size": 51949,
+      "sha256": "56282d27ae73a4ea808311dc54363fa344eee473c9af184f069ab94e97a70dae"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_54.nii.gz",
+      "offset": 28919715840,
+      "size": 50269,
+      "sha256": "fa2e2dcb89b441e516c88d577e0dfdf51f97da242ee3ec91cbe883ed383ad74a"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_63.nii.gz",
+      "offset": 28906313216,
+      "size": 59052,
+      "sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_66.nii.gz",
+      "offset": 28916289024,
+      "size": 49017,
+      "sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_71.nii.gz",
+      "offset": 28905970176,
+      "size": 63053,
+      "sha256": "aef46f68e232c61d81c898c86fc5822c38084d1923a06129590a118a2c4833b9",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_72.nii.gz",
+      "offset": 28923601408,
+      "size": 75363,
+      "sha256": "4979265e65205484b6385f09d39f825ff61073b9ef34886367f5b976793c2e6e"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_73.nii.gz",
+      "offset": 28908853760,
+      "size": 55282,
+      "sha256": "d8e65a417b3f57bd88d592689c1059a9ce802d7e160bfca46a0a841a26aa9865",
+      "source_manifest_sha256": "2406aa071e5544d6383b10217517f1835483879a5d2d3111247fec653e32d314"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_74.nii.gz",
+      "offset": 28916717568,
+      "size": 58308,
+      "sha256": "604a659b1383388557cebc40123098d578527054b57cf9eb376dc42e41d1a87d",
+      "hash_policy": "Compute and pin first-download SHA256 after exact pinned TAR-header/range and gzip CRC validation, before training.",
+      "source_manifest_sha256": "02d3b361c4927e79aeb18c96a15bcf3116535adf159c0fe02da45f84d22760dd"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_75.nii.gz",
+      "offset": 28901123584,
+      "size": 48411,
+      "sha256": "6e8d4c91089ec7514b90237f0392e428f6be00b1d5322daeb85b993c1afe0cc9"
+    },
+    {
+      "name": "Task03_Liver/labelsTr/liver_77.nii.gz",
+      "offset": 28895521792,
+      "size": 48836,
+      "sha256": "c42b025701fc4ebc7a475b84f91ef684e11336370efb22492e7dbdc574ed785c"
+    }
+  ],
+  "cohorts": {
+    "smoke2": {
+      "case_ids": [
+        0,
+        45
+      ],
+      "selection": "Two smallest compressed training CT files"
+    },
+    "validation10": {
+      "case_ids": [
+        0,
+        45,
+        54,
+        77,
+        53,
+        72,
+        31,
+        75,
+        63,
+        66
+      ],
+      "selection": "Ten smallest compressed training CT files, ordered by (byte size, TAR member name); fixed before new inference; first two cases were measured in the earlier smoke run; eight additions fixed before their inference"
+    }
+  },
+  "additional_patients": [
+    35,
+    73
+  ],
+  "additional_selection": "Next eight smallest compressed CT files after original validation10, fixed before new inference; first six train, final two confirmation.",
+  "tar_index_local_sha256": "975c0d4d11aa581c7bea420180d3da77b94a0709558c96da948f67480da95b02",
+  "input_manifest_sha256": "2406aa071e5544d6383b10217517f1835483879a5d2d3111247fec653e32d314"
+}

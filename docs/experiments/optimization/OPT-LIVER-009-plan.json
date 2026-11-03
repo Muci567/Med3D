@@ -1,0 +1,73 @@
+{
+  "experiment_id": "OPT-LIVER-009",
+  "registered_date": "2026-11-03",
+  "goal": "Test mirror-time augmentation and limited probability ensembles of frozen small and expanded cohort checkpoints; preserve every candidate and do not select on diagnostics.",
+  "prepared_study": "opt-liver-006-expanded-v1",
+  "validation_patients": [
+    63,
+    66
+  ],
+  "known_diagnostic_patients": [
+    0,
+    45,
+    44,
+    1
+  ],
+  "weights": {
+    "expanded": {
+      "study": "opt-liver-006-expanded-v1",
+      "checkpoint": "checkpoints/step-0100.pt",
+      "sha256": "3966a761f8d68743c32beeb07d5b12f3dd446276eb8b9ce3da2709c338fe05a4"
+    },
+    "small": {
+      "study": "opt-liver-003-finetune-v1",
+      "checkpoint": "checkpoints/step-0100.pt",
+      "sha256": "22d4d843be4d3485c62a646ca2878c652ee6075907fbf4aad7530371de8bf593"
+    }
+  },
+  "sources": [
+    "expanded-raw",
+    "expanded-tta",
+    "small-raw",
+    "small-tta"
+  ],
+  "candidates": {
+    "expanded-raw": [
+      "expanded-raw"
+    ],
+    "expanded-tta": [
+      "expanded-tta"
+    ],
+    "small-raw": [
+      "small-raw"
+    ],
+    "small-tta": [
+      "small-tta"
+    ],
+    "expanded-average": [
+      "expanded-raw",
+      "expanded-tta"
+    ],
+    "tta-average": [
+      "expanded-tta",
+      "small-tta"
+    ],
+    "four-average": [
+      "expanded-raw",
+      "expanded-tta",
+      "small-raw",
+      "small-tta"
+    ]
+  },
+  "thresholds": [
+    0.1,
+    0.25,
+    0.5,
+    0.75
+  ],
+  "selection": "Highest macro validation Dice among candidates with neither case below parent006 argmax. Ties prefer higher minimum Dice, then threshold closest to0.5, then candidate name. Freeze candidate before diagnostic scores.",
+  "course_validation_acceptance": "Same previously registered absolute floor: mean>=0.65, each>=0.5, mean gain>=0.03 and each no lower than original591 step0; also neither below parent006 argmax. Boundary ASSD/HD95 are always reported, including regressions.",
+  "fresh_confirmation": "Only if validation passes: freeze result and register two next patients35/73 selected from prior TAR size index without score inspection; no further selection based on them. Both Dice>=original591 and mean gain>=0.02 and each>=0.5. Reused44/1 are diagnostics only.",
+  "preprocessing": "Unchanged original nnUNet plans, AI liver bbox+20mm, source-grid logits resampling then softmax. Mirror TTA only on axes allowed by the pretrained checkpoint. Arithmetic average of native-space probabilities before threshold. No human annotations used in inference.",
+  "limits": "Repeatedly reused two-case validation, pretrained overlap unknown, no independent-final-test or clinical claim; keep known45 failure. No production label64 modification. All probabilities, weights, images and masks remain server-side."
+}

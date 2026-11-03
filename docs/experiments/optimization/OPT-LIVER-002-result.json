@@ -1,0 +1,2376 @@
+{
+  "experiment_id": "OPT-LIVER-002",
+  "status": "completed",
+  "selected": null,
+  "development_comparisons": {
+    "baseline-008__standard__liver3mm": {
+      "complete": true,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2175,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5376.434326171875,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6063785144775493,
+            "iou": 0.4351099066546221,
+            "assd_mm": 4.322454853434388,
+            "hd95_mm": 19.24125951300784,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": -0.021710447631182128,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 1744,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 1744.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.0802164571064778,
+            "iou": 0.0417841154037473,
+            "assd_mm": 26.58302913150413,
+            "hd95_mm": 127.0196835140129,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.008411356664819444,
+          "errors": []
+        }
+      ],
+      "mean_delta": -0.006649545483181342,
+      "worst_dice": 0.0802164571064778,
+      "candidate_mean": 0.3432974857920136
+    },
+    "baseline-008__tta__raw": {
+      "complete": false,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2299,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5682.952880859375,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6683026584867076,
+            "iou": 0.5018427518427518,
+            "assd_mm": 3.9281666122912635,
+            "hd95_mm": 17.578125,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.040213696377976116,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": false,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": null,
+          "dice_delta": null,
+          "errors": [
+            "FileNotFoundError: [Errno 2] No such file or directory: '/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/missing-predictions/development/baseline-008__tta__raw/liver_45.nii.gz'"
+          ]
+        }
+      ],
+      "mean_delta": null,
+      "worst_dice": null,
+      "candidate_mean": null
+    },
+    "baseline-008__tta__liver3mm": {
+      "complete": false,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2201,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5440.704345703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6452420701168614,
+            "iou": 0.4762784966112138,
+            "assd_mm": 4.069591598974396,
+            "hd95_mm": 17.61419909520796,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.01715310800812997,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": false,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 0,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 0.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.0,
+            "iou": 0.0,
+            "assd_mm": null,
+            "hd95_mm": null,
+            "status": "one_empty",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": null,
+          "errors": []
+        }
+      ],
+      "mean_delta": null,
+      "worst_dice": null,
+      "candidate_mean": null
+    },
+    "baseline-008__logits__raw": {
+      "complete": true,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2278,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5631.04248046875,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6276442801396591,
+            "iou": 0.45734809937144566,
+            "assd_mm": 4.175750659367206,
+            "hd95_mm": 18.96571871372464,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": -0.0004446819690723247,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.0,
+          "errors": []
+        }
+      ],
+      "mean_delta": -0.00022234098453616236,
+      "worst_dice": 0.07180510044165836,
+      "candidate_mean": 0.3497246902906587
+    },
+    "baseline-008__logits__liver3mm": {
+      "complete": true,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2188,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5408.5693359375,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6059845155890353,
+            "iou": 0.43470429300510355,
+            "assd_mm": 4.313881960886935,
+            "hd95_mm": 19.177590271755438,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": -0.02210444651969612,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 1744,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 1744.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.0802164571064778,
+            "iou": 0.0417841154037473,
+            "assd_mm": 26.58302913150413,
+            "hd95_mm": 127.0196835140129,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.008411356664819444,
+          "errors": []
+        }
+      ],
+      "mean_delta": -0.0068465449274383375,
+      "worst_dice": 0.0802164571064778,
+      "candidate_mean": 0.3431004863477566
+    },
+    "baseline-008__tta-logits__raw": {
+      "complete": false,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2305,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5697.784423828125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6666666666666666,
+            "iou": 0.5,
+            "assd_mm": 3.9273672457553612,
+            "hd95_mm": 17.4524610725171,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.03857770455793519,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": false,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 0,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 0.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.0,
+            "iou": 0.0,
+            "assd_mm": null,
+            "hd95_mm": null,
+            "status": "one_empty",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": null,
+          "errors": []
+        }
+      ],
+      "mean_delta": null,
+      "worst_dice": null,
+      "candidate_mean": null
+    },
+    "baseline-008__tta-logits__liver3mm": {
+      "complete": false,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2207,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5455.535888671875,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6436015006252606,
+            "iou": 0.47449293177627533,
+            "assd_mm": 4.068567750035825,
+            "hd95_mm": 17.61419909520796,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.015512538516529117,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": false,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 0,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 0.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.0,
+            "iou": 0.0,
+            "assd_mm": null,
+            "hd95_mm": null,
+            "status": "one_empty",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": null,
+          "errors": []
+        }
+      ],
+      "mean_delta": null,
+      "worst_dice": null,
+      "candidate_mean": null
+    },
+    "candidate-591__standard__raw": {
+      "complete": false,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2071,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5119.354248046875,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.7215787215787216,
+            "iou": 0.5644295302013422,
+            "assd_mm": 2.5676828419293116,
+            "hd95_mm": 5.0,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.09348975946999016,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": false,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": null,
+          "dice_delta": null,
+          "errors": [
+            "FileNotFoundError: [Errno 2] No such file or directory: '/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/missing-predictions/development/candidate-591__standard__raw/liver_45.nii.gz'"
+          ]
+        }
+      ],
+      "mean_delta": null,
+      "worst_dice": null,
+      "candidate_mean": null
+    },
+    "candidate-591__standard__liver3mm": {
+      "complete": true,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 1971,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 4872.161865234375,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6983779044278825,
+            "iou": 0.5365442910070731,
+            "assd_mm": 2.68393660957924,
+            "hd95_mm": 5.0,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.07028894231915106,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 23051,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 23051.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.04276911924610366,
+            "iou": 0.02185185185185185,
+            "assd_mm": 30.044666812939198,
+            "hd95_mm": 62.133324263009484,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": -0.0290359811955547,
+          "errors": []
+        }
+      ],
+      "mean_delta": 0.02062648056179818,
+      "worst_dice": 0.04276911924610366,
+      "candidate_mean": 0.37057351183699305
+    },
+    "candidate-591__tta__raw": {
+      "complete": true,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2080,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5141.6015625,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.7236137871976023,
+            "iou": 0.5669238510566924,
+            "assd_mm": 2.566995495311541,
+            "hd95_mm": 5.0,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.09552482508887084,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 29147,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 29147.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.0016030398385085793,
+            "iou": 0.0008021628687720966,
+            "assd_mm": 34.95305754101105,
+            "hd95_mm": 62.12889826803627,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": -0.07020206060314978,
+          "errors": []
+        }
+      ],
+      "mean_delta": 0.012661382242860529,
+      "worst_dice": 0.0016030398385085793,
+      "candidate_mean": 0.36260841351805545
+    },
+    "candidate-591__tta__liver3mm": {
+      "complete": true,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 1984,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 4904.296875,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.7007650273224044,
+            "iou": 0.5393674293405114,
+            "assd_mm": 2.6818286759855625,
+            "hd95_mm": 5.0,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.07267606521367298,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 29147,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 29147.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.0016030398385085793,
+            "iou": 0.0008021628687720966,
+            "assd_mm": 34.95305754101105,
+            "hd95_mm": 62.12889826803627,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": -0.07020206060314978,
+          "errors": []
+        }
+      ],
+      "mean_delta": 0.0012370023052616017,
+      "worst_dice": 0.0016030398385085793,
+      "candidate_mean": 0.3511840335804565
+    },
+    "candidate-591__logits__raw": {
+      "complete": false,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2024,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5003.173828125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.7150595882990249,
+            "iou": 0.5564924114671164,
+            "assd_mm": 2.638721598776205,
+            "hd95_mm": 5.0,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.0869706261902935,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": false,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": null,
+          "dice_delta": null,
+          "errors": [
+            "FileNotFoundError: [Errno 2] No such file or directory: '/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/missing-predictions/development/candidate-591__logits__raw/liver_45.nii.gz'"
+          ]
+        }
+      ],
+      "mean_delta": null,
+      "worst_dice": null,
+      "candidate_mean": null
+    },
+    "candidate-591__logits__liver3mm": {
+      "complete": true,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 1912,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 4726.318359375,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6919831223628692,
+            "iou": 0.5290322580645161,
+            "assd_mm": 2.7657634151006065,
+            "hd95_mm": 5.0,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.06389416025413774,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 23062,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 23062.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.06811347414948733,
+            "iou": 0.035257492217096134,
+            "assd_mm": 28.597041698008656,
+            "hd95_mm": 62.01249861043953,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": -0.003691626292171027,
+          "errors": []
+        }
+      ],
+      "mean_delta": 0.03010126698098336,
+      "worst_dice": 0.06811347414948733,
+      "candidate_mean": 0.38004829825617825
+    },
+    "candidate-591__tta-logits__raw": {
+      "complete": true,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 1988,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 4914.1845703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.7163136055907403,
+            "iou": 0.5580129295678802,
+            "assd_mm": 2.674316895967282,
+            "hd95_mm": 5.0,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.08822464348200887,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 28844,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 28844.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.002935625917383099,
+            "iou": 0.0014699706005879883,
+            "assd_mm": 34.63369962124481,
+            "hd95_mm": 61.93706432690224,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": -0.06886947452427526,
+          "errors": []
+        }
+      ],
+      "mean_delta": 0.009677584478866803,
+      "worst_dice": 0.002935625917383099,
+      "candidate_mean": 0.3596246157540617
+    },
+    "candidate-591__tta-logits__liver3mm": {
+      "complete": true,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 1909,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 4718.902587890625,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6964444444444444,
+            "iou": 0.5342652574156154,
+            "assd_mm": 2.779666935162644,
+            "hd95_mm": 5.0,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.06835548233571298,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 28844,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 28844.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.002935625917383099,
+            "iou": 0.0014699706005879883,
+            "assd_mm": 34.63369962124481,
+            "hd95_mm": 61.93706432690224,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": -0.06886947452427526,
+          "errors": []
+        }
+      ],
+      "mean_delta": -0.00025699609428114084,
+      "worst_dice": 0.002935625917383099,
+      "candidate_mean": 0.34969003518091374
+    },
+    "union__standard__raw": {
+      "complete": true,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2706,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 6689.02587890625,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6826505569190108,
+            "iou": 0.5182000573230152,
+            "assd_mm": 2.301253977056797,
+            "hd95_mm": 5.0,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.054561594810279335,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 25477,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 25477.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.05317164179104478,
+            "iou": 0.02731193100143747,
+            "assd_mm": 40.38930148318474,
+            "hd95_mm": 132.00378782444085,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": -0.018633458650613582,
+          "errors": []
+        }
+      ],
+      "mean_delta": 0.017964068079832876,
+      "worst_dice": 0.05317164179104478,
+      "candidate_mean": 0.36791109935502775
+    },
+    "union__standard__liver3mm": {
+      "complete": true,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2603,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 6434.417724609375,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6619175972275703,
+            "iou": 0.49467625899280576,
+            "assd_mm": 2.3972709164716073,
+            "hd95_mm": 5.0,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.03382863511883882,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 24741,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 24741.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.05450819672131148,
+            "iou": 0.028017695386559932,
+            "assd_mm": 34.9968276907301,
+            "hd95_mm": 67.43589489917834,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": -0.01729690372034688,
+          "errors": []
+        }
+      ],
+      "mean_delta": 0.00826586569924597,
+      "worst_dice": 0.05450819672131148,
+      "candidate_mean": 0.35821289697444086
+    },
+    "intersection__standard__raw": {
+      "complete": true,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 1630,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 4029.23583984375,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6628760957119166,
+            "iou": 0.49574769666902907,
+            "assd_mm": 4.833564536256383,
+            "hd95_mm": 45.33164721495223,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.034787133603185194,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 54,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 54.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.019159590681471803,
+            "iou": 0.009672455484721917,
+            "assd_mm": 9.925299005554718,
+            "hd95_mm": 19.022352951874378,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": -0.05264550976018656,
+          "errors": []
+        }
+      ],
+      "mean_delta": -0.008929188078500683,
+      "worst_dice": 0.019159590681471803,
+      "candidate_mean": 0.3410178431966942
+    },
+    "intersection__standard__liver3mm": {
+      "complete": true,
+      "pairs": [
+        {
+          "case_id": "liver_0",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2265,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 5598.907470703125,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6280889621087314,
+            "iou": 0.45782047433203243,
+            "assd_mm": 4.183772432201889,
+            "hd95_mm": 18.973530854043858,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 1543,
+            "truth_voxels": 2591,
+            "prediction_volume_mm3": 3814.178466796875,
+            "truth_volume_mm3": 6404.754638671875,
+            "dice": 0.6381228834059023,
+            "iou": 0.4685612788632327,
+            "assd_mm": 5.008631978500333,
+            "hd95_mm": 45.74203642977574,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": 0.010033921297170845,
+          "errors": []
+        },
+        {
+          "case_id": "liver_45",
+          "valid": true,
+          "baseline": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2480,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 2480.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.07180510044165836,
+            "iou": 0.03723954485000739,
+            "assd_mm": 39.02700882077156,
+            "hd95_mm": 153.4894132120075,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "candidate": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 54,
+            "truth_voxels": 4539,
+            "prediction_volume_mm3": 54.0,
+            "truth_volume_mm3": 4539.0,
+            "dice": 0.019159590681471803,
+            "iou": 0.009672455484721917,
+            "assd_mm": 9.925299005554718,
+            "hd95_mm": 19.022352951874378,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "dice_delta": -0.05264550976018656,
+          "errors": []
+        }
+      ],
+      "mean_delta": -0.021305794231507857,
+      "worst_dice": 0.019159590681471803,
+      "candidate_mean": 0.32864123704368703
+    }
+  },
+  "confirmation": null,
+  "course_demonstration_criterion_met": false,
+  "automatic_production_promotion": false,
+  "training_performed": false,
+  "accuracy_0_95_claim": false,
+  "runs": [
+    {
+      "patient": 0,
+      "variant": "baseline-008",
+      "mode": "standard",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "baseline-008",
+        "--mode",
+        "standard",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_0.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/baseline-008/standard/liver_0"
+      ],
+      "log": "logs/baseline-008-standard-liver_0.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 45,
+      "variant": "baseline-008",
+      "mode": "standard",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "baseline-008",
+        "--mode",
+        "standard",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/baseline-008/standard/liver_45"
+      ],
+      "log": "logs/baseline-008-standard-liver_45.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 0,
+      "variant": "roi",
+      "mode": "standard",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.run_liver_refinement",
+        "--roi-image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_0.nii.gz",
+        "--roi-cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--roi-output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/roi/standard/liver_0"
+      ],
+      "log": "logs/roi-standard-liver_0.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 45,
+      "variant": "roi",
+      "mode": "standard",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.run_liver_refinement",
+        "--roi-image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--roi-cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--roi-output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/roi/standard/liver_45"
+      ],
+      "log": "logs/roi-standard-liver_45.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 0,
+      "variant": "baseline-008",
+      "mode": "tta",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "baseline-008",
+        "--mode",
+        "tta",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_0.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/baseline-008/tta/liver_0"
+      ],
+      "log": "logs/baseline-008-tta-liver_0.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 45,
+      "variant": "baseline-008",
+      "mode": "tta",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "baseline-008",
+        "--mode",
+        "tta",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/baseline-008/tta/liver_45"
+      ],
+      "log": "logs/baseline-008-tta-liver_45.log",
+      "status": "failed",
+      "error": "RuntimeError: GPU is no longer idle; no other job will be stopped."
+    },
+    {
+      "patient": 45,
+      "variant": "baseline-008",
+      "mode": "tta",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "baseline-008",
+        "--mode",
+        "tta",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/baseline-008/tta/liver_45"
+      ],
+      "log": "logs/baseline-008-tta-liver_45.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 0,
+      "variant": "baseline-008",
+      "mode": "logits",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "baseline-008",
+        "--mode",
+        "logits",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_0.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/baseline-008/logits/liver_0"
+      ],
+      "log": "logs/baseline-008-logits-liver_0.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 45,
+      "variant": "baseline-008",
+      "mode": "logits",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "baseline-008",
+        "--mode",
+        "logits",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/baseline-008/logits/liver_45"
+      ],
+      "log": "logs/baseline-008-logits-liver_45.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 0,
+      "variant": "baseline-008",
+      "mode": "tta-logits",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "baseline-008",
+        "--mode",
+        "tta-logits",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_0.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/baseline-008/tta-logits/liver_0"
+      ],
+      "log": "logs/baseline-008-tta-logits-liver_0.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 45,
+      "variant": "baseline-008",
+      "mode": "tta-logits",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "baseline-008",
+        "--mode",
+        "tta-logits",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/baseline-008/tta-logits/liver_45"
+      ],
+      "log": "logs/baseline-008-tta-logits-liver_45.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 0,
+      "variant": "candidate-591",
+      "mode": "standard",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "candidate-591",
+        "--mode",
+        "standard",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_0.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/candidate-591/standard/liver_0"
+      ],
+      "log": "logs/candidate-591-standard-liver_0.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 1
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 45,
+      "variant": "candidate-591",
+      "mode": "standard",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "candidate-591",
+        "--mode",
+        "standard",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/candidate-591/standard/liver_45"
+      ],
+      "log": "logs/candidate-591-standard-liver_45.log",
+      "status": "failed",
+      "error": "RuntimeError: GPU is no longer idle; no other job will be stopped."
+    },
+    {
+      "patient": 45,
+      "variant": "candidate-591",
+      "mode": "standard",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "candidate-591",
+        "--mode",
+        "standard",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/candidate-591/standard/liver_45"
+      ],
+      "log": "logs/candidate-591-standard-liver_45.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 0,
+      "variant": "candidate-591",
+      "mode": "tta",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "candidate-591",
+        "--mode",
+        "tta",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_0.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/candidate-591/tta/liver_0"
+      ],
+      "log": "logs/candidate-591-tta-liver_0.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 45,
+      "variant": "candidate-591",
+      "mode": "tta",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "candidate-591",
+        "--mode",
+        "tta",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/candidate-591/tta/liver_45"
+      ],
+      "log": "logs/candidate-591-tta-liver_45.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 0,
+      "variant": "candidate-591",
+      "mode": "logits",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "candidate-591",
+        "--mode",
+        "logits",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_0.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/candidate-591/logits/liver_0"
+      ],
+      "log": "logs/candidate-591-logits-liver_0.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 1
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 45,
+      "variant": "candidate-591",
+      "mode": "logits",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "candidate-591",
+        "--mode",
+        "logits",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/candidate-591/logits/liver_45"
+      ],
+      "log": "logs/candidate-591-logits-liver_45.log",
+      "status": "failed",
+      "error": "RuntimeError: GPU is no longer idle; no other job will be stopped."
+    },
+    {
+      "patient": 45,
+      "variant": "candidate-591",
+      "mode": "logits",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "candidate-591",
+        "--mode",
+        "logits",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/candidate-591/logits/liver_45"
+      ],
+      "log": "logs/candidate-591-logits-liver_45.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 0,
+      "variant": "candidate-591",
+      "mode": "tta-logits",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "candidate-591",
+        "--mode",
+        "tta-logits",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_0.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/candidate-591/tta-logits/liver_0"
+      ],
+      "log": "logs/candidate-591-tta-logits-liver_0.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "patient": 45,
+      "variant": "candidate-591",
+      "mode": "tta-logits",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "candidate-591",
+        "--mode",
+        "tta-logits",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-002-refinement-v2/neural/candidate-591/tta-logits/liver_45"
+      ],
+      "log": "logs/candidate-591-tta-logits-liver_45.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    }
+  ]
+}

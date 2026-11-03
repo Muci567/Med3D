@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "OPT-LIVER-002",
+  "registered_date": "2026-11-03",
+  "status_at_registration": "before_new_inference_or_fusion_scores",
+  "goal": "Find a reproducible improvement suitable for a course demonstration, with explicit limitations.",
+  "dataset": {
+    "source_manifest": "scripts/liver_validation_sources.json",
+    "cohort": "validation10",
+    "development_patients": [0, 45],
+    "confirmation_patients": [54, 77, 53, 72, 31, 75, 63, 66],
+    "selection": "Already pinned ten smallest compressed CT files; no new patient selection using tumour prediction scores.",
+    "role": "development plus fixed confirmation of a frozen setting; NOT certified independent held-out testing",
+    "previous_exposure": "Cases 0 and 45 used for tumour model comparison. Larger cohort was previously used for whole-liver work; pretrained patient overlap unknown.",
+    "truth_labels": [2],
+    "training": false
+  },
+  "diagnostic_observation": "Case 45 has source identity affine/pixdim 1 mm and only 74 slices. Image and human label agree. Do not infer replacement spacing from appearance or score; retain source geometry and flag uncertainty.",
+  "neural_settings": {
+    "standard": {"final_model_tta": false, "higher_order_resampling": false},
+    "tta": {"final_model_tta": true, "higher_order_resampling": false},
+    "logits": {"final_model_tta": false, "higher_order_resampling": true},
+    "tta-logits": {"final_model_tta": true, "higher_order_resampling": true}
+  },
+  "models": {
+    "baseline-008": "TotalSegmentator liver_vessels; upstream tumour label 2; crop 298",
+    "candidate-591": "TotalSegmentator liver_lesions; upstream lesion label 1; crop 297; not equivalent to malignancy"
+  },
+  "tta_implementation": "Process-local wrapper forwards tta=True only to final model 008/591 in upstream nnUNet_predict_image. Cropping TTA stays false; installed package files unchanged.",
+  "roi": {
+    "source": "Predicted liver only, upstream total fast=True model 297; never human liver mask",
+    "margin_mm": 3,
+    "operation": "Intersect with physical 3 mm dilation of AI liver; no intensity threshold, component-size removal, manual editing or truth input"
+  },
+  "development_candidates": "Each of four neural settings for each model, raw and AI-liver-constrained; plus standard-model union and intersection, raw and constrained. Fixed finite set, no threshold sweep after scores.",
+  "selection": {
+    "baseline": "standard baseline-008, rerun on same GPU; compare with preserved OPT-LIVER-001 as a reproducibility audit",
+    "development_eligibility": "Both development patients successful; each Dice >= its same-machine baseline; mean Dice gain >= 0.02. Finite metrics required. Preserve all rejected candidates.",
+    "ranking": "Maximum worst-patient Dice, then macro mean Dice, then lexicographic candidate ID",
+    "freeze": "Write selected-setting.json before any confirmation inference/evaluation. Never choose using confirmation scores. If no setting qualifies, report failure and do not open confirmation tumour scores.",
+    "confirmation_acceptance": "All eight planned patients evaluated; mean Dice gain >= 0.02; at least 6/8 Dice do not decrease (tolerance 1e-6); no patient Dice drops by more than 0.10; report ASSD/HD95 tradeoffs.",
+    "scope_of_acceptance": "Course demonstration of measured improvement only; no clinical or 0.95 claim; no auto production promotion. Baseline tumour and broader lesion definitions remain explicit."
+  },
+  "fixed_runtime": {
+    "package": "TotalSegmentator==2.18.0",
+    "gpu": "idle device selected by current utilization/memory and bound UUID",
+    "threads": 4,
+    "resampling_and_saving_threads": 1,
+    "nnUNet_compile": false,
+    "seed": 20261103,
+    "inference_timeout_seconds": 1800,
+    "geometry": "Original source affine, including flagged case 45; never invent spacing."
+  },
+  "recording": "New output directory; immutable plan; code copy and hashes; input/weight hashes; effective settings; raw neural masks; every derived mask; per-patient scores; failures; selection before confirmation; environment and commands. New data/checkpoints/predictions on server only."
+}

@@ -1,0 +1,134 @@
+{
+  "experiment_id": "OPT-LIVER-014",
+  "status": "completed",
+  "patients": [
+    {
+      "stage": "baseline",
+      "patient": 35,
+      "status": "ok",
+      "directory": "/home/ma/med3d-member1/results/opt-liver-014-frozen-audit-v1/baseline/liver_35",
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          2
+        ],
+        "prediction_voxels": 71212,
+        "truth_voxels": 20318,
+        "prediction_volume_mm3": 71212.0,
+        "truth_volume_mm3": 20318.0,
+        "dice": 0.0,
+        "iou": 0.0,
+        "assd_mm": 80.40458280295367,
+        "hd95_mm": 111.46748404803976,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "prediction_sha256": "65e154d1ee6767b7f6a773307e8ed315a80ebcbabf6f06143e81cde874f08e05",
+      "image_sha256": "0dcb4b3cff4ba7517ab6ad1a7d94e6828c5f7bdbfaa751600a2e0fd2c60cbcd5",
+      "truth_sha256": "bbe4be30806c5ab50685a55549ee0f3cc6d7e1c6003ac53570986eea876d63ab"
+    },
+    {
+      "stage": "baseline",
+      "patient": 73,
+      "status": "ok",
+      "directory": "/home/ma/med3d-member1/results/opt-liver-014-frozen-audit-v1/baseline/liver_73",
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          2
+        ],
+        "prediction_voxels": 447,
+        "truth_voxels": 592,
+        "prediction_volume_mm3": 1617.6535491943357,
+        "truth_volume_mm3": 2142.3957519531245,
+        "dice": 0.5062560153994226,
+        "iou": 0.3389175257731959,
+        "assd_mm": 19.0426681792513,
+        "hd95_mm": 100.48872292329102,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "prediction_sha256": "d3ff529ae22fa499d3c62a3f32e15ee67734236c659269f6348d2d3d4352ef97",
+      "image_sha256": "0bffdc2efe46fcbeb5175a8fcbdb57d181c846b200e5d40d1625b5f2e9b67e10",
+      "truth_sha256": "d8e65a417b3f57bd88d592689c1059a9ce802d7e160bfca46a0a841a26aa9865"
+    },
+    {
+      "stage": "selected",
+      "patient": 35,
+      "status": "ok",
+      "directory": "/home/ma/med3d-member1/results/opt-liver-014-frozen-audit-v1/selected/liver_35",
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          2
+        ],
+        "prediction_voxels": 189810,
+        "truth_voxels": 20318,
+        "prediction_volume_mm3": 189810.0,
+        "truth_volume_mm3": 20318.0,
+        "dice": 0.010327038757328866,
+        "iou": 0.005190319694990983,
+        "assd_mm": 78.26695372484198,
+        "hd95_mm": 119.55354448601346,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "prediction_sha256": "cc9e079e1a03cdf900c28823aac826bb9848953f34d73e00a0050811f57b2ba6",
+      "image_sha256": "0dcb4b3cff4ba7517ab6ad1a7d94e6828c5f7bdbfaa751600a2e0fd2c60cbcd5",
+      "truth_sha256": "bbe4be30806c5ab50685a55549ee0f3cc6d7e1c6003ac53570986eea876d63ab"
+    },
+    {
+      "stage": "selected",
+      "patient": 73,
+      "status": "ok",
+      "directory": "/home/ma/med3d-member1/results/opt-liver-014-frozen-audit-v1/selected/liver_73",
+      "metrics": {
+        "label_id": 1,
+        "prediction_labels": [
+          1
+        ],
+        "truth_labels": [
+          2
+        ],
+        "prediction_voxels": 2112,
+        "truth_voxels": 592,
+        "prediction_volume_mm3": 7643.141601562499,
+        "truth_volume_mm3": 2142.3957519531245,
+        "dice": 0.27071005917159763,
+        "iou": 0.15654405474764757,
+        "assd_mm": 28.79812277818564,
+        "hd95_mm": 99.91835509793268,
+        "status": "ok",
+        "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+      },
+      "prediction_sha256": "a4e26828208dc853b487f8602524157c9b9402e4dc1ba10093bf549b4eb90bc3",
+      "image_sha256": "0bffdc2efe46fcbeb5175a8fcbdb57d181c846b200e5d40d1625b5f2e9b67e10",
+      "truth_sha256": "d8e65a417b3f57bd88d592689c1059a9ce802d7e160bfca46a0a841a26aa9865"
+    }
+  ],
+  "baseline_scores": [
+    0.0,
+    0.5062560153994226
+  ],
+  "selected_scores": [
+    0.010327038757328866,
+    0.27071005917159763
+  ],
+  "error_count": 0,
+  "extra_audit_criterion_met": false,
+  "course_demonstration_criterion_met": false,
+  "original_development_0_65_gate_met": false,
+  "interpretation": "Additional small frozen audit; original failed development gate remains failed.",
+  "independent_final_test": false,
+  "production_label_64_modified": false,
+  "accuracy_0_95_claim": false
+}

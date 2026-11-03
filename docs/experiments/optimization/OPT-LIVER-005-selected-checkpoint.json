@@ -1,0 +1,11 @@
+{
+  "selected_step": 100,
+  "validation_mean_dice": 0.6023718562624917,
+  "validation_scores": [
+    0.46502331778814127,
+    0.7397203947368421
+  ],
+  "checkpoint": "checkpoints/step-0100.pt",
+  "checkpoint_sha256": "e9c2449845fef3cd83dadcd77fe3c0f8a36b4bfed8f776700a43ee73f9200c64",
+  "diagnostic_scores_used_for_selection": false
+}

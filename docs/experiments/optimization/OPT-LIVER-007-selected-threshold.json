@@ -1,0 +1,68 @@
+{
+  "threshold": 0.05,
+  "validation": {
+    "threshold": 0.05,
+    "scores": [
+      0.5205696202531646,
+      0.7063529411764706
+    ],
+    "mean_dice": 0.6134612807148176,
+    "no_parent_regression": true,
+    "patients": [
+      {
+        "patient": 63,
+        "threshold": 0.05,
+        "metrics": {
+          "label_id": 1,
+          "prediction_labels": [
+            1
+          ],
+          "truth_labels": [
+            2
+          ],
+          "prediction_voxels": 576,
+          "truth_voxels": 688,
+          "prediction_volume_mm3": 1578.0856333676684,
+          "truth_volume_mm3": 1884.935617633604,
+          "dice": 0.5205696202531646,
+          "iou": 0.3518716577540107,
+          "assd_mm": 5.917236933356622,
+          "hd95_mm": 52.12121798764091,
+          "status": "ok",
+          "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+        },
+        "prediction_sha256": "cbf9726685f49cfe6c04587319d7f8f212372315d3c47f92019fe38379e2f9da",
+        "image_sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3",
+        "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c"
+      },
+      {
+        "patient": 66,
+        "threshold": 0.05,
+        "metrics": {
+          "label_id": 1,
+          "prediction_labels": [
+            1
+          ],
+          "truth_labels": [
+            2
+          ],
+          "prediction_voxels": 1917,
+          "truth_voxels": 2333,
+          "prediction_volume_mm3": 4871.226906579747,
+          "truth_volume_mm3": 5928.311097052973,
+          "dice": 0.7063529411764706,
+          "iou": 0.5460167333575846,
+          "assd_mm": 3.585132968296413,
+          "hd95_mm": 44.12922617754635,
+          "status": "ok",
+          "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+        },
+        "prediction_sha256": "b3a18686c11302dec0ee0ed0c0edec564982cc085e06e8a50fdffe45e8e9f88d",
+        "image_sha256": "87790bc9e2e24c7136555b43f1f1e0997c59173509132406c1f7bbc0a2cde888",
+        "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29"
+      }
+    ]
+  },
+  "checkpoint_sha256": "3966a761f8d68743c32beeb07d5b12f3dd446276eb8b9ce3da2709c338fe05a4",
+  "diagnostics_used_for_selection": false
+}

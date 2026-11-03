@@ -1,0 +1,28 @@
+{
+  "experiment_id": "OPT-LIVER-014",
+  "registered_date": "2026-11-03",
+  "purpose": "Additional frozen audit after bounded development reached a plateau. Stop validation tuning. This audit does not relax or pass the failed0.65 development gate of003-013.",
+  "parent_study": "opt-liver-006-expanded-v1",
+  "parent_result_sha256": "daf97ed76af23aafe0f38fe3bc6ae85d95b636f4aece1e7c122899df87977385",
+  "patients": [
+    35,
+    73
+  ],
+  "baseline": {
+    "checkpoint": "checkpoints/step-0000.pt",
+    "checkpoint_sha256": "e2289e9d9274faee569fb7b08d964158992ae5765e2ef1830e434e7d051e287e",
+    "selected_step": 0
+  },
+  "selected": {
+    "checkpoint": "checkpoints/step-0100.pt",
+    "checkpoint_sha256": "3966a761f8d68743c32beeb07d5b12f3dd446276eb8b9ce3da2709c338fe05a4",
+    "selected_step": 100
+  },
+  "selection_reason": "006 is the fixed unmodified12-patient prototype with both original validation cases improved; do not choose the numerically best postprocessing with worse boundary metrics. No postprocessing, calibration or tuning after this audit.",
+  "patient_selection": "Next two smallest compressed image members35/73 after the first18 in the previously complete TAR index. Predeclared in007 before any of their scores or images opened by this workflow; neither used for training or validation. Pretraining overlap remains unknown.",
+  "sources": "scripts/liver_confirmation_sources.json",
+  "source_checks": "Pinned upstream revision, TAR header, HTTP Content-Range, size, gzip CRC and first-download SHA256 pinned before any scoring. No images or weights returned locally.",
+  "extra_audit_acceptance": "Both processed, both Dice>=same-pipeline original591 checkpoint0; mean gain>=0.02, each selected Dice>=0.5. No adjustment after observing outcomes. Report boundaries and failures.",
+  "overall_course_gate": "False: original0.65 development requirement has not been met. Keep this distinct from the additional audit result even if the audit passes.",
+  "limits": "Small descriptive audit, adaptive development, pretraining overlap unknown, no independent-final-test or clinical claim. Known45 failure and prior44/1 regression remain visible. Production label64 unchanged."
+}

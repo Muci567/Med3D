@@ -1,0 +1,82 @@
+{
+  "experiment_id": "OPT-LIVER-013",
+  "registered_date": "2026-11-03",
+  "goal": "Test a bounded confidence filter against distant false-positive components. Preserve small confident components; no component-size deletion. All missed tumour outcomes retained.",
+  "prepared_study": "opt-liver-006-expanded-v1",
+  "validation_patients": [
+    63,
+    66
+  ],
+  "known_diagnostic_patients": [
+    0,
+    45,
+    44,
+    1
+  ],
+  "weights": {
+    "expanded": {
+      "study": "opt-liver-006-expanded-v1",
+      "checkpoint": "checkpoints/step-0100.pt",
+      "sha256": "3966a761f8d68743c32beeb07d5b12f3dd446276eb8b9ce3da2709c338fe05a4"
+    },
+    "small": {
+      "study": "opt-liver-003-finetune-v1",
+      "checkpoint": "checkpoints/step-0100.pt",
+      "sha256": "22d4d843be4d3485c62a646ca2878c652ee6075907fbf4aad7530371de8bf593"
+    }
+  },
+  "sources": [
+    "expanded-raw"
+  ],
+  "candidates": {
+    "mean-0.00": [
+      "expanded-raw"
+    ],
+    "mean-0.60": [
+      "expanded-raw"
+    ],
+    "mean-0.80": [
+      "expanded-raw"
+    ],
+    "mean-0.90": [
+      "expanded-raw"
+    ],
+    "mean-0.95": [
+      "expanded-raw"
+    ],
+    "mean-0.99": [
+      "expanded-raw"
+    ]
+  },
+  "thresholds": [
+    0.5
+  ],
+  "selection": "Highest validation macro Dice with neither below parent006. Ties prefer higher minimum, threshold closest0.5, candidate name, boundary name. Same original absolute acceptance gate; freeze before diagnostics and fresh confirmation.",
+  "course_validation_acceptance": "Same previously registered absolute floor: mean>=0.65, each>=0.5, mean gain>=0.03 and each no lower than original591 step0; also neither below parent006 argmax. Boundary ASSD/HD95 are always reported, including regressions.",
+  "fresh_confirmation": "Only if validation passes: freeze result and register two next patients35/73 selected from prior TAR size index without score inspection; no further selection based on them. Both Dice>=original591 and mean gain>=0.02 and each>=0.5. Reused44/1 are diagnostics only.",
+  "preprocessing": "Unchanged original nnUNet plans, AI liver bbox+20mm, source-grid logits resampling then softmax. Mirror TTA only on axes allowed by the pretrained checkpoint. Arithmetic average of native-space probabilities before threshold. No human annotations used in inference.",
+  "limits": "Repeatedly reused two-case validation, pretrained overlap unknown, no independent-final-test or clinical claim; keep known45 failure. No production label64 modification. All probabilities, weights, images and masks remain server-side.",
+  "boundary_operations": [
+    "raw",
+    "dilate-0.75"
+  ],
+  "reuse_probabilities": {
+    "63/expanded-raw": {
+      "path": "opt-liver-009-ensemble-v1/validation/liver_63/expanded-raw.npy",
+      "sha256": "2d12684f8bb0a2e22701dfd362682e7fca6f90382ed1f94e49dce2b636c281e9"
+    },
+    "66/expanded-raw": {
+      "path": "opt-liver-009-ensemble-v1/validation/liver_66/expanded-raw.npy",
+      "sha256": "650d19fac3a03ccd8b3445f12d65c3f7b87ad9c3ee2975e83b0a595e1e14c731"
+    }
+  },
+  "operations": "Native ROI foreground probability>0.5; 26-neighbour components retained only if mean foreground probability>=fixed candidate threshold. No dependence on component size or human mask. Then raw or native0.75mm dilation. Mean0 reproduces raw baseline. Negative results and new false negatives kept.",
+  "component_mean_thresholds": {
+    "mean-0.00": 0,
+    "mean-0.60": 0.6,
+    "mean-0.80": 0.8,
+    "mean-0.90": 0.9,
+    "mean-0.95": 0.95,
+    "mean-0.99": 0.99
+  }
+}

@@ -1,0 +1,172 @@
+{
+  "audit_date": "2026-11-03",
+  "canonical_url": "https://msd-for-monai.s3-us-west-2.amazonaws.com/Task03_Liver.tar",
+  "canonical_reference": "https://github.com/Project-MONAI/MONAI/blob/dev/monai/apps/datasets.py",
+  "archive_md5_published_by_MONAI": "a90ec6c4aa7f6a3d087205e23d4e6397",
+  "full_archive_md5_verified": false,
+  "s3_etag": "\"288b95e0d9ead5215f43f2aa9d786f2e-3449\"",
+  "archive_bytes": 28925891584,
+  "method": "Read exact TAR member header and65536-byte gzip prefix into memory only; parse NIfTI header, no image files written locally. Does not validate whole archive checksum or gzip trailer.",
+  "patients": [
+    {
+      "patient": 35,
+      "tar_member": "Task03_Liver/imagesTr/liver_35.nii.gz",
+      "tar_size": 35846021,
+      "content_range": "bytes 19332102144-19332168191/28925891584",
+      "compressed_prefix_bytes": 65536,
+      "compressed_prefix_sha256": "21b14d823c4f772933cf1bfabbb4e24402de063fa8e7053ecdb7e234a165af6a",
+      "nifti_header_sha256": "0aad75e6ccf7408f2caef95241003cafd14479fa7ff66be9df853066724b7f0b",
+      "shape": [
+        512,
+        512,
+        124
+      ],
+      "spacing": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "sform_code": 2,
+      "qform_code": 2,
+      "best_affine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "nifti_units": [
+        "mm",
+        "sec"
+      ],
+      "server_compressed_prefix_sha256": "21b14d823c4f772933cf1bfabbb4e24402de063fa8e7053ecdb7e234a165af6a",
+      "compressed_prefix_matches_server": true
+    },
+    {
+      "patient": 45,
+      "tar_member": "Task03_Liver/imagesTr/liver_45.nii.gz",
+      "tar_size": 23075884,
+      "content_range": "bytes 7875951616-7876017663/28925891584",
+      "compressed_prefix_bytes": 65536,
+      "compressed_prefix_sha256": "042bf38e5c397741a28d6225a21280d79444d6fb2f87b6e3ceeb59f7b915ff05",
+      "nifti_header_sha256": "f7f8bcdb6ad300d64365860d22fa8540a66af207983c14ca55489dcc92742601",
+      "shape": [
+        512,
+        512,
+        74
+      ],
+      "spacing": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "sform_code": 2,
+      "qform_code": 2,
+      "best_affine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "nifti_units": [
+        "mm",
+        "sec"
+      ],
+      "server_compressed_prefix_sha256": "042bf38e5c397741a28d6225a21280d79444d6fb2f87b6e3ceeb59f7b915ff05",
+      "compressed_prefix_matches_server": true
+    },
+    {
+      "patient": 73,
+      "tar_member": "Task03_Liver/imagesTr/liver_73.nii.gz",
+      "tar_size": 35848927,
+      "content_range": "bytes 8787838464-8787904511/28925891584",
+      "compressed_prefix_bytes": 65536,
+      "compressed_prefix_sha256": "f0e6b16bde53f3a052a259d9232dda83e9a0c43dd48f5592629d9c350e28d548",
+      "nifti_header_sha256": "5d722674fb009df73c3f5f4d2a59327088544630318630740b9dd86db3025a66",
+      "shape": [
+        512,
+        512,
+        121
+      ],
+      "spacing": [
+        0.951171875,
+        0.951171875,
+        4.0
+      ],
+      "sform_code": 1,
+      "qform_code": 2,
+      "best_affine": [
+        [
+          0.951171875,
+          0.0,
+          0.0,
+          -241.0244140625
+        ],
+        [
+          0.0,
+          0.951171875,
+          0.0,
+          -38.0244140625
+        ],
+        [
+          0.0,
+          0.0,
+          4.0,
+          829.5
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "nifti_units": [
+        "mm",
+        "sec"
+      ],
+      "server_compressed_prefix_sha256": "f0e6b16bde53f3a052a259d9232dda83e9a0c43dd48f5592629d9c350e28d548",
+      "compressed_prefix_matches_server": true
+    }
+  ],
+  "interpretation": "Canonical MONAI source also has identity geometry for35/45. This does not establish true scanner spacing. Do not guess geometry or claim proven root cause."
+}

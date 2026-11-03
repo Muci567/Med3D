@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-03",
+  "local": {
+    "command": ".venv/Scripts/python.exe -m pytest backend/tests -q",
+    "passed": 274,
+    "skipped": 1,
+    "warnings": 77,
+    "elapsed_seconds": 60.66,
+    "skip_reason": "Linux-only full experiment driver; separately passed on server"
+  },
+  "server": {
+    "host": "teacher-server",
+    "release": "/home/ma/med3d-member1/releases/20261103-final-verification",
+    "passed": 36,
+    "skipped": 0,
+    "warnings": 8,
+    "elapsed_seconds": 2.89,
+    "raw_receipt": "optimization-server-tests-20261103.json",
+    "raw_receipt_sha256": "463d26213a53580e611421593563df827a05bcbb40ffd11b7aa86cff82f21e02"
+  },
+  "actual_inference": {
+    "receipt": "optimization-inference-acceptance-20261103.json",
+    "same_grid": true,
+    "different_voxels": 0,
+    "sha256_equal": true
+  },
+  "accuracy_gate_met": false,
+  "tests_are_accuracy_evidence": false
+}

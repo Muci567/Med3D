@@ -1,0 +1,72 @@
+{
+  "selected": {
+    "candidate": "mean-0.90",
+    "threshold": 0.5,
+    "boundary": "dilate-0.75",
+    "scores": [
+      0.532648569332355,
+      0.7419497132774592
+    ],
+    "mean_dice": 0.6372991413049072,
+    "patients": [
+      {
+        "patient": 63,
+        "candidate": "mean-0.90",
+        "threshold": 0.5,
+        "boundary": "dilate-0.75",
+        "metrics": {
+          "label_id": 1,
+          "prediction_labels": [
+            1
+          ],
+          "truth_labels": [
+            2
+          ],
+          "prediction_voxels": 675,
+          "truth_voxels": 688,
+          "prediction_volume_mm3": 1849.3191016027363,
+          "truth_volume_mm3": 1884.935617633604,
+          "dice": 0.532648569332355,
+          "iou": 0.363,
+          "assd_mm": 6.31235735095826,
+          "hd95_mm": 54.08736984954915,
+          "status": "ok",
+          "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+        },
+        "prediction_sha256": "9e178b2f1e4d8411998baa667d6e6fe1a5a1024de3c5b53bf2aff9ca4ffd09cd",
+        "image_sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3",
+        "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c"
+      },
+      {
+        "patient": 66,
+        "candidate": "mean-0.90",
+        "threshold": 0.5,
+        "boundary": "dilate-0.75",
+        "metrics": {
+          "label_id": 1,
+          "prediction_labels": [
+            1
+          ],
+          "truth_labels": [
+            2
+          ],
+          "prediction_voxels": 2201,
+          "truth_voxels": 2333,
+          "prediction_volume_mm3": 5592.8901519989695,
+          "truth_volume_mm3": 5928.311097052973,
+          "dice": 0.7419497132774592,
+          "iou": 0.5897615708274895,
+          "assd_mm": 3.3268548358030916,
+          "hd95_mm": 44.25613532832886,
+          "status": "ok",
+          "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+        },
+        "prediction_sha256": "ca2013a4c77df862154479233ec66c81faae45831649ce0a89a7ae71c456f9f6",
+        "image_sha256": "87790bc9e2e24c7136555b43f1f1e0997c59173509132406c1f7bbc0a2cde888",
+        "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29"
+      }
+    ],
+    "no_parent_regression": true
+  },
+  "diagnostics_used_for_selection": false
+}

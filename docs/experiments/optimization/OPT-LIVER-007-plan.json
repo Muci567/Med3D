@@ -1,0 +1,19 @@
+{
+  "experiment_id": "OPT-LIVER-007",
+  "registered_date": "2026-11-03",
+  "goal": "Calibrate a fixed expanded-training checkpoint with a bounded native-space foreground probability grid; retain every threshold, boundary metric and failure.",
+  "parent_study": "opt-liver-006-expanded-v1",
+  "parent_result_sha256": "daf97ed76af23aafe0f38fe3bc6ae85d95b636f4aece1e7c122899df87977385",
+  "checkpoint": "checkpoints/step-0100.pt",
+  "checkpoint_sha256": "3966a761f8d68743c32beeb07d5b12f3dd446276eb8b9ce3da2709c338fe05a4",
+  "validation_patients": [63, 66],
+  "known_diagnostic_patients": [0, 45, 44, 1],
+  "probability_thresholds": [0.05, 0.1, 0.15, 0.25, 0.35, 0.5, 0.65, 0.75, 0.85, 0.9, 0.95],
+  "selection": "Highest validation macro Dice among thresholds which do not lower either patient relative to frozen checkpoint argmax. Ties prefer threshold closest to 0.5, then smaller threshold. Freeze before diagnostic scores. No manual edits or truth-dependent spatial operations.",
+  "preprocessing": "Reuse parent AI-liver bbox+20mm and nnUNet data/properties; resample logits with original nnUNet plans, softmax in original ROI grid, strict foreground probability>threshold, restore whole source grid. No spacing changes. Verify unthresholded argmax equals parent mask before opening calibration scores.",
+  "baseline": "Parent original pretrained591 step0 under identical AI ROI pipeline; preserve parent checkpoint argmax as a separate comparison.",
+  "course_validation_acceptance": "Original step0 comparison: both patients do not decrease; mean gain>=0.03, mean>=0.65, each>=0.5. Also neither patient decreases relative to parent selected argmax.",
+  "confirmation": "If validation acceptance succeeds, freeze this result, then register a separate confirmation on next two unseen-by-this-workflow patients35/73 from the existing size-sorted TAR index, selected without prediction scores. Confirm both Dice do not decrease from original591 and mean gain>=0.02, each>=0.5. Do not tune on confirmation. Previously opened44/1 are diagnostics only.",
+  "limits": "Repeatedly reused two-patient validation; pretrained patient overlap unknown; not independent final testing or clinical validation. Known45 failure must remain visible. Do not replace production label64 or claim Dice0.95.",
+  "recording": "New server-only directory, immutable plan, code/input/checkpoint hashes, native probabilities and all masks server-side; text evidence only returned locally. Failures retained."
+}

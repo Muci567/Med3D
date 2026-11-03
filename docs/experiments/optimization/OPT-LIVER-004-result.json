@@ -1,0 +1,409 @@
+{
+  "experiment_id": "OPT-LIVER-004",
+  "status": "completed",
+  "source_checkpoint": {
+    "selected_step": 100,
+    "validation_mean_dice": 0.5964927746933839,
+    "validation_scores": [
+      0.4529721595184349,
+      0.740013389868333
+    ],
+    "checkpoint": "checkpoints/step-0100.pt",
+    "checkpoint_sha256": "22d4d843be4d3485c62a646ca2878c652ee6075907fbf4aad7530371de8bf593",
+    "diagnostic_scores_used_for_selection": false
+  },
+  "baseline_validation": {
+    "step": 0,
+    "stage": "validation",
+    "mean_dice": 0.4451106205884585,
+    "scores": [
+      0.23543400713436385,
+      0.6547872340425532
+    ],
+    "patients": [
+      {
+        "patient": 63,
+        "metrics": {
+          "label_id": 1,
+          "prediction_labels": [
+            1
+          ],
+          "truth_labels": [
+            2
+          ],
+          "prediction_voxels": 153,
+          "truth_voxels": 688,
+          "prediction_volume_mm3": 419.1789963632869,
+          "truth_volume_mm3": 1884.935617633604,
+          "dice": 0.23543400713436385,
+          "iou": 0.1334231805929919,
+          "assd_mm": 9.682032684637967,
+          "hd95_mm": 44.13557047712819,
+          "status": "ok",
+          "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+        },
+        "prediction_sha256": "6f89815ea32992488ab587798975165f2e0a1eb71c983e813447616329607f00",
+        "image_sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3",
+        "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c"
+      },
+      {
+        "patient": 66,
+        "metrics": {
+          "label_id": 1,
+          "prediction_labels": [
+            1
+          ],
+          "truth_labels": [
+            2
+          ],
+          "prediction_voxels": 1427,
+          "truth_voxels": 2333,
+          "prediction_volume_mm3": 3626.1037014550334,
+          "truth_volume_mm3": 5928.311097052973,
+          "dice": 0.6547872340425532,
+          "iou": 0.48675365757216293,
+          "assd_mm": 2.5277234573298357,
+          "hd95_mm": 5.0,
+          "status": "ok",
+          "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+        },
+        "prediction_sha256": "abb6be5bb7160a29b4cc6f67304fdf0c124b5ac453c0e49c41768e256584f8f1",
+        "image_sha256": "87790bc9e2e24c7136555b43f1f1e0997c59173509132406c1f7bbc0a2cde888",
+        "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29"
+      }
+    ]
+  },
+  "candidates": {
+    "raw": {
+      "patients": [
+        {
+          "patient": 63,
+          "operation": "raw",
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 641,
+            "truth_voxels": 688,
+            "prediction_volume_mm3": 1756.168213522006,
+            "truth_volume_mm3": 1884.935617633604,
+            "dice": 0.4529721595184349,
+            "iou": 0.2928015564202335,
+            "assd_mm": 9.860517924604897,
+            "hd95_mm": 56.622938645082485,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "source_prediction_sha256": "6bab93290d704995caeccdae16ef0bb4ee1797999dab40c264385351d40183f9",
+          "ai_liver_sha256": "f7d821672bc7564ac809e48df18282ec5055d8a7ed3c8136bcce20b572035b28",
+          "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c",
+          "output_sha256": "6bab93290d704995caeccdae16ef0bb4ee1797999dab40c264385351d40183f9",
+          "human_mask_used_in_operation": false
+        },
+        {
+          "patient": 66,
+          "operation": "raw",
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2148,
+            "truth_voxels": 2333,
+            "prediction_volume_mm3": 5458.213560424255,
+            "truth_volume_mm3": 5928.311097052973,
+            "dice": 0.740013389868333,
+            "iou": 0.5873184555437477,
+            "assd_mm": 3.8857322580664415,
+            "hd95_mm": 44.112119626633174,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "source_prediction_sha256": "5b5b0361bd3d81bc12feceb7eafb6ff13cfdbffa7c699f140e3eb74fbdef9110",
+          "ai_liver_sha256": "8da6bd309f88ca20a4b9221e5cd5ab5f99089d45a08611f157d7e886da70bdc8",
+          "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29",
+          "output_sha256": "5b5b0361bd3d81bc12feceb7eafb6ff13cfdbffa7c699f140e3eb74fbdef9110",
+          "human_mask_used_in_operation": false
+        }
+      ],
+      "scores": [
+        0.4529721595184349,
+        0.740013389868333
+      ],
+      "eligible": false
+    },
+    "voxel-liver-3mm": {
+      "patients": [
+        {
+          "patient": 63,
+          "operation": "voxel-liver-3mm",
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 641,
+            "truth_voxels": 688,
+            "prediction_volume_mm3": 1756.168213522006,
+            "truth_volume_mm3": 1884.935617633604,
+            "dice": 0.4529721595184349,
+            "iou": 0.2928015564202335,
+            "assd_mm": 9.860517924604897,
+            "hd95_mm": 56.622938645082485,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "source_prediction_sha256": "6bab93290d704995caeccdae16ef0bb4ee1797999dab40c264385351d40183f9",
+          "ai_liver_sha256": "f7d821672bc7564ac809e48df18282ec5055d8a7ed3c8136bcce20b572035b28",
+          "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c",
+          "output_sha256": "6bab93290d704995caeccdae16ef0bb4ee1797999dab40c264385351d40183f9",
+          "human_mask_used_in_operation": false
+        },
+        {
+          "patient": 66,
+          "operation": "voxel-liver-3mm",
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2092,
+            "truth_voxels": 2333,
+            "prediction_volume_mm3": 5315.913765552859,
+            "truth_volume_mm3": 5928.311097052973,
+            "dice": 0.7308474576271187,
+            "iou": 0.5758547008547008,
+            "assd_mm": 3.9347776339060814,
+            "hd95_mm": 44.127696454364454,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "source_prediction_sha256": "5b5b0361bd3d81bc12feceb7eafb6ff13cfdbffa7c699f140e3eb74fbdef9110",
+          "ai_liver_sha256": "8da6bd309f88ca20a4b9221e5cd5ab5f99089d45a08611f157d7e886da70bdc8",
+          "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29",
+          "output_sha256": "543f08fa0c1d3d7d4d1e2883bb9161e769573060259b3732d8a1fb06f15f9fc8",
+          "human_mask_used_in_operation": false
+        }
+      ],
+      "scores": [
+        0.4529721595184349,
+        0.7308474576271187
+      ],
+      "eligible": false
+    },
+    "voxel-liver-6mm": {
+      "patients": [
+        {
+          "patient": 63,
+          "operation": "voxel-liver-6mm",
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 641,
+            "truth_voxels": 688,
+            "prediction_volume_mm3": 1756.168213522006,
+            "truth_volume_mm3": 1884.935617633604,
+            "dice": 0.4529721595184349,
+            "iou": 0.2928015564202335,
+            "assd_mm": 9.860517924604897,
+            "hd95_mm": 56.622938645082485,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "source_prediction_sha256": "6bab93290d704995caeccdae16ef0bb4ee1797999dab40c264385351d40183f9",
+          "ai_liver_sha256": "f7d821672bc7564ac809e48df18282ec5055d8a7ed3c8136bcce20b572035b28",
+          "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c",
+          "output_sha256": "6bab93290d704995caeccdae16ef0bb4ee1797999dab40c264385351d40183f9",
+          "human_mask_used_in_operation": false
+        },
+        {
+          "patient": 66,
+          "operation": "voxel-liver-6mm",
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2148,
+            "truth_voxels": 2333,
+            "prediction_volume_mm3": 5458.213560424255,
+            "truth_volume_mm3": 5928.311097052973,
+            "dice": 0.740013389868333,
+            "iou": 0.5873184555437477,
+            "assd_mm": 3.8857322580664415,
+            "hd95_mm": 44.112119626633174,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "source_prediction_sha256": "5b5b0361bd3d81bc12feceb7eafb6ff13cfdbffa7c699f140e3eb74fbdef9110",
+          "ai_liver_sha256": "8da6bd309f88ca20a4b9221e5cd5ab5f99089d45a08611f157d7e886da70bdc8",
+          "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29",
+          "output_sha256": "5b5b0361bd3d81bc12feceb7eafb6ff13cfdbffa7c699f140e3eb74fbdef9110",
+          "human_mask_used_in_operation": false
+        }
+      ],
+      "scores": [
+        0.4529721595184349,
+        0.740013389868333
+      ],
+      "eligible": false
+    },
+    "component-touches-liver-0mm": {
+      "patients": [
+        {
+          "patient": 63,
+          "operation": "component-touches-liver-0mm",
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 641,
+            "truth_voxels": 688,
+            "prediction_volume_mm3": 1756.168213522006,
+            "truth_volume_mm3": 1884.935617633604,
+            "dice": 0.4529721595184349,
+            "iou": 0.2928015564202335,
+            "assd_mm": 9.860517924604897,
+            "hd95_mm": 56.622938645082485,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "source_prediction_sha256": "6bab93290d704995caeccdae16ef0bb4ee1797999dab40c264385351d40183f9",
+          "ai_liver_sha256": "f7d821672bc7564ac809e48df18282ec5055d8a7ed3c8136bcce20b572035b28",
+          "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c",
+          "output_sha256": "6bab93290d704995caeccdae16ef0bb4ee1797999dab40c264385351d40183f9",
+          "human_mask_used_in_operation": false
+        },
+        {
+          "patient": 66,
+          "operation": "component-touches-liver-0mm",
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2148,
+            "truth_voxels": 2333,
+            "prediction_volume_mm3": 5458.213560424255,
+            "truth_volume_mm3": 5928.311097052973,
+            "dice": 0.740013389868333,
+            "iou": 0.5873184555437477,
+            "assd_mm": 3.8857322580664415,
+            "hd95_mm": 44.112119626633174,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "source_prediction_sha256": "5b5b0361bd3d81bc12feceb7eafb6ff13cfdbffa7c699f140e3eb74fbdef9110",
+          "ai_liver_sha256": "8da6bd309f88ca20a4b9221e5cd5ab5f99089d45a08611f157d7e886da70bdc8",
+          "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29",
+          "output_sha256": "5b5b0361bd3d81bc12feceb7eafb6ff13cfdbffa7c699f140e3eb74fbdef9110",
+          "human_mask_used_in_operation": false
+        }
+      ],
+      "scores": [
+        0.4529721595184349,
+        0.740013389868333
+      ],
+      "eligible": false
+    },
+    "component-touches-liver-3mm": {
+      "patients": [
+        {
+          "patient": 63,
+          "operation": "component-touches-liver-3mm",
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 641,
+            "truth_voxels": 688,
+            "prediction_volume_mm3": 1756.168213522006,
+            "truth_volume_mm3": 1884.935617633604,
+            "dice": 0.4529721595184349,
+            "iou": 0.2928015564202335,
+            "assd_mm": 9.860517924604897,
+            "hd95_mm": 56.622938645082485,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "source_prediction_sha256": "6bab93290d704995caeccdae16ef0bb4ee1797999dab40c264385351d40183f9",
+          "ai_liver_sha256": "f7d821672bc7564ac809e48df18282ec5055d8a7ed3c8136bcce20b572035b28",
+          "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c",
+          "output_sha256": "6bab93290d704995caeccdae16ef0bb4ee1797999dab40c264385351d40183f9",
+          "human_mask_used_in_operation": false
+        },
+        {
+          "patient": 66,
+          "operation": "component-touches-liver-3mm",
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2148,
+            "truth_voxels": 2333,
+            "prediction_volume_mm3": 5458.213560424255,
+            "truth_volume_mm3": 5928.311097052973,
+            "dice": 0.740013389868333,
+            "iou": 0.5873184555437477,
+            "assd_mm": 3.8857322580664415,
+            "hd95_mm": 44.112119626633174,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "source_prediction_sha256": "5b5b0361bd3d81bc12feceb7eafb6ff13cfdbffa7c699f140e3eb74fbdef9110",
+          "ai_liver_sha256": "8da6bd309f88ca20a4b9221e5cd5ab5f99089d45a08611f157d7e886da70bdc8",
+          "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29",
+          "output_sha256": "5b5b0361bd3d81bc12feceb7eafb6ff13cfdbffa7c699f140e3eb74fbdef9110",
+          "human_mask_used_in_operation": false
+        }
+      ],
+      "scores": [
+        0.4529721595184349,
+        0.740013389868333
+      ],
+      "eligible": false
+    }
+  },
+  "selected": null,
+  "known_diagnostics": null,
+  "course_demonstration_criterion_met": false,
+  "independent_test": false,
+  "production_label_64_modified": false,
+  "accuracy_0_95_claim": false
+}

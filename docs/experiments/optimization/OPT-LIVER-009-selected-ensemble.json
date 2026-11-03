@@ -1,0 +1,69 @@
+{
+  "selected": {
+    "candidate": "expanded-raw",
+    "threshold": 0.1,
+    "scores": [
+      0.5124497991967871,
+      0.7069170430235322
+    ],
+    "mean_dice": 0.6096834211101596,
+    "patients": [
+      {
+        "patient": 63,
+        "candidate": "expanded-raw",
+        "threshold": 0.1,
+        "metrics": {
+          "label_id": 1,
+          "prediction_labels": [
+            1
+          ],
+          "truth_labels": [
+            2
+          ],
+          "prediction_voxels": 557,
+          "truth_voxels": 688,
+          "prediction_volume_mm3": 1526.0307253225544,
+          "truth_volume_mm3": 1884.935617633604,
+          "dice": 0.5124497991967871,
+          "iou": 0.3444924406047516,
+          "assd_mm": 5.848834121164177,
+          "hd95_mm": 51.92741087368801,
+          "status": "ok",
+          "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+        },
+        "prediction_sha256": "280518b96e25c0c33700ded135be972e1bc82251182cbde5cc3af58bcc0d4ee4",
+        "image_sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3",
+        "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c"
+      },
+      {
+        "patient": 66,
+        "candidate": "expanded-raw",
+        "threshold": 0.1,
+        "metrics": {
+          "label_id": 1,
+          "prediction_labels": [
+            1
+          ],
+          "truth_labels": [
+            2
+          ],
+          "prediction_voxels": 1874,
+          "truth_voxels": 2333,
+          "prediction_volume_mm3": 4761.96099266064,
+          "truth_volume_mm3": 5928.311097052973,
+          "dice": 0.7069170430235322,
+          "iou": 0.5466911764705882,
+          "assd_mm": 3.426776374864768,
+          "hd95_mm": 43.716623347810476,
+          "status": "ok",
+          "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+        },
+        "prediction_sha256": "c2bac16da07d7f434aee8b23281112411dd03f31465d5f502850d8ab47156c63",
+        "image_sha256": "87790bc9e2e24c7136555b43f1f1e0997c59173509132406c1f7bbc0a2cde888",
+        "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29"
+      }
+    ],
+    "no_parent_regression": true
+  },
+  "diagnostics_used_for_selection": false
+}

@@ -3,9 +3,12 @@
 The liver-lesion candidate is not registered as project tumour label 64.
 """
 import argparse
+from contextlib import nullcontext
 from importlib.metadata import version
 import os
 from pathlib import Path
+import random
+from unittest.mock import patch
 
 import nibabel as nib
 import numpy as np
@@ -22,10 +25,17 @@ VARIANTS = {
     "candidate-591": {"task": "liver_lesions", "model_id": 591, "crop_model_id": 297,
                       "upstream_target": "liver_lesions", "upstream_label": 1},
 }
+INFERENCE_MODES = {
+    "standard": {"tta": False, "higher_order_resampling": False},
+    "tta": {"tta": True, "higher_order_resampling": False},
+    "logits": {"tta": False, "higher_order_resampling": True},
+    "tta-logits": {"tta": True, "higher_order_resampling": True},
+}
 
 
-def infer(image, output, cache, variant, *, device="gpu"):
+def infer(image, output, cache, variant, *, device="gpu", mode="standard", seed=20261103):
     spec = VARIANTS[variant]
+    settings = INFERENCE_MODES[mode]
     output, cache = Path(output).resolve(), Path(cache).resolve()
     if output.exists():
         raise FileExistsError(output)
@@ -35,6 +45,10 @@ def infer(image, output, cache, variant, *, device="gpu"):
     from totalsegmentator.config import setup_totalseg, set_config_key
     from totalsegmentator.map_to_binary import class_map
     from totalsegmentator.python_api import get_task_config, totalsegmentator
+    import torch
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)
     setup_totalseg()
     set_config_key("send_usage_stats", False)
     config = get_task_config(spec["task"], fast=False, quiet=True, robust_crop=False)
@@ -54,6 +68,7 @@ def infer(image, output, cache, variant, *, device="gpu"):
         raise ValueError("Expected original CT in HU.")
     output.mkdir(parents=True, exist_ok=False)
     provenance = {"variant": variant, **spec, "input_sha256": sha256_file(image), "weights": weights,
+                  "mode": mode, "inference_settings": settings, "seed": seed,
                   "effective_upstream_config": config, "device": device, "fast": False,
                   "upstream_labels": {str(k): v for k, v in class_map[spec["task"]].items()},
                   "postprocessing": "none; experimental binary label mapping only",
@@ -61,8 +76,23 @@ def infer(image, output, cache, variant, *, device="gpu"):
     write_json(output / "attempt.json", provenance)
     source = nib.Nifti1Image(volume.data.astype(np.float32), volume.affine)
     source.header.set_xyzt_units("mm")
-    raw = totalsegmentator(source, output=None, ml=True, task=spec["task"], fast=False,
-                          device=device, quiet=True, nr_thr_resamp=1, nr_thr_saving=1)
+    # The public API imports this function inside totalsegmentator(), not as
+    # a python_api module attribute. Patch its defining module process-locally.
+    if settings["tta"]:
+        import totalsegmentator.nnunet as upstream_nn
+        original = upstream_nn.nnUNet_predict_image
+
+    def with_final_tta(*args, **kwargs):
+        identifier = kwargs.get("task_id", args[2] if len(args) > 2 else None)
+        if identifier == spec["model_id"]:
+            kwargs["tta"] = True
+        return original(*args, **kwargs)
+
+    context = patch.object(upstream_nn, "nnUNet_predict_image", with_final_tta) if settings["tta"] else nullcontext()
+    extra = {"higher_order_resampling": True} if settings["higher_order_resampling"] else {}
+    with context:
+        raw = totalsegmentator(source, output=None, ml=True, task=spec["task"], fast=False,
+                              device=device, quiet=True, nr_thr_resamp=1, nr_thr_saving=1, **extra)
     prediction = ImageVolume(raw.get_fdata(dtype=np.float32), raw.affine, kind="label")
     assert_same_grid(volume, prediction)
     if (not np.isfinite(prediction.data).all() or not np.equal(prediction.data, np.rint(prediction.data)).all()
@@ -85,5 +115,6 @@ if __name__ == "__main__":
     parser.add_argument("--cache", type=Path, required=True)
     parser.add_argument("--variant", choices=list(VARIANTS), required=True)
     parser.add_argument("--device", choices=["gpu", "cpu"], default="gpu")
+    parser.add_argument("--mode", choices=list(INFERENCE_MODES), default="standard")
     args = parser.parse_args()
-    infer(args.image, args.output, args.cache, args.variant, device=args.device)
+    infer(args.image, args.output, args.cache, args.variant, device=args.device, mode=args.mode)

@@ -1,0 +1,163 @@
+{
+  "server_study": "teacher-server:/home/ma/med3d-member1/results/opt-liver-006-inference-acceptance-v1",
+  "receipts": {
+    "label.json": {
+      "scope": "experimental checkpoint output, separate from production label catalog",
+      "labels": {
+        "0": {
+          "name": "background"
+        },
+        "1": {
+          "name": "liver_tumor_candidate",
+          "display_name": "肝肿瘤候选，需人工确认"
+        }
+      }
+    },
+    "run.json": {
+      "algorithm": "supervised-liver-tumour-prototype",
+      "source_study": "/home/ma/med3d-member1/results/opt-liver-006-expanded-v1",
+      "source_study_plan_sha256": "ab8c0e995a668f28d5b40c608fdf6d15c81d379f42c9383362185d6f0774eeeb",
+      "checkpoint_sha256": "3966a761f8d68743c32beeb07d5b12f3dd446276eb8b9ce3da2709c338fe05a4",
+      "selected_step": 100,
+      "input_sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3",
+      "human_annotation_input": false,
+      "crop_margin_mm": 20,
+      "production_label_64_modified": false,
+      "accuracy_for_this_patient": null,
+      "independent_clinical_validation": false,
+      "status": "success",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "raw_probabilities_threshold": "two-class argmax, no tuned threshold",
+      "source_grid_restored": true,
+      "files": {
+        "mask.nii.gz": "e7872991bc45ac45a99a307ecd938736d650f67d026d63f635ba439f32c593a5",
+        "label.json": "7af80fac35611705f036f4e38f5c61938fa94a1d4a7575a1bb28c52a06115123",
+        "quality.json": "f20afb0333b0b93cf8b6c02d0d7efc2cc31f6adb06e9ab3fbcff994147e7d1ed"
+      }
+    },
+    "quality.json": {
+      "empty_result": false,
+      "manual_review_required": true,
+      "source_grid_restored": true,
+      "source_geometry": {
+        "shape": [
+          512,
+          512,
+          104
+        ],
+        "axis_order": "xyz",
+        "coordinate_system": "RAS",
+        "length_unit": "mm",
+        "spacing": [
+          0.7402340173721313,
+          0.7402340173721313,
+          5.0
+        ],
+        "origin": [
+          -173.95957946777344,
+          -188.75958251953125,
+          -593.75
+        ],
+        "direction": [
+          [
+            1.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "affine": [
+          [
+            0.7402340173721313,
+            0.0,
+            0.0,
+            -173.95957946777344
+          ],
+          [
+            0.0,
+            0.7402340173721313,
+            0.0,
+            -188.75958251953125
+          ],
+          [
+            0.0,
+            0.0,
+            5.0,
+            -593.75
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "kind": "image",
+        "modality": "CT",
+        "intensity_unit": "HU",
+        "history": [
+          {
+            "op": "read_nifti",
+            "params": {
+              "header_spatial_unit": "mm",
+              "assumed_mm": false,
+              "spatial_scale_to_mm": 1,
+              "modality_declared_by_caller": "CT"
+            }
+          }
+        ]
+      },
+      "identity_geometry": false,
+      "geometry_note": null,
+      "empty_result_note": "An empty AI result does not establish absence of tumour."
+    },
+    "attempt.json": {
+      "algorithm": "supervised-liver-tumour-prototype",
+      "source_study": "/home/ma/med3d-member1/results/opt-liver-006-expanded-v1",
+      "source_study_plan_sha256": "ab8c0e995a668f28d5b40c608fdf6d15c81d379f42c9383362185d6f0774eeeb",
+      "checkpoint_sha256": "3966a761f8d68743c32beeb07d5b12f3dd446276eb8b9ce3da2709c338fe05a4",
+      "selected_step": 100,
+      "input_sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3",
+      "human_annotation_input": false,
+      "crop_margin_mm": 20,
+      "production_label_64_modified": false,
+      "accuracy_for_this_patient": null,
+      "independent_clinical_validation": false
+    },
+    "acceptance.json": {
+      "patient": 63,
+      "same_grid": true,
+      "different_voxels": 0,
+      "source_mask_sha256": "e7872991bc45ac45a99a307ecd938736d650f67d026d63f635ba439f32c593a5",
+      "new_mask_sha256": "e7872991bc45ac45a99a307ecd938736d650f67d026d63f635ba439f32c593a5",
+      "checkpoint_sha256": "3966a761f8d68743c32beeb07d5b12f3dd446276eb8b9ce3da2709c338fe05a4",
+      "human_reference_used_in_inference": false,
+      "production_label_64_modified": false
+    }
+  },
+  "receipt_sha256": {
+    "label.json": "7af80fac35611705f036f4e38f5c61938fa94a1d4a7575a1bb28c52a06115123",
+    "run.json": "56c805772ba07b1a90171f9d43333c85a574f1d802f4e247fa4e93b03e8fe3a4",
+    "quality.json": "f20afb0333b0b93cf8b6c02d0d7efc2cc31f6adb06e9ab3fbcff994147e7d1ed",
+    "attempt.json": "f7b6324613cc6d634e004cb0d73d5463b946724ac2a8c89865b1c7422497e065",
+    "acceptance.json": "09a5254b369b93c1e7ef6ccdb8a59f2da3c936f0f1aac643e13ffa1683b09c04"
+  },
+  "tested_code_sha256": {
+    "scripts/predict_tuned_liver.py": "86a320b9f98630309d8e1f62379fe98082d307e93902b4af9bb6e6f43d5945fd",
+    "backend/liver_refinement.py": "7118619de4a9c5e2de6b0aaa4853fff2371b2e9ed893928284629ccbab0d0de6"
+  },
+  "new_local_image_or_checkpoint_files": false
+}

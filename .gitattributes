@@ -6,3 +6,17 @@
 /scripts/compare_liver_models.py text eol=lf
 /scripts/infer_liver_candidate.py text eol=lf
 /.gitattributes text eol=lf
+/backend/liver_refinement.py text eol=lf
+/backend/tests/test_liver_refinement.py text eol=lf
+/backend/tests/test_liver_finetune.py text eol=lf
+/backend/tests/test_adaptation_sources.py text eol=lf
+/scripts/run_liver_refinement.py text eol=lf
+/scripts/finetune_liver.py text eol=lf
+/scripts/refine_tuned_liver.py text eol=lf
+/scripts/fetch_liver_adaptation.py text eol=lf
+/scripts/liver_adaptation_sources.json text eol=lf
+/scripts/predict_tuned_liver.py text eol=lf
+/scripts/calibrate_tuned_liver.py text eol=lf
+/scripts/ensemble_tuned_liver.py text eol=lf
+/scripts/audit_frozen_liver.py text eol=lf
+/scripts/liver_confirmation_sources.json text eol=lf

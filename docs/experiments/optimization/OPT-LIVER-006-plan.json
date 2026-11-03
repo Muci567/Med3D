@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "OPT-LIVER-006",
+  "registered_date": "2026-11-03",
+  "goal": "Broaden supervised training after small-cohort overfitting, then confirm a frozen checkpoint on two additional preselected patients.",
+  "dataset": {
+    "source_manifest": "scripts/liver_adaptation_sources.json",
+    "verified_source_manifest": "data/msd_liver/adaptation-source-verified.json",
+    "train_patients": [54, 77, 53, 72, 31, 75, 74, 41, 42, 37, 46, 71],
+    "validation_patients": [63, 66],
+    "known_diagnostic_patients": [0, 45],
+    "confirmation_patients": [44, 1],
+    "selection": "Original train/validation/diagnostic split retained. Add next eight smallest compressed CT members from prior complete TAR index: six train, two confirmation. No selection using prediction scores.",
+    "new_data_hashes": "Exact pinned TAR header, Content-Range, size and gzip CRC validated; first-download image/label SHA256 pinned in verified source manifest BEFORE training starts; effective experiment plan records its hash.",
+    "pretrained_training_patient_overlap": "unknown",
+    "independent_final_test": false,
+    "validation_reuse": "Validation63/66 reused adaptively across recorded experiments; no unseen-final-test claim.",
+    "annotation": "Human MSD label2 -> binary foreground1; normal liver label1 -> background0"
+  },
+  "initialization": {
+    "model": "Original Dataset591_ct_liver_lesions_842subj, nnUNetTrainer/3d_fullres_high/fold0",
+    "checkpoint_sha256": "a9cd19c9199663152ace71a32b212b2d8846cff865f9f7654891ee71bf523194",
+    "reuse_preprocessing_study": "opt-liver-003-finetune-v1",
+    "resume_optimizer": false
+  },
+  "preprocessing": "Unchanged AI model297 liver bbox plus20mm, original nnUNet plans; full native truth denominator including crop misses; no human-derived crop or spacing guessing.",
+  "training": {
+    "seed": 20261103,
+    "steps": 1000,
+    "patch_size_zyx": [32, 128, 128],
+    "batch_size": 1,
+    "optimizer": "AdamW",
+    "learning_rate": 0.00003,
+    "weight_decay": 0.00001,
+    "trainable_parameters": "all network parameters",
+    "foreground_ce_weight": 2,
+    "loss": "foreground soft Dice plus weighted cross entropy [background1,tumour2]",
+    "foreground_sampling_probability": 0.67,
+    "augmentation": "Original flips and z-axis scale augmentation from OPT-LIVER-003",
+    "mixed_precision": "CUDA float16 autocast with GradScaler",
+    "gradient_clip_norm": 12,
+    "validation_steps": [0, 100, 200, 400, 600, 800, 1000],
+    "checkpoint_selection": "Maximum macro native-space validation63/66 Dice; ties retain earlier checkpoint. Freeze checkpoint before any new confirmation tumour score is opened.",
+    "time_limit_seconds": 2400
+  },
+  "course_demonstration_acceptance": {
+    "validation": "Both validation patients Dice>=original same-pipeline step0; macro gain>=0.03; macro>=0.65; each>=0.5",
+    "confirmation": "Both preselected patients44/1 evaluated successfully against original model through identical preprocessing, neither Dice decreases and mean gain>=0.02; each selected-model Dice>=0.5. No selection or threshold adjustment after seeing these scores.",
+    "known_diagnostics": "Always report0/45 after selection, including failures, original008 comparison and case45 identity-geometry uncertainty. A course-ready demonstration does not mean every patient is reliable.",
+    "independent_final_test": false,
+    "production_label_64_modified": false,
+    "accuracy_0_95_claim": false
+  },
+  "recording": "Immutable plan/code/input and source hashes; all data/checkpoints/predictions stay server-side; full training/validation curves and best/final checkpoint states; frozen selection before confirmation; every patient score, regression and failure; no automatic deployment."
+}

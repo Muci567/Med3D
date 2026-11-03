@@ -1,0 +1,6 @@
+{
+  "experiment_id": "OPT-LIVER-007",
+  "status": "failed",
+  "error": "Recomputed argmax differs from the pinned parent; stop rather than compare a changed pipeline.",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/ma/med3d-member1/releases/20261103-calibration/scripts/calibrate_tuned_liver.py\", line 124, in run\n    diagnostics = ([assess(p, [selection[\"threshold\"]], \"known-diagnostics\") for p in plan[\"known_diagnostic_patients\"]]\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/ma/med3d-member1/releases/20261103-calibration/scripts/calibrate_tuned_liver.py\", line 84, in assess\n    raise ValueError(\"Recomputed argmax differs from the pinned parent; stop rather than compare a changed pipeline.\")\nValueError: Recomputed argmax differs from the pinned parent; stop rather than compare a changed pipeline.\n"
+}

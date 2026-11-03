@@ -1,0 +1,72 @@
+{
+  "selected": {
+    "candidate": "raw-average",
+    "threshold": 0.5,
+    "boundary": "dilate-0.75",
+    "scores": [
+      0.5143266475644699,
+      0.7522741696636345
+    ],
+    "mean_dice": 0.6333004086140521,
+    "patients": [
+      {
+        "patient": 63,
+        "candidate": "raw-average",
+        "threshold": 0.5,
+        "boundary": "dilate-0.75",
+        "metrics": {
+          "label_id": 1,
+          "prediction_labels": [
+            1
+          ],
+          "truth_labels": [
+            2
+          ],
+          "prediction_voxels": 708,
+          "truth_voxels": 688,
+          "prediction_volume_mm3": 1939.7302576810923,
+          "truth_volume_mm3": 1884.935617633604,
+          "dice": 0.5143266475644699,
+          "iou": 0.3461909353905497,
+          "assd_mm": 6.741910066326911,
+          "hd95_mm": 53.43865088094424,
+          "status": "ok",
+          "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+        },
+        "prediction_sha256": "a7400da4cf6a5f7444af2e3d61a106213ed851f73e1fd86c94e6dc63a6664cca",
+        "image_sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3",
+        "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c"
+      },
+      {
+        "patient": 66,
+        "candidate": "raw-average",
+        "threshold": 0.5,
+        "boundary": "dilate-0.75",
+        "metrics": {
+          "label_id": 1,
+          "prediction_labels": [
+            1
+          ],
+          "truth_labels": [
+            2
+          ],
+          "prediction_voxels": 2394,
+          "truth_voxels": 2333,
+          "prediction_volume_mm3": 6083.3162307521725,
+          "truth_volume_mm3": 5928.311097052973,
+          "dice": 0.7522741696636345,
+          "iou": 0.6029162427941676,
+          "assd_mm": 3.576074786821338,
+          "hd95_mm": 44.186192695018214,
+          "status": "ok",
+          "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+        },
+        "prediction_sha256": "3fc8a3158d36228807ef923cf7bacb71924c5fb0ed45ac58009da22f2691673f",
+        "image_sha256": "87790bc9e2e24c7136555b43f1f1e0997c59173509132406c1f7bbc0a2cde888",
+        "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29"
+      }
+    ],
+    "no_parent_regression": true
+  },
+  "diagnostics_used_for_selection": false
+}

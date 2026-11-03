@@ -1,0 +1,389 @@
+{
+  "experiment_id": "OPT-LIVER-003",
+  "status": "completed",
+  "selection": {
+    "selected_step": 100,
+    "validation_mean_dice": 0.5964927746933839,
+    "validation_scores": [
+      0.4529721595184349,
+      0.740013389868333
+    ],
+    "checkpoint": "checkpoints/step-0100.pt",
+    "checkpoint_sha256": "22d4d843be4d3485c62a646ca2878c652ee6075907fbf4aad7530371de8bf593",
+    "diagnostic_scores_used_for_selection": false
+  },
+  "validation_curve": [
+    {
+      "step": 0,
+      "stage": "validation",
+      "mean_dice": 0.4451106205884585,
+      "scores": [
+        0.23543400713436385,
+        0.6547872340425532
+      ],
+      "patients": [
+        {
+          "patient": 63,
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 153,
+            "truth_voxels": 688,
+            "prediction_volume_mm3": 419.1789963632869,
+            "truth_volume_mm3": 1884.935617633604,
+            "dice": 0.23543400713436385,
+            "iou": 0.1334231805929919,
+            "assd_mm": 9.682032684637967,
+            "hd95_mm": 44.13557047712819,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "prediction_sha256": "6f89815ea32992488ab587798975165f2e0a1eb71c983e813447616329607f00",
+          "image_sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3",
+          "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c"
+        },
+        {
+          "patient": 66,
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 1427,
+            "truth_voxels": 2333,
+            "prediction_volume_mm3": 3626.1037014550334,
+            "truth_volume_mm3": 5928.311097052973,
+            "dice": 0.6547872340425532,
+            "iou": 0.48675365757216293,
+            "assd_mm": 2.5277234573298357,
+            "hd95_mm": 5.0,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "prediction_sha256": "abb6be5bb7160a29b4cc6f67304fdf0c124b5ac453c0e49c41768e256584f8f1",
+          "image_sha256": "87790bc9e2e24c7136555b43f1f1e0997c59173509132406c1f7bbc0a2cde888",
+          "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29"
+        }
+      ]
+    },
+    {
+      "step": 100,
+      "stage": "validation",
+      "mean_dice": 0.5964927746933839,
+      "scores": [
+        0.4529721595184349,
+        0.740013389868333
+      ],
+      "patients": [
+        {
+          "patient": 63,
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 641,
+            "truth_voxels": 688,
+            "prediction_volume_mm3": 1756.168213522006,
+            "truth_volume_mm3": 1884.935617633604,
+            "dice": 0.4529721595184349,
+            "iou": 0.2928015564202335,
+            "assd_mm": 9.860517924604897,
+            "hd95_mm": 56.622938645082485,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "prediction_sha256": "6bab93290d704995caeccdae16ef0bb4ee1797999dab40c264385351d40183f9",
+          "image_sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3",
+          "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c"
+        },
+        {
+          "patient": 66,
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2148,
+            "truth_voxels": 2333,
+            "prediction_volume_mm3": 5458.213560424255,
+            "truth_volume_mm3": 5928.311097052973,
+            "dice": 0.740013389868333,
+            "iou": 0.5873184555437477,
+            "assd_mm": 3.8857322580664415,
+            "hd95_mm": 44.112119626633174,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "prediction_sha256": "5b5b0361bd3d81bc12feceb7eafb6ff13cfdbffa7c699f140e3eb74fbdef9110",
+          "image_sha256": "87790bc9e2e24c7136555b43f1f1e0997c59173509132406c1f7bbc0a2cde888",
+          "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29"
+        }
+      ]
+    },
+    {
+      "step": 200,
+      "stage": "validation",
+      "mean_dice": 0.49555716479849754,
+      "scores": [
+        0.27048528241845665,
+        0.7206290471785384
+      ],
+      "patients": [
+        {
+          "patient": 63,
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 569,
+            "truth_voxels": 688,
+            "prediction_volume_mm3": 1558.9075093510473,
+            "truth_volume_mm3": 1884.935617633604,
+            "dice": 0.27048528241845665,
+            "iou": 0.15639374425023,
+            "assd_mm": 30.06294955651685,
+            "hd95_mm": 175.72650937595805,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "prediction_sha256": "3759bc166108c83f78ad535ad1c11633abd3e0ab1e9da39ddfc4a88cdcfeb05a",
+          "image_sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3",
+          "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c"
+        },
+        {
+          "patient": 66,
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 1991,
+            "truth_voxels": 2333,
+            "prediction_volume_mm3": 5059.265921231235,
+            "truth_volume_mm3": 5928.311097052973,
+            "dice": 0.7206290471785384,
+            "iou": 0.5632682574114244,
+            "assd_mm": 3.31473122236048,
+            "hd95_mm": 42.631043890890105,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "prediction_sha256": "5cf4cdf83bc1edc1d16ee30bad5c6fd1b0c6f6ea8bdab8f5b01b0d29a58a4002",
+          "image_sha256": "87790bc9e2e24c7136555b43f1f1e0997c59173509132406c1f7bbc0a2cde888",
+          "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29"
+        }
+      ]
+    },
+    {
+      "step": 300,
+      "stage": "validation",
+      "mean_dice": 0.45747443073864436,
+      "scores": [
+        0.21044546850998463,
+        0.7045033929673041
+      ],
+      "patients": [
+        {
+          "patient": 63,
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 614,
+            "truth_voxels": 688,
+            "prediction_volume_mm3": 1682.1954494578965,
+            "truth_volume_mm3": 1884.935617633604,
+            "dice": 0.21044546850998463,
+            "iou": 0.11759656652360514,
+            "assd_mm": 28.964698353421895,
+            "hd95_mm": 58.46386677582814,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "prediction_sha256": "3ed5ca8a34afeeb655d15bf1729233a3aa92367fed29d39b70f6e37173a115ae",
+          "image_sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3",
+          "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c"
+        },
+        {
+          "patient": 66,
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2530,
+            "truth_voxels": 2333,
+            "prediction_volume_mm3": 6428.90144686842,
+            "truth_volume_mm3": 5928.311097052973,
+            "dice": 0.7045033929673041,
+            "iou": 0.5438095238095239,
+            "assd_mm": 7.355988824640044,
+            "hd95_mm": 48.17230099063206,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "prediction_sha256": "31077b27adc6214adeba685fad57a0e9b4f126c144428b2f642b1d59def23f2d",
+          "image_sha256": "87790bc9e2e24c7136555b43f1f1e0997c59173509132406c1f7bbc0a2cde888",
+          "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29"
+        }
+      ]
+    },
+    {
+      "step": 400,
+      "stage": "validation",
+      "mean_dice": 0.4796331414284864,
+      "scores": [
+        0.17288444040036396,
+        0.7863818424566088
+      ],
+      "patients": [
+        {
+          "patient": 63,
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 411,
+            "truth_voxels": 688,
+            "prediction_volume_mm3": 1126.0298529758884,
+            "truth_volume_mm3": 1884.935617633604,
+            "dice": 0.17288444040036396,
+            "iou": 0.0946215139442231,
+            "assd_mm": 30.507223285735193,
+            "hd95_mm": 57.96916581956753,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "prediction_sha256": "6f84b4b08772316c815c4efcaf2766694845f4e80ec2e464563fedd0503a2f08",
+          "image_sha256": "f2c78a19391a3e8e79bd36bdb4829846a65d8d2e192edfd4504c6eed94402aa3",
+          "truth_sha256": "3439cee96a9e1c6587b39b514684dc4ee732d00b6d2edc96fede49120cadeb4c"
+        },
+        {
+          "patient": 66,
+          "metrics": {
+            "label_id": 1,
+            "prediction_labels": [
+              1
+            ],
+            "truth_labels": [
+              2
+            ],
+            "prediction_voxels": 2161,
+            "truth_voxels": 2333,
+            "prediction_volume_mm3": 5491.247441376543,
+            "truth_volume_mm3": 5928.311097052973,
+            "dice": 0.7863818424566088,
+            "iou": 0.647964796479648,
+            "assd_mm": 1.3890409721982497,
+            "hd95_mm": 3.024540288377443,
+            "status": "ok",
+            "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+          },
+          "prediction_sha256": "150a60c8529357c50a5c5b1b0fbff7deb515c2d508a08070b5241f4b92c2ae52",
+          "image_sha256": "87790bc9e2e24c7136555b43f1f1e0997c59173509132406c1f7bbc0a2cde888",
+          "truth_sha256": "ee45fc1a56393b2f433799df59bbabba8edaea4d988b9a1106a9cc4184c12a29"
+        }
+      ]
+    }
+  ],
+  "diagnostics": {
+    "step": 100,
+    "stage": "known-diagnostics",
+    "mean_dice": 0.37836417345967077,
+    "scores": [
+      0.70511187920684,
+      0.05161646771250147
+    ],
+    "patients": [
+      {
+        "patient": 0,
+        "metrics": {
+          "label_id": 1,
+          "prediction_labels": [
+            1
+          ],
+          "truth_labels": [
+            2
+          ],
+          "prediction_voxels": 2906,
+          "truth_voxels": 2591,
+          "prediction_volume_mm3": 7183.41064453125,
+          "truth_volume_mm3": 6404.754638671875,
+          "dice": 0.70511187920684,
+          "iou": 0.5445349817364428,
+          "assd_mm": 2.2081293309437617,
+          "hd95_mm": 5.0,
+          "status": "ok",
+          "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+        },
+        "prediction_sha256": "3af15610fee344941a574bdec52f5ebdac8217a5b5a83221b67691c268bd8705",
+        "image_sha256": "ffc5bbc51875660f7e72a8b3b5391a8b256e3b83edffc7428041a54422d3fec7",
+        "truth_sha256": "8915868143a1f73096c8068f80049c41f09466abce2bb6731f60c3a4e4e2a0cb"
+      },
+      {
+        "patient": 45,
+        "metrics": {
+          "label_id": 1,
+          "prediction_labels": [
+            1
+          ],
+          "truth_labels": [
+            2
+          ],
+          "prediction_voxels": 114919,
+          "truth_voxels": 4539,
+          "prediction_volume_mm3": 114919.0,
+          "truth_volume_mm3": 4539.0,
+          "dice": 0.05161646771250147,
+          "iou": 0.026491944146079485,
+          "assd_mm": 53.35669571186409,
+          "hd95_mm": 156.5822467586923,
+          "status": "ok",
+          "surface_definition": "6-neighbour boundary voxel centres; pooled directed distances"
+        },
+        "prediction_sha256": "26000ccba17ee3d6061cf56ba2cf0209ad8777833d6b747024f406df764661a8",
+        "image_sha256": "b1c37c7bb86bd8364c8ed839625ea6c12488ea07caad724f0206b16ad3ef4d65",
+        "truth_sha256": "32758c831ed05591d423b6cd9b65c021b434a8d9d3c9e97a4430e6bc05f2f5f8"
+      }
+    ]
+  },
+  "course_demonstration_criterion_met": false,
+  "independent_final_test": false,
+  "production_label_64_modified": false,
+  "accuracy_0_95_claim": false,
+  "training_curve_sha256": "01a9b3e33e64771b2bad8ec34b2423553622f0972d6bb6cbc0b6a82ada3a5a8a",
+  "training_steps": 400
+}

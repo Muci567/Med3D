@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "OPT-LIVER-003",
+  "registered_date": "2026-11-03",
+  "goal": "Supervised adaptation of a pretrained liver-lesion network to human MSD tumour label 2 for a candid course demonstration.",
+  "dataset": {
+    "source_manifest": "scripts/liver_validation_sources.json",
+    "train_patients": [54, 77, 53, 72, 31, 75],
+    "validation_patients": [63, 66],
+    "known_diagnostic_patients": [0, 45],
+    "annotation": "human MSD label 2 -> binary tumour 1; human normal liver label 1 -> background 0",
+    "previous_exposure": "0/45 used for model search; other eight previously used for whole-liver work. No confirmation tumour scores opened in OPT-LIVER-002 because no setting qualified.",
+    "pretrained_patient_overlap": "unknown",
+    "independent_final_test": false,
+    "no_patient_crosses_training_and_validation": true
+  },
+  "initialization": {
+    "package": "TotalSegmentator==2.18.0 / nnUNet 2.8.1",
+    "model": "Dataset591_ct_liver_lesions_842subj, nnUNetTrainer / 3d_fullres_high / fold 0",
+    "checkpoint_sha256": "a9cd19c9199663152ace71a32b212b2d8846cff865f9f7654891ee71bf523194",
+    "new_target_definition": "MSD human tumour annotation; original broader liver-lesion ontology must not be silently retained as tumour ground truth.",
+    "production_label_64_modified": false
+  },
+  "preprocessing": {
+    "roi": "AI total fast/model297 liver bounding box plus 20 mm physical margin; no human annotation used to choose crop",
+    "geometry": "Retain original affine. Identity geometry in case45 flagged, never guessed or silently repaired.",
+    "normalization_and_resampling": "Original model's nnUNet plans and preprocessor; crop images and derived binary labels together",
+    "metric_denominator": "Full original human tumour mask, including tumours outside AI crop; all misses retained"
+  },
+  "training": {
+    "seed": 20261103,
+    "steps": 400,
+    "patch_size_zyx": [32, 128, 128],
+    "batch_size": 1,
+    "optimizer": "AdamW",
+    "learning_rate": 0.0001,
+    "weight_decay": 0.00001,
+    "trainable_parameters": "all network parameters",
+    "loss": "binary foreground soft Dice + two-class cross entropy, equal weight",
+    "patient_sampling": "uniform among six training patients",
+    "foreground_sampling_probability": 0.5,
+    "augmentation": "independent random axis flips p=0.5; additional z-axis affine sampling scale uniform[0.5,2.0] p=0.3, same transform on training image/label",
+    "mixed_precision": "CUDA float16 autocast with GradScaler",
+    "gradient_clip_norm": 12,
+    "validation_steps": [0, 100, 200, 300, 400],
+    "validation": "Full AI-ROI sliding-window inference, no mirroring, native-space tumour Dice against full original human mask; validation never backpropagated",
+    "checkpoint_selection": "Maximum macro Dice on validation patients63/66; ties retain earlier checkpoint. No diagnostic score used to select steps.",
+    "time_limit_seconds": 1800
+  },
+  "course_demonstration_acceptance": {
+    "reference": "Step-0 original model through identical ROI/preprocessing/inference pipeline, not a changed crop benchmark",
+    "validation": "Both patients successful; each Dice >= step0; mean Dice gain >=0.03; mean Dice >=0.65; each Dice >=0.5",
+    "diagnostics": "Report cases0/45 after selection, including all regressions and geometry uncertainty. These are known development examples, not independent final tests.",
+    "scope": "If validation criterion is met, demonstrate this measured small-cohort adaptation with explicit failures and manual-review workflow. It does not certify reliable performance on every patient, clinical use or Dice0.95.",
+    "automatic_production_promotion": false
+  },
+  "recording": "New server-only run directory. Immutable plan and hashes; exact source copy; model initialization; input hashes; patient split; seed; commands/environment/GPU; AI crops; derived training masks; all-step loss CSV; every validation score; best/final checkpoints; optimizer/scaler state; selected step before diagnostic scoring; native predictions; failures and adoption conclusion. No new local image, prediction or weight downloads."
+}

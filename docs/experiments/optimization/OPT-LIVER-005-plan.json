@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "OPT-LIVER-005",
+  "registered_date": "2026-11-03",
+  "goal": "Reduce overfitting seen after step100 in OPT-LIVER-003 and improve small-tumour recall with a frozen encoder and weighted supervision.",
+  "dataset": {
+    "source_manifest": "scripts/liver_validation_sources.json",
+    "train_patients": [54, 77, 53, 72, 31, 75],
+    "validation_patients": [63, 66],
+    "known_diagnostic_patients": [0, 45],
+    "annotation": "MSD human tumour label2 -> experimental foreground1; normal liver1 -> background0",
+    "independent_final_test": false,
+    "training_overlap_with_pretrained_data": "unknown",
+    "adaptive_validation_reuse": "The same validation patients select model/parameters across these documented experiments. They are not a held-out final test."
+  },
+  "initialization": {
+    "model": "Dataset591_ct_liver_lesions_842subj / nnUNetTrainer / 3d_fullres_high / fold0",
+    "checkpoint_sha256": "a9cd19c9199663152ace71a32b212b2d8846cff865f9f7654891ee71bf523194",
+    "parent_study": "opt-liver-003-finetune-v1",
+    "parent_checkpoint": "checkpoints/step-0100.pt",
+    "parent_checkpoint_sha256": "22d4d843be4d3485c62a646ca2878c652ee6075907fbf4aad7530371de8bf593",
+    "resume_optimizer": false,
+    "preprocessed_data": "Reuse hash-verified parent training/validation arrays and AI liver crops; no new local data files."
+  },
+  "training": {
+    "seed": 20261103,
+    "steps": 600,
+    "patch_size_zyx": [32, 96, 96],
+    "batch_size": 1,
+    "optimizer": "AdamW",
+    "learning_rate": 0.00003,
+    "weight_decay": 0.00001,
+    "trainable_parameters": "decoder stages and segmentation heads only; encoder frozen and excluded from optimizer",
+    "loss": "foreground soft Dice plus class-weighted cross entropy [background1, tumour5]",
+    "foreground_ce_weight": 5,
+    "foreground_sampling_probability": 0.75,
+    "augmentation": "Same random flips and z-scale augmentation as OPT-LIVER-003; no validation augmentation",
+    "mixed_precision": "CUDA float16 autocast with GradScaler",
+    "gradient_clip_norm": 12,
+    "validation_steps": [0, 50, 100, 200, 400, 600],
+    "checkpoint_selection": "Best macro native-space Dice on unchanged validation63/66, ties choose earlier step. Freeze before diagnostic scoring.",
+    "time_limit_seconds": 1800
+  },
+  "course_demonstration_acceptance": {
+    "reference": "Parent step100 checkpoint evaluated as step0 through identical preprocessing/inference",
+    "validation": "Both patients successful; neither Dice decreases from this parent baseline; macro gain>=0.03; macro Dice>=0.65; each Dice>=0.5",
+    "diagnostics": "Always report known0/45 after checkpoint selection, including comparison with original008 and source geometry uncertainty; no all-patient reliability claim.",
+    "independent_test": false,
+    "production_promotion": false
+  },
+  "preprocessing": "Unchanged original nnUNet plans and AI model297 crop+20mm. Original source geometry retained; no spacing guessing, annotation-guided crop, mask-size filtering or threshold search.",
+  "recording": "Immutable plan/code snapshots; original and parent weight hashes; frozen/trainable parameter counts; input/cache hashes; seed; full loss/validation curves; every checkpoint and optimizer state; best/final weights; checkpoint selection before diagnostics; all failures and negative results. Data, weights, crops and masks stay on server."
+}

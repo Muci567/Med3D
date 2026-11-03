@@ -1,0 +1,36 @@
+{
+  "experiment_id": "OPT-LIVER-011",
+  "registered_date": "2026-11-03",
+  "goal": "Test bounded physical boundary recovery after validation-only error analysis found undersegmentation and full AI-crop coverage. No reference-driven expansion or removal of components.",
+  "parent_study": "opt-liver-006-expanded-v1",
+  "parent_result_sha256": "daf97ed76af23aafe0f38fe3bc6ae85d95b636f4aece1e7c122899df87977385",
+  "candidate_operations": [
+    "raw",
+    "fill-holes",
+    "dilate-0.75",
+    "dilate-1",
+    "dilate-1.5",
+    "dilate-2",
+    "close-0.75",
+    "close-1",
+    "close-1.5",
+    "close-2",
+    "close-1-dilate-0.75"
+  ],
+  "operations": "Native-grid Euclidean ellipsoid radius in millimetres; respect source anisotropy, no guessed spacing. Close is padded to avoid boundary erosion. No component deletion; source masks, labels and all failures retained.",
+  "validation_patients": [
+    63,
+    66
+  ],
+  "known_diagnostic_patients": [
+    0,
+    45,
+    44,
+    1
+  ],
+  "selection": "Among candidates passing original gate and neither below parent raw Dice, maximize minimum patient Dice, then mean Dice, then name. Freeze before known diagnostics.",
+  "course_validation_acceptance": "Mean>=0.65, each>=0.5; mean gain>=0.03 and neither below original591 step0; neither below parent006 argmax. Always report boundary regressions.",
+  "fresh_confirmation": "If validation passes: new35/73 from the next entries in existing compressed-size TAR index, separately preregistered. Freeze operation first. Compare original591 vs same selected pipeline; each no lower, mean gain>=0.02, each>=0.5. No tuning on their scores.",
+  "limits": "Repeated development validation; pretrained patient overlap unknown; 26-neighbour objects used in diagnosis are not clinical lesion counts. Known45 failure retained. No production label64 replacement; no0.95 claim.",
+  "recording": "Immutable plan, original masks, all candidate masks, native geometry, per-patient metrics, checkpoint/source hashes and code snapshot server-side; text evidence returned locally."
+}
