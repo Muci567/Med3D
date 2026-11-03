@@ -1,0 +1,58 @@
+{
+  "schema_version": "1.0",
+  "experiment_id": "OPT-LIVER-001",
+  "created_local_date": "2026-11-03",
+  "status_at_registration": "planned_before_candidate_inference",
+  "goal": "Compare the existing liver tumour pipeline with a dedicated CT liver-lesion pipeline before deciding whether to fine-tune.",
+  "hypothesis": "A dedicated lesion pipeline may improve agreement with the MSD tumour annotation; improvement is not assumed.",
+  "dataset": {
+    "name": "MSD Task03 Liver smoke2",
+    "patients": ["liver_0", "liver_45"],
+    "truth_labels": [2],
+    "normal_liver_label_1_included": false,
+    "source_manifest": "scripts/liver_validation_sources.json",
+    "role": "development_diagnostic",
+    "selection": "Reuse the two cases already inspected; do not select patients based on candidate scores.",
+    "training_overlap": "unknown",
+    "independent_final_test": false,
+    "training_allowed_on_these_cases_during_this_experiment": false
+  },
+  "trials": [
+    {"id": "baseline-008", "task": "liver_vessels", "model_id": 8, "crop_model_id": 298, "upstream_target": "liver_tumor", "upstream_label": 2},
+    {"id": "candidate-591", "task": "liver_lesions", "model_id": 591, "crop_model_id": 297, "upstream_target": "liver_lesions", "upstream_label": 1}
+  ],
+  "fixed_settings": {
+    "package": "TotalSegmentator==2.18.0",
+    "modality": "CT/HU",
+    "device": "gpu",
+    "fast": false,
+    "tta": "upstream task default, no manual change",
+    "threads": 4,
+    "nnUNet_compile": false,
+    "postprocessing": "none; map selected upstream label to experimental binary label 1 only",
+    "grid": "original image affine and millimetres; no implicit registration",
+    "metrics": ["dice", "iou", "assd_mm", "hd95_mm"],
+    "aggregation": "patient macro mean; retain every planned patient and every error"
+  },
+  "comparison_rules": {
+    "paired_patients_required": true,
+    "identical_image_and_truth_sha256_required": true,
+    "descriptive_improvement": "All paired patients evaluated, mean Dice increases, and no patient's Dice decreases.",
+    "secondary_review": "Report HD95 and ASSD changes even if Dice increases; do not hide tradeoffs.",
+    "automatic_production_promotion": false,
+    "accuracy_target": 0.95,
+    "achieves_target_before_results": null
+  },
+  "semantic_limitations": [
+    "The candidate predicts liver lesions, which is broader than malignant tumour. It must not silently replace project tumour label 64.",
+    "Candidate agreement with MSD tumour label 2 is a diagnostic comparison, not proof that the two annotation definitions are identical.",
+    "These two patients have already been inspected. They cannot become a previously unseen final test set.",
+    "Task-specific architecture, resolution and crop model differ together. This compares pipelines, not an isolated change in network weights."
+  ],
+  "historical_cpu_baseline": {
+    "record": "docs/experiments/member1-liver-tumour-20261103.json",
+    "mean_dice": 0.35092330776659697,
+    "note": "Preserve unchanged; rerun baseline on the selected GPU for the paired model comparison."
+  },
+  "recording_policy": "Keep the immutable plan, input hashes, code snapshot, model hashes, environment, commands, logs, raw predictions, per-patient metrics, differences and failures. New attempts use new output directories."
+}

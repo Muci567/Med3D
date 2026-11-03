@@ -1,0 +1,8 @@
+# Preserve the exact bytes of registered plans and recorded experiment evidence.
+/docs/experiments/optimization/* -text
+# Keep the new experiment source hashes stable across Windows/Linux checkouts.
+/backend/experiment_log.py text eol=lf
+/backend/tests/test_optimization_records.py text eol=lf
+/scripts/compare_liver_models.py text eol=lf
+/scripts/infer_liver_candidate.py text eol=lf
+/.gitattributes text eol=lf

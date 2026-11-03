@@ -1,0 +1,283 @@
+{
+  "experiment_id": "OPT-LIVER-001",
+  "status": "completed",
+  "runs": [
+    {
+      "variant": "baseline-008",
+      "case_id": "liver_0",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "baseline-008",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_0.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-001-comparison-v1/predictions/baseline-008/liver_0",
+        "--device",
+        "gpu"
+      ],
+      "log": "logs/baseline-008-liver_0.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "variant": "baseline-008",
+      "case_id": "liver_45",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "baseline-008",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-001-comparison-v1/predictions/baseline-008/liver_45",
+        "--device",
+        "gpu"
+      ],
+      "log": "logs/baseline-008-liver_45.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 4
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "variant": "candidate-591",
+      "case_id": "liver_0",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "candidate-591",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_0.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-001-comparison-v1/predictions/candidate-591/liver_0",
+        "--device",
+        "gpu"
+      ],
+      "log": "logs/candidate-591-liver_0.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    },
+    {
+      "variant": "candidate-591",
+      "case_id": "liver_45",
+      "command": [
+        "/home/ma/med3d-member1/.venv/bin/python",
+        "-u",
+        "-m",
+        "scripts.infer_liver_candidate",
+        "--variant",
+        "candidate-591",
+        "--image",
+        "/home/ma/med3d-member1/data/msd_liver/Task03_Liver/imagesTr/liver_45.nii.gz",
+        "--cache",
+        "/home/ma/med3d-member1/models/totalsegmentator",
+        "--output",
+        "/home/ma/med3d-member1/results/opt-liver-001-comparison-v1/predictions/candidate-591/liver_45",
+        "--device",
+        "gpu"
+      ],
+      "log": "logs/candidate-591-liver_45.log",
+      "gpu": {
+        "uuid": "GPU-7806693e-cb56-d8c2-cdb7-d55c98c1b747",
+        "free_mib": 23139,
+        "utilization_percent": 0
+      },
+      "status": "success",
+      "exit_code": 0
+    }
+  ],
+  "comparison": {
+    "paired_complete": true,
+    "patients": 2,
+    "pairs": [
+      {
+        "case_id": "liver_0",
+        "status": "evaluated",
+        "baseline": {
+          "dice": 0.6280889621087314,
+          "iou": 0.45782047433203243,
+          "assd_mm": 4.183772432201889,
+          "hd95_mm": 18.973530854043858
+        },
+        "candidate": {
+          "dice": 0.7215787215787216,
+          "iou": 0.5644295302013422,
+          "assd_mm": 2.5676828419293116,
+          "hd95_mm": 5.0
+        },
+        "delta_candidate_minus_baseline": {
+          "dice": 0.09348975946999016,
+          "iou": 0.1066090558693098,
+          "assd_mm": -1.6160895902725771,
+          "hd95_mm": -13.973530854043858
+        },
+        "baseline_status": "ok",
+        "candidate_status": "ok",
+        "errors": []
+      },
+      {
+        "case_id": "liver_45",
+        "status": "evaluated",
+        "baseline": {
+          "dice": 0.07180510044165836,
+          "iou": 0.03723954485000739,
+          "assd_mm": 39.02700882077156,
+          "hd95_mm": 153.4894132120075
+        },
+        "candidate": {
+          "dice": 0.04276911924610366,
+          "iou": 0.02185185185185185,
+          "assd_mm": 30.044666812939198,
+          "hd95_mm": 62.133324263009484
+        },
+        "delta_candidate_minus_baseline": {
+          "dice": -0.0290359811955547,
+          "iou": -0.015387692998155539,
+          "assd_mm": -8.982342007832365,
+          "hd95_mm": -91.356088948998
+        },
+        "baseline_status": "ok",
+        "candidate_status": "ok",
+        "errors": []
+      }
+    ],
+    "mean_dice_delta": 0.03222688913721773,
+    "dice_regressions": [
+      "liver_45"
+    ],
+    "descriptive_improvement": false,
+    "distance_worsened": {
+      "assd_mm": [],
+      "hd95_mm": []
+    },
+    "automatic_production_promotion": false,
+    "interpretation": "Development-case label agreement only; broader lesions are not synonymous with malignant tumour. No independent held-out or clinical accuracy claim."
+  },
+  "summary_by_variant": {
+    "baseline-008": {
+      "tumour_reference": {
+        "total": 2,
+        "evaluated": 2,
+        "counts": {
+          "ok": 2,
+          "one_empty": 0,
+          "both_empty": 0,
+          "error": 0
+        },
+        "aggregation": "macro per case; null excluded per metric; population standard deviation",
+        "metrics": {
+          "dice": {
+            "count": 2,
+            "mean": 0.3499470312751949,
+            "std": 0.27814193083353655,
+            "min": 0.07180510044165836,
+            "max": 0.6280889621087314,
+            "worst_case_id": "liver_45"
+          },
+          "iou": {
+            "count": 2,
+            "mean": 0.24753000959101992,
+            "std": 0.2102904647410125,
+            "min": 0.03723954485000739,
+            "max": 0.45782047433203243,
+            "worst_case_id": "liver_45"
+          },
+          "assd_mm": {
+            "count": 2,
+            "mean": 21.605390626486727,
+            "std": 17.42161819428484,
+            "min": 4.183772432201889,
+            "max": 39.02700882077156,
+            "worst_case_id": "liver_45"
+          },
+          "hd95_mm": {
+            "count": 2,
+            "mean": 86.23147203302568,
+            "std": 67.25794117898181,
+            "min": 18.973530854043858,
+            "max": 153.4894132120075,
+            "worst_case_id": "liver_45"
+          }
+        },
+        "total_seconds": 1.1253893650136888
+      }
+    },
+    "candidate-591": {
+      "tumour_reference": {
+        "total": 2,
+        "evaluated": 2,
+        "counts": {
+          "ok": 2,
+          "one_empty": 0,
+          "both_empty": 0,
+          "error": 0
+        },
+        "aggregation": "macro per case; null excluded per metric; population standard deviation",
+        "metrics": {
+          "dice": {
+            "count": 2,
+            "mean": 0.3821739204124126,
+            "std": 0.339404801166309,
+            "min": 0.04276911924610366,
+            "max": 0.7215787215787216,
+            "worst_case_id": "liver_45"
+          },
+          "iou": {
+            "count": 2,
+            "mean": 0.29314069102659707,
+            "std": 0.2712888391747452,
+            "min": 0.02185185185185185,
+            "max": 0.5644295302013422,
+            "worst_case_id": "liver_45"
+          },
+          "assd_mm": {
+            "count": 2,
+            "mean": 16.306174827434255,
+            "std": 13.738491985504943,
+            "min": 2.5676828419293116,
+            "max": 30.044666812939198,
+            "worst_case_id": "liver_45"
+          },
+          "hd95_mm": {
+            "count": 2,
+            "mean": 33.56666213150474,
+            "std": 28.566662131504742,
+            "min": 5.0,
+            "max": 62.133324263009484,
+            "worst_case_id": "liver_45"
+          }
+        },
+        "total_seconds": 1.0416591410175897
+      }
+    }
+  }
+}
