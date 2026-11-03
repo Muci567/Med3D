@@ -110,28 +110,38 @@
             </el-button>
           </div>
 
-          <label>多组织分离（预留）</label>
-          <el-select v-model="organ" :disabled="busy">
-            <el-option label="肌肉" value="muscle" />
-            <el-option label="血管" value="vessel" />
-            <el-option label="肿瘤" value="tumor" />
-          </el-select>
+          <label>目标标签（已有掩膜；不是自动多器官 AI）</label>
+          <el-input-number v-model="targetLabel" :min="1" :max="255" :disabled="busy" />
 
           <div class="actions">
             <el-button
-              :disabled="busy"
-              @click="requestPlaceholder('multi-organ')"
+              :disabled="busy || !maskReady"
+              @click="runTissues"
             >
               多组织分离
             </el-button>
 
             <el-button
-              :disabled="busy"
-              @click="requestPlaceholder('centerline')"
+              :disabled="busy || !maskReady"
+              @click="runCenterline"
             >
               管状结构中心线
             </el-button>
           </div>
+
+          <el-checkbox v-model="largestComponent" :disabled="busy">中心线仅保留最大连通分量</el-checkbox>
+          <p v-if="centerlineResult">
+            中心线：{{ centerlineResult.voxel_count }} 节点，{{ centerlineResult.branches.length }} 条分支，
+            图总长 {{ centerlineResult.total_graph_length_mm.toFixed(2) }} mm。
+            <small>{{ centerlineResult.warnings.join('；') }}</small>
+          </p>
+          <p v-for="tissue in tissueModels" :key="tissue.label_id">
+            {{ tissue.name }}（标签 {{ tissue.label_id }}）
+            {{ tissue.volume_mm3.toFixed(2) }} mm³
+            <el-button @click="download(`${API}${tissue.url}`, `label_${tissue.label_id}.stl`)">下载</el-button>
+            <el-button @click="download(`${API}${tissue.mask_url}`, `label_${tissue.label_id}.nii.gz`)">独立掩膜</el-button>
+            <el-button @click="download(`${API}${tissue.manifest_url}`, `label_${tissue.label_id}_manifest.json`)">质检清单</el-button>
+          </p>
 
           <p>
             输入来源：
@@ -199,6 +209,17 @@
               alt="掩膜切片，点击选取修正中心"
               @click="pickSlicePoint"
             />
+            <svg v-if="polygonMode" class="polygon-overlay"
+              :viewBox="`0 0 ${state.mask.metadata.shape[0]} ${state.mask.metadata.shape[1]}`"
+              preserveAspectRatio="none">
+              <polyline :points="polygonDisplayPoints" :fill="polygonPoints.length >= 3 ? '#22c55e33' : 'none'"
+                stroke="#22c55e" stroke-width="2" vector-effect="non-scaling-stroke" />
+              <circle v-for="(point, index) in polygonPoints" :key="index"
+                :cx="point[0] + 0.5" :cy="state.mask.metadata.shape[1] - point[1] - 0.5"
+                :r="Math.max(...state.mask.metadata.shape.slice(0, 2)) / 100"
+                fill="#fbbf24" class="polygon-vertex"
+                @pointerdown.stop.prevent="startVertexDrag($event, index)" />
+            </svg>
           </div>
 
           <p>
@@ -256,6 +277,13 @@
               局部填充
             </el-button>
           </div>
+
+          <el-switch v-model="polygonMode" :disabled="busy" active-text="多边形圈选（点击添加，拖动顶点调整）" />
+          <p>已选 {{ polygonPoints.length }} 个顶点（绑定当前 Z 切片，切片变化时清空）</p>
+          <el-button :disabled="busy || !polygonPoints.length" @click="polygonPoints.pop()">撤销顶点</el-button>
+          <el-button :disabled="busy" @click="polygonPoints = []">清空顶点</el-button>
+          <el-button :disabled="busy || polygonPoints.length < 3" @click="submitPolygon('fill')">多边形填充</el-button>
+          <el-button :disabled="busy || polygonPoints.length < 3" @click="submitPolygon('erase')">多边形擦除</el-button>
 
           <small>
             画笔与局部填充均为球形区域置标签1；
@@ -383,6 +411,11 @@
                 生成报告
               </el-button>
             </div>
+            <label>基础网格编辑：索引取自拓扑 JSON（不是 STL 原始顶点顺序）</label>
+            <el-button @click="fetchTopology">下载拓扑 JSON</el-button>
+            <el-input v-model="meshEditJson" type="textarea" :rows="4" />
+            <el-button :disabled="busy" @click="submitMeshEdit">提交网格编辑并质检</el-button>
+            <small>支持 vertex_indices + translation_ras_mm、face_indices + remove_faces、merge_tolerance。开洞等不合格操作将拒绝发布。</small>
           </template>
 
           <el-empty
@@ -396,7 +429,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
 import MeshViewer from './components/MeshViewer.vue'
@@ -420,8 +453,21 @@ const isDark = ref(false)
 const uploadType = ref('nifti')
 const dataSource = ref('unknown')
 const algorithm = ref('nnunet')
-const organ = ref('muscle')
+const targetLabel = ref(1)
+const tissueModels = ref([])
+const centerlineResult = ref(null)
+const largestComponent = ref(false)
+const polygonMode = ref(false)
+const polygonPoints = ref([])
+const meshEditJson = ref('{"vertex_indices": [], "translation_ras_mm": [0, 0, 0]}')
 const currentZ = ref(0)
+watch(currentZ, () => { polygonPoints.value = [] })
+const polygonDisplayPoints = computed(() => {
+  const height = state.value.mask?.metadata?.shape?.[1] || 1
+  const points = polygonPoints.value.map(([x, y]) => `${x + 0.5},${height - y - 0.5}`)
+  if (points.length >= 3) points.push(points[0])
+  return points.join(' ')
+})
 
 const opacity = ref(1)
 const wireframe = ref(false)
@@ -453,6 +499,8 @@ const loading = reactive({
   report: false,
   volume: false,
   placeholder: false,
+  tissues: false,
+  centerline: false,
 })
 
 const busy = computed(
@@ -596,6 +644,9 @@ function applyState(next) {
   state.value = next
 
   if (oldMask !== next.mask?.id) {
+    polygonPoints.value = []
+    tissueModels.value = []
+    centerlineResult.value = null
     volumeData.value = null
     currentZ.value = Math.floor(maxZ.value / 2)
 
@@ -721,10 +772,7 @@ const fetchVolume = () => run(
   },
 )
 
-function pickSlicePoint(event) {
-  if (busy.value) return
-
-  const bounds = event.target.getBoundingClientRect()
+function sliceCoordinates(event, bounds) {
   const shape = state.value.mask.metadata.shape
 
   const x = Math.min(
@@ -751,7 +799,33 @@ function pickSlicePoint(event) {
     ),
   )
 
-  // 点击像素先映射为索引，再由完整 affine 转换为 RAS 毫米。
+  return [x, y]
+}
+
+function startVertexDrag(event, index) {
+  if (busy.value) return
+  const target = event.currentTarget
+  const bounds = target.ownerSVGElement.getBoundingClientRect()
+  target.setPointerCapture(event.pointerId)
+  const move = (next) => { polygonPoints.value[index] = sliceCoordinates(next, bounds) }
+  const stop = () => {
+    target.removeEventListener('pointermove', move)
+    target.removeEventListener('pointerup', stop)
+    target.removeEventListener('pointercancel', stop)
+  }
+  target.addEventListener('pointermove', move)
+  target.addEventListener('pointerup', stop)
+  target.addEventListener('pointercancel', stop)
+}
+
+function pickSlicePoint(event) {
+  if (busy.value) return
+  const [x, y] = sliceCoordinates(event, event.currentTarget.getBoundingClientRect())
+  if (polygonMode.value) {
+    if (polygonPoints.value.some(([px, py]) => px === x && py === y)) return
+    if (polygonPoints.value.length >= 1000) return
+    polygonPoints.value.push([x, y])
+  }
   setWorldPoint([
     x,
     y,
@@ -789,7 +863,7 @@ const build3D = () => run(
   async () => {
     applyState(
       result(
-        await api.post('/reconstruct'),
+        await api.post(`/reconstruct?label_id=${targetLabel.value}`),
       ),
     )
 
@@ -800,30 +874,47 @@ const build3D = () => run(
   },
 )
 
-const requestPlaceholder = (path) => run(
-  'placeholder',
+const runTissues = () => run(
+  'tissues',
   async () => {
-    try {
-      result(
-        await api.post(
-          `/${path}`,
-          {
-            organ: organ.value,
-          },
-        ),
-      )
-    } catch (error) {
-      if (error.response?.status !== 501) {
-        throw error
-      }
-
-      const message = error.response.data.message
-
-      ElMessage.warning(message)
-      addLog(message, 'warning')
-    }
+    const data = result(await api.post('/multi-organ', { mask_version: state.value.mask.id }))
+    tissueModels.value = data.models
+    addLog(`已分离 ${data.models.length} 个已有标签；不是自动 AI 分割`, 'success')
   },
 )
+
+const runCenterline = () => run('centerline', async () => {
+  const data = result(await api.post('/centerline', {
+    mask_version: state.value.mask.id, label_id: targetLabel.value,
+    keep_components: largestComponent.value ? 1 : null,
+  }))
+  centerlineResult.value = data.result
+  addLog(`中心线骨架：${data.result.voxel_count} 个节点，${data.result.edges.length} 条边`, 'success')
+  await download(`${API}${data.url}`, 'centerline.json')
+})
+
+const submitPolygon = (action) => run('edit', async () => {
+  const slice = currentZ.value
+  const data = result(await api.post('/mask/polygon', {
+    mask_version: state.value.mask.id, slice_index: slice,
+    points_xy: polygonPoints.value, action, label_id: targetLabel.value,
+  }))
+  applyState(data)
+  currentZ.value = slice
+  polygonPoints.value = []
+  addLog('多边形修正已保存为新掩膜版本', 'success')
+})
+
+const fetchTopology = () => run('placeholder', async () => {
+  await download(`${API}/api/mesh/topology`, 'mesh_topology.json')
+})
+
+const submitMeshEdit = () => run('edit', async () => {
+  applyState(result(await api.post('/mesh/edit', {
+    ...JSON.parse(meshEditJson.value), mesh_version: state.value.mesh.id,
+  })))
+  addLog('网格编辑通过预览质检并保存新版本；未验证自相交', 'success')
+})
 
 async function download(url, filename) {
   try {
@@ -998,8 +1089,23 @@ input[type=file] {
 }
 
 .slice {
+  position: relative;
   background: #111;
   text-align: center;
+}
+
+.polygon-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.polygon-vertex {
+  pointer-events: auto;
+  cursor: move;
+  touch-action: none;
 }
 
 .slice img {

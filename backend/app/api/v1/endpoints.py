@@ -244,6 +244,64 @@ class ReportRequest(BaseModel):
     screenshot_base64: str | None = None
 
 
+class PolygonRequest(BaseModel):
+    mask_version: str
+    slice_index: int = Field(ge=0, strict=True)
+    points_xy: list[list[float]] = Field(min_length=3, max_length=1000)
+    action: Literal["fill", "erase"] = "fill"
+    label_id: int = Field(default=1, ge=1, le=255, strict=True)
+
+
+class TissueRequest(BaseModel):
+    mask_version: str
+    label_ids: list[int] | None = Field(default=None, min_length=1, max_length=255)
+
+
+class CenterlineRequest(BaseModel):
+    mask_version: str
+    label_id: int = Field(default=1, ge=1, le=255, strict=True)
+    keep_components: int | None = Field(default=None, ge=1, strict=True)
+
+
+class MeshEditRequest(BaseModel):
+    mesh_version: str
+    face_indices: list[int] = Field(default_factory=list, max_length=100000)
+    remove_faces: bool = False
+    vertex_indices: list[int] = Field(default_factory=list, max_length=100000)
+    translation_ras_mm: list[float] = Field(default=[0, 0, 0], min_length=3, max_length=3)
+    merge_tolerance: float | None = Field(default=None, gt=0, le=1, allow_inf_nan=False)
+
+
+@router.post("/mask/polygon")
+def polygon_edit(req: PolygonRequest):
+    from backend.algorithms.geometry.polygon_edit import edit_polygon
+    with LOCK:
+        state = load_state()
+        mask = require(state, "mask")
+        if req.mask_version != mask["id"]:
+            raise HTTPException(409, "掩膜版本已变化")
+        edited = edit_polygon(read_image(mask["path"], kind="label"),
+                              slice_index=req.slice_index, points_xy=req.points_xy,
+                              action=req.action, label_id=req.label_id)
+        version, directory = new_version()
+        target = directory / "mask.nii.gz"
+        try:
+            write_image(edited, target)
+            operation = {**edited.history[-1], "parent_id": mask["id"], "version": version}
+            (directory / "polygon_edit.json").write_text(
+                json.dumps(operation, ensure_ascii=False, allow_nan=False, indent=2), encoding="utf-8")
+            labels = Path(mask["path"]).with_name("label.json")
+            if labels.is_file():
+                shutil.copy2(labels, directory / "label.json")
+            state["mask"] = {**mask, "id": version, "path": str(target),
+                             "parent_id": mask["id"], "operation": operation}
+            commit(state)
+        except Exception:
+            shutil.rmtree(directory)
+            raise
+        return ok(public_state(state))
+
+
 @router.get("/state")
 def get_state():
     with LOCK:
@@ -496,6 +554,7 @@ def edit_mask(req: EditRequest):
 
 @router.get("/preview")
 def get_preview(z: int = Query(-1)):
+    from matplotlib.colors import hsv_to_rgb
     from matplotlib.image import imsave
 
     with LOCK:
@@ -523,15 +582,21 @@ def get_preview(z: int = Query(-1)):
 
         buffer = io.BytesIO()
 
+        # 固定离散配色：同一标签跨切片保持同色，背景黑色；标签 1 保留白色。
+        # 不能使用 vmin=0/vmax=1 的灰度映射，否则所有组织都会被裁剪成白色。
+        labels = np.arange(256)
+        hsv = np.column_stack(((labels * 0.618033988749895) % 1,
+                               np.full(256, 0.7), np.full(256, 0.95)))
+        palette = hsv_to_rgb(hsv)
+        palette[0] = 0
+        palette[1] = 1
+        pixels = palette[volume.data[:, :, index].T.astype(np.uint8)]
         # 横轴 x、纵轴 y 向上，与前端点击换算保持一致。
         imsave(
             buffer,
-            volume.data[:, :, index].T,
-            cmap="gray",
+            pixels,
             origin="lower",
             format="png",
-            vmin=0,
-            vmax=1,
         )
 
         return Response(
@@ -607,19 +672,106 @@ def reconstruct(label_id: int = Query(1, ge=1, le=255)):
 
 
 @router.post("/multi-organ")
-def multi_organ():
-    raise HTTPException(
-        501,
-        "等待成员1提供模型",
-    )
+def multi_organ(req: TissueRequest):
+    from backend.algorithms.reconstruction.multi_tissue import reconstruct_tissues
+    with LOCK:
+        state = load_state()
+        mask = require(state, "mask")
+        if req.mask_version != mask["id"]:
+            raise HTTPException(409, "掩膜版本已变化")
+        version, directory = new_version()
+        try:
+            manifest = reconstruct_tissues(mask["path"], directory, label_ids=req.label_ids,
+                                           source_version=mask["id"])
+        except Exception:
+            shutil.rmtree(directory)
+            raise
+        return ok({"version": version, "manifest": manifest,
+                   "url": f"/api/artifacts/{version}/tissues.json",
+                   "models": [{**t, "url": f"/api/tissues/{version}/{t['label_id']}/model_mid.stl",
+                               "mask_url": f"/api/tissues/{version}/{t['label_id']}/mask.nii.gz",
+                               "manifest_url": f"/api/tissues/{version}/{t['label_id']}/model_manifest.json"}
+                              for t in manifest["tissues"]]})
 
 
 @router.post("/centerline")
-def centerline():
-    raise HTTPException(
-        501,
-        "算法接入中",
-    )
+def centerline(req: CenterlineRequest):
+    from backend.algorithms.geometry.centerline import extract_centerline, save_centerline
+    with LOCK:
+        mask = require(load_state(), "mask")
+        if req.mask_version != mask["id"]:
+            raise HTTPException(409, "掩膜版本已变化")
+        result = extract_centerline(read_image(mask["path"], kind="label"), label_id=req.label_id,
+                                    keep_components=req.keep_components)
+        result["source_version"] = mask["id"]
+        version, directory = new_version()
+        try:
+            save_centerline(result, directory / "centerline.json")
+        except Exception:
+            shutil.rmtree(directory)
+            raise
+        return ok({"url": f"/api/artifacts/{version}/centerline.json", "result": result})
+
+
+@router.get("/tissues/{version}/{label_id}/{filename}")
+def tissue_file(version: str, label_id: int, filename: str):
+    if (not re.fullmatch(r"[0-9a-f]{32}", version) or not 1 <= label_id <= 255
+            or filename not in {"model_high.stl", "model_mid.stl", "model_low.stl", "model_manifest.json", "mask.nii.gz"}):
+        raise HTTPException(404, "文件不存在")
+    return file_response(VERSIONS / version / f"label_{label_id}" / filename, filename)
+
+
+@router.get("/mesh/topology")
+def mesh_topology():
+    import trimesh
+    with LOCK:
+        entry = require(load_state(), "mesh")
+        mesh = trimesh.load_mesh(entry["path"], process=True)
+        return ok({"mesh_version": entry["id"], "vertices_ras_mm": mesh.vertices.tolist(),
+                   "faces": mesh.faces.tolist(), "coordinate_system": "RAS", "unit": "mm"})
+
+
+@router.post("/mesh/edit")
+def edit_surface(req: MeshEditRequest):
+    import trimesh
+    from backend.algorithms.reconstruction.mesh_edit import edit_mesh
+    from backend.algorithms.quality.mesh_check import check_mesh_quality
+    from backend.io_formats.mesh.mesh_io import export_stl
+    with LOCK:
+        state = load_state()
+        entry = require(state, "mesh")
+        if req.mesh_version != entry["id"]:
+            raise HTTPException(409, "模型版本已变化")
+        if entry.get("coordinate_system") != "RAS" or entry.get("unit") != "mm":
+            raise ValueError("不能编辑空间未经验证的旧模型")
+        mesh = edit_mesh(trimesh.load_mesh(entry["path"], process=True),
+                         face_indices=req.face_indices, remove_faces=req.remove_faces,
+                         merge_tolerance=req.merge_tolerance, vertex_indices=req.vertex_indices,
+                         translation_ras_mm=req.translation_ras_mm)
+        quality = check_mesh_quality(mesh)
+        if not quality["passed"]:
+            raise ValueError(f"编辑后质检失败，保留原模型: {quality['issues']}")
+        version, directory = new_version()
+        target = directory / "model_mid.stl"
+        try:
+            export_stl(mesh, target)
+            if not check_mesh_quality(trimesh.load_mesh(target, process=True))["passed"]:
+                raise ValueError("编辑模型读回质检失败")
+            manifest = {"version": "1.2", "coordinate_system": "RAS", "unit": "mm",
+                        "source_version": entry["id"], "source_mask_version": entry["mask_id"],
+                        "operation": req.model_dump(), "quality_check": quality,
+                        "output_file": "model_mid.stl", "geometry_type": "edited_surface_mesh"}
+            manifest_path = directory / "model_manifest.json"
+            manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+            state["mesh"] = {**entry, "id": version, "path": str(target),
+                             "manifest_path": str(manifest_path), "parent_id": entry["id"],
+                             "faces": len(mesh.faces), "is_watertight": True,
+                             "quality_check": quality, "edited": True}
+            commit(state)
+        except Exception:
+            shutil.rmtree(directory)
+            raise
+        return ok(public_state(state))
 
 
 def file_response(
@@ -652,6 +804,8 @@ def download_artifact(
         not re.fullmatch(r"[0-9a-f]{32}", version)
         or filename not in {
             "model_mid.stl",
+            "centerline.json",
+            "tissues.json",
             "model_high.stl",
             "model_low.stl",
             "model_raw.stl",
@@ -783,7 +937,8 @@ def create_report(req: ReportRequest):
                     "不代表完整网格质检通过"
                 ),
                 "重建误差与处理记录": json.dumps(
-                    {"lods": mesh_manifest["lods"], "processing": mesh_manifest["processing"]}
+                    {"lods": mesh_manifest.get("lods", {}), "processing": mesh_manifest.get("processing", {}),
+                     "operation": mesh_manifest.get("operation")}
                     if mesh_manifest else {"status": "未检查，当前掩膜无匹配重建清单"},
                     ensure_ascii=False,
                 ),
