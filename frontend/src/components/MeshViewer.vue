@@ -1,127 +1,481 @@
 <template>
-  <div ref="container" class="mesh-viewer"></div>
+  <div class="viewer-wrapper">
+    <div ref="container" class="mesh-viewer"></div>
+
+    <div v-if="status" class="viewer-status">
+      {{ status }}
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import {
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue'
 import * as THREE from 'three'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
 const props = defineProps({
-  opacity: { type: Number, default: 1.0 },
-  wireframe: { type: Boolean, default: false }
+  src: {
+    type: String,
+    required: true,
+  },
+  opacity: {
+    type: Number,
+    default: 1,
+  },
+  wireframe: {
+    type: Boolean,
+    default: false,
+  },
 })
+
+const emit = defineEmits(['error'])
 
 const container = ref(null)
-let scene, camera, renderer, controls
-let mainMaterial = null
+const status = ref('正在加载模型…')
 
-onMounted(() => {
-  scene = new THREE.Scene()
-  scene.background = new THREE.Color(0x1e1e1e)
+let scene
+let camera
+let renderer
+let controls
+let mesh
+let observer
+let animationId
+let controller
 
-  camera = new THREE.PerspectiveCamera(45, container.value.clientWidth / container.value.clientHeight, 0.1, 1000)
-  
-  renderer = new THREE.WebGLRenderer({ antialias: true })
-  renderer.setSize(container.value.clientWidth, container.value.clientHeight)
-  renderer.setPixelRatio(window.devicePixelRatio) 
-  container.value.appendChild(renderer.domElement)
+let disposed = false
+let loadId = 0
 
-  scene.add(new THREE.AmbientLight(0xffffff, 0.6))
-  const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.5)
-  dirLight1.position.set(100, 200, 100)
-  scene.add(dirLight1)
-  const dirLight2 = new THREE.DirectionalLight(0x88aaff, 0.8)
-  dirLight2.position.set(-100, -100, -100)
-  scene.add(dirLight2)
+function disposeObject(object) {
+  const geometries = new Set()
+  const materials = new Set()
+  const textures = new Set()
 
-  const loader = new STLLoader()
-  loader.load('http://127.0.0.1:8000/api/download_stl/model_mid.stl?t=' + Date.now(), (geometry) => {
-    mainMaterial = new THREE.MeshPhongMaterial({ 
-      color: 0xe74c3c, 
-      specular: 0x333333, 
-      shininess: 80,
-      transparent: true, 
+  object.traverse((child) => {
+    if (child.geometry) {
+      geometries.add(child.geometry)
+    }
+
+    const list = (
+      Array.isArray(child.material)
+        ? child.material
+        : child.material
+          ? [child.material]
+          : []
+    )
+
+    list.forEach((material) => {
+      materials.add(material)
+
+      Object.values(material).forEach((value) => {
+        if (value?.isTexture) {
+          textures.add(value)
+        }
+      })
+    })
+  })
+
+  textures.forEach((texture) => texture.dispose())
+  materials.forEach((material) => material.dispose())
+  geometries.forEach((geometry) => geometry.dispose())
+}
+
+function resize() {
+  if (
+    disposed
+      || !container.value
+      || !renderer
+  ) {
+    return
+  }
+
+  const width = Math.max(
+    container.value.clientWidth,
+    1,
+  )
+  const height = Math.max(
+    container.value.clientHeight,
+    1,
+  )
+
+  camera.aspect = width / height
+  camera.updateProjectionMatrix()
+  renderer.setSize(width, height)
+}
+
+function animate() {
+  if (disposed) return
+
+  animationId = requestAnimationFrame(animate)
+
+  controls.update()
+  renderer.render(scene, camera)
+}
+
+async function loadMesh() {
+  controller?.abort()
+  controller = new AbortController()
+
+  const id = ++loadId
+  status.value = '正在加载模型…'
+
+  let geometry
+  let candidate
+
+  try {
+    const response = await fetch(
+      props.src,
+      {
+        signal: controller.signal,
+        cache: 'no-store',
+      },
+    )
+
+    if (!response.ok) {
+      const data = await response.json().catch(
+        () => ({}),
+      )
+
+      throw new Error(
+        data.message
+          || `模型下载失败：HTTP ${response.status}`,
+      )
+    }
+
+    const buffer = await response.arrayBuffer()
+
+    // 防止组件卸载或下一次加载后，旧请求继续创建 GPU 对象。
+    if (disposed || id !== loadId) return
+
+    geometry = new STLLoader().parse(buffer)
+    geometry.computeBoundingBox()
+
+    const box = geometry.boundingBox
+
+    if (
+      box.isEmpty()
+        || !Number.isFinite(
+          box.min.x
+            + box.min.y
+            + box.min.z
+            + box.max.x
+            + box.max.y
+            + box.max.z,
+        )
+    ) {
+      throw new Error('模型包围盒无效')
+    }
+
+    const center = box.getCenter(
+      new THREE.Vector3(),
+    )
+    const size = box.getSize(
+      new THREE.Vector3(),
+    )
+
+    const maxDim = Math.max(
+      size.x,
+      size.y,
+      size.z,
+    )
+
+    if (!(maxDim > 0)) {
+      throw new Error('模型尺寸无效')
+    }
+
+    const material = new THREE.MeshPhongMaterial({
+      color: 0xe2745e,
+      specular: 0x333333,
+      shininess: 70,
+      transparent: props.opacity < 1,
       opacity: props.opacity,
       wireframe: props.wireframe,
-      depthWrite: true 
+      depthWrite: props.opacity >= 1,
     })
-    const mesh = new THREE.Mesh(geometry, mainMaterial)
-    
-    geometry.computeBoundingBox()
-    const box = geometry.boundingBox
-    const center = new THREE.Vector3()
-    box.getCenter(center)
-    mesh.position.sub(center) 
-    
-    const size = new THREE.Vector3()
-    box.getSize(size)
-    const maxDim = Math.max(size.x, size.y, size.z)
-    const fov = camera.fov * (Math.PI / 180)
-    let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2))
-    cameraZ *= 1.6 
-    camera.position.set(0, 0, cameraZ)
-    
-    scene.add(mesh)
-  })
 
-  controls = new OrbitControls(camera, renderer.domElement)
-  controls.enableDamping = true
-  controls.dampingFactor = 0.05
+    candidate = new THREE.Mesh(
+      geometry,
+      material,
+    )
 
-  const handleResize = () => {
-    if (!container.value) return
-    camera.aspect = container.value.clientWidth / container.value.clientHeight
+    // 仅移动展示对象，不改写 STL 顶点坐标。
+    candidate.position.copy(center).negate()
+
+    const fit = Math.max(
+      1,
+      1 / camera.aspect,
+    )
+
+    const distance = (
+      maxDim
+        / (
+          2 * Math.tan(
+            THREE.MathUtils.degToRad(
+              camera.fov / 2,
+            ),
+          )
+        )
+        * 1.6
+        * fit
+    )
+
+    camera.near = Math.max(
+      distance / 1000,
+      0.001,
+    )
+    camera.far = distance * 100
+
+    camera.position.set(
+      0,
+      0,
+      distance,
+    )
     camera.updateProjectionMatrix()
-    renderer.setSize(container.value.clientWidth, container.value.clientHeight)
-  }
-  window.addEventListener('resize', handleResize)
 
-  const animate = () => {
-    requestAnimationFrame(animate)
+    controls.target.set(0, 0, 0)
     controls.update()
-    renderer.render(scene, camera)
-  }
-  animate()
 
-  onBeforeUnmount(() => {
-    window.removeEventListener('resize', handleResize)
+    // 新模型完整加载成功后再替换旧模型。
+    if (mesh) {
+      scene.remove(mesh)
+      disposeObject(mesh)
+    }
+
+    mesh = candidate
+    scene.add(mesh)
+
+    geometry = null
+    candidate = null
+
+    status.value = ''
+  } catch (error) {
+    if (
+      error.name !== 'AbortError'
+        && !disposed
+        && id === loadId
+    ) {
+      status.value = (
+        error.message || '模型加载失败'
+      )
+
+      emit('error', status.value)
+    }
+  } finally {
+    if (candidate) {
+      disposeObject(candidate)
+    } else {
+      geometry?.dispose()
+    }
+  }
+}
+
+onMounted(() => {
+  try {
+    scene = new THREE.Scene()
+    scene.background = new THREE.Color(
+      0x18212c,
+    )
+
+    camera = new THREE.PerspectiveCamera(
+      45,
+      1,
+      0.1,
+      10000,
+    )
+
+    // 保留截图功能，避免导出黑屏。
+    renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      preserveDrawingBuffer: true,
+    })
+
+    renderer.setPixelRatio(
+      Math.min(
+        window.devicePixelRatio || 1,
+        2,
+      ),
+    )
+
+    container.value.appendChild(
+      renderer.domElement,
+    )
+
+    scene.add(
+      new THREE.AmbientLight(
+        0xffffff,
+        0.7,
+      ),
+    )
+
+    const key = new THREE.DirectionalLight(
+      0xffffff,
+      1.8,
+    )
+    key.position.set(
+      100,
+      200,
+      100,
+    )
+
+    const fill = new THREE.DirectionalLight(
+      0x88aaff,
+      0.8,
+    )
+    fill.position.set(
+      -100,
+      -100,
+      -100,
+    )
+
+    scene.add(key, fill)
+
+    controls = new OrbitControls(
+      camera,
+      renderer.domElement,
+    )
+    controls.enableDamping = true
+
+    observer = new ResizeObserver(resize)
+    observer.observe(container.value)
+
+    window.addEventListener(
+      'resize',
+      resize,
+    )
+
+    resize()
+    animate()
+    loadMesh()
+  } catch (error) {
+    status.value = (
+      'WebGL 初始化失败：'
+        + error.message
+    )
+
+    emit('error', status.value)
+  }
+})
+
+watch(
+  () => props.src,
+  () => {
+    if (
+      renderer
+        && controls
+        && !disposed
+    ) {
+      loadMesh()
+    }
+  },
+)
+
+watch(
+  () => [
+    props.opacity,
+    props.wireframe,
+  ],
+  () => {
+    if (!mesh) return
+
+    mesh.material.opacity = props.opacity
+    mesh.material.transparent = props.opacity < 1
+    mesh.material.depthWrite = props.opacity >= 1
+    mesh.material.wireframe = props.wireframe
+    mesh.material.needsUpdate = true
+  },
+)
+
+// 同步注册生命周期。
+// 不能在异步回调中注册卸载清理。
+onBeforeUnmount(() => {
+  disposed = true
+  ++loadId
+
+  // 中止尚未完成的网络加载。
+  controller?.abort()
+
+  cancelAnimationFrame(animationId)
+
+  observer?.disconnect()
+  window.removeEventListener(
+    'resize',
+    resize,
+  )
+
+  controls?.dispose()
+
+  // 深度释放几何体、材质与纹理。
+  if (scene) {
+    disposeObject(scene)
+    scene.clear()
+  }
+
+  if (renderer) {
+    renderer.renderLists.dispose()
     renderer.dispose()
-  })
-})
 
-watch(() => props.opacity, (newVal) => {
-  if (mainMaterial) {
-    mainMaterial.opacity = newVal
-    mainMaterial.needsUpdate = true
+    // 强制释放 WebGL 上下文。
+    renderer.forceContextLoss()
+
+    renderer.domElement.remove()
   }
+
+  mesh = null
+  controls = null
+  camera = null
+  scene = null
+  renderer = null
+  observer = null
+  controller = null
 })
 
-watch(() => props.wireframe, (newVal) => {
-  if (mainMaterial) {
-    mainMaterial.wireframe = newVal
-    mainMaterial.needsUpdate = true
-  }
-})
-
-// 【新增】暴露截图方法给父组件
 defineExpose({
-  getScreenshot: () => {
-    if (!renderer) return null
-    renderer.render(scene, camera) 
-    return renderer.domElement.toDataURL("image/png")
-  }
+  getScreenshot() {
+    if (
+      disposed
+        || !renderer
+        || !mesh
+        || status.value
+    ) {
+      return null
+    }
+
+    renderer.render(scene, camera)
+
+    return renderer.domElement.toDataURL(
+      'image/png',
+    )
+  },
 })
 </script>
 
 <style scoped>
+.viewer-wrapper {
+  position: relative;
+  margin-top: 15px;
+}
+
 .mesh-viewer {
-  width: 100%; 
-  height: 100%; 
-  min-height: 350px; 
-  border-radius: 8px; 
-  overflow: hidden; 
-  box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+  width: 100%;
+  height: 430px;
+  min-height: 350px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #18212c;
+}
+
+.viewer-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  color: #e2e8f0;
+  pointer-events: none;
 }
 </style>

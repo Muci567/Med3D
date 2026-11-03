@@ -1,235 +1,826 @@
-from fastapi import APIRouter, File, UploadFile, HTTPException, Form
-from fastapi.responses import FileResponse
-from typing import List
-import shutil
-from pathlib import Path
-import matplotlib.pyplot as plt
-import numpy as np
-import trimesh
-import datetime
-import json
-import base64
-from pydantic import BaseModel
+"""平台编排；不实现 AI、网格光顺或 STEP/IGS 转换算法。"""
 
-from backend.app.services.pipeline_service import run_auto_segmentation, get_volume_stats, build_3d_model
+import base64
+import binascii
+import copy
+import datetime
+import io
+import json
+import os
+import re
+import shutil
+import threading
+import uuid
+from dataclasses import replace
+from pathlib import Path
+from typing import Literal
+
+import numpy as np
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel, Field
+
+from backend.app.services.pipeline_service import (
+    build_3d_model,
+    get_volume_stats,
+    run_auto_segmentation,
+)
+from backend.io_formats.images import read_image, write_image
 from backend.io_formats.reports.report_gen import generate_report
 
 router = APIRouter()
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent.parent.parent
-WORKSPACE = BASE_DIR / "workspace"
-WORKSPACE.mkdir(exist_ok=True)
+BASE_DIR = Path(__file__).resolve().parents[4]
+WORKSPACE = Path(
+    os.environ.get(
+        "MED3D_WORKSPACE",
+        str(BASE_DIR / "workspace"),
+    )
+).resolve()
 
-INPUT_FILE = WORKSPACE / "input.nii.gz"
-DICOM_DIR = WORKSPACE / "dicom_series"
-MASK_FILE = WORKSPACE / "mask.nii.gz"
-STL_FILE = WORKSPACE / "model_mid.stl"
-BACKUP_STL = WORKSPACE / "model_backup.stl"
-PREVIEW_FILE = WORKSPACE / "preview.png"
+VERSIONS = WORKSPACE / "versions"
+VERSIONS.mkdir(parents=True, exist_ok=True)
 
-# --- 数据模型定义 ---
+STATE_FILE = WORKSPACE / "platform_state.json"
+
+# 本地单进程联调锁。
+# 生产多 worker 应改用数据库事务或分布式锁。
+LOCK = threading.RLock()
+
+
+def ok(data=None):
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {} if data is None else data,
+    }
+
+
+def new_version():
+    version = uuid.uuid4().hex
+    directory = VERSIONS / version
+    directory.mkdir()
+    return version, directory
+
+
+def load_state():
+    if STATE_FILE.exists():
+        return json.loads(STATE_FILE.read_text(encoding="utf-8"))
+
+    # 兼容旧工作区，不删除、不移动已有文件。
+    state = {
+        "input": None,
+        "mask": None,
+        "mesh": None,
+        "report": None,
+    }
+
+    source = WORKSPACE / "input.nii.gz"
+    dicom = WORKSPACE / "dicom_series"
+
+    if dicom.is_dir() and any(dicom.iterdir()):
+        source = dicom
+
+    if source.exists():
+        state["input"] = {
+            "id": "legacy",
+            "path": str(source),
+            "filename": source.name,
+            "provenance": {
+                "kind": "unknown",
+                "basis": "旧成果来源未核验",
+            },
+        }
+
+    mask = WORKSPACE / "mask.nii.gz"
+    if mask.exists():
+        state["mask"] = {
+            "id": "legacy",
+            "path": str(mask),
+            "input_id": "legacy",
+            "provenance": {
+                "kind": "unknown",
+                "basis": "旧掩膜来源未核验",
+            },
+        }
+
+    mesh = WORKSPACE / "model_mid.stl"
+    if mesh.exists():
+        state["mesh"] = {
+            "id": "legacy",
+            "path": str(mesh),
+            "mask_id": "legacy",
+            "faces": None,
+            "is_watertight": None,
+            "coordinate_system": "unverified",
+            "unit": "unverified",
+        }
+
+    report = WORKSPACE / "report.docx"
+    if report.exists():
+        state["report"] = {
+            "id": "legacy",
+            "path": str(report),
+            "mask_id": "legacy",
+        }
+
+    return state
+
+
+def commit(state):
+    """所有成果写入成功后，原子切换当前状态引用。"""
+    temporary = WORKSPACE / (uuid.uuid4().hex + ".json.tmp")
+
+    try:
+        temporary.write_text(
+            json.dumps(state, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+        os.replace(temporary, STATE_FILE)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def require(state, key):
+    entry = state.get(key)
+
+    if not entry or not Path(entry["path"]).exists():
+        raise HTTPException(400, f"尚无可用的 {key} 成果")
+
+    return entry
+
+
+def public_state(state):
+    result = copy.deepcopy(state)
+
+    # 不向前端暴露服务器绝对路径。
+    for entry in result.values():
+        if isinstance(entry, dict):
+            entry.pop("path", None)
+
+    mask = state.get("mask")
+    source = state.get("input")
+    mesh = state.get("mesh")
+
+    result["mask_from_previous_input"] = bool(
+        mask
+        and source
+        and mask["input_id"] != source["id"]
+    )
+
+    result["mesh_stale"] = bool(
+        mesh
+        and (
+            not mask
+            or mesh["mask_id"] != mask["id"]
+        )
+    )
+
+    if mesh:
+        result["mesh"]["url"] = (
+            f"/api/artifacts/{mesh['id']}/model_mid.stl"
+            if mesh["id"] != "legacy"
+            else "/api/download_stl/model_mid.stl"
+        )
+
+    if mask:
+        result["mask"]["metadata"] = read_image(
+            mask["path"],
+            kind="label",
+        ).metadata()
+
+    return result
+
+
+def provenance(names, declared):
+    if declared != "unknown":
+        return {
+            "kind": declared,
+            "basis": "用户声明，未经独立核验",
+        }
+
+    combined_names = " ".join(names).lower()
+
+    if any(
+        token in combined_names
+        for token in ("fake", "synthetic", "demo")
+    ):
+        return {
+            "kind": "synthetic",
+            "basis": "文件名启发式识别，未经独立核验",
+        }
+
+    return {
+        "kind": "unknown",
+        "basis": "不能仅凭文件名或 DICOM 格式认定真实来源",
+    }
+
+
 class EditRequest(BaseModel):
-    x: int
-    y: int
-    z: int
-    radius: int
-    action: str # fill 或 erase
+    # RAS 物理坐标，单位毫米。
+    x: float = Field(allow_inf_nan=False)
+    y: float = Field(allow_inf_nan=False)
+    z: float = Field(allow_inf_nan=False)
+
+    # 球形画笔半径，单位毫米。
+    radius: float = Field(
+        gt=0,
+        le=50,
+        allow_inf_nan=False,
+    )
+
+    action: Literal["brush", "erase", "fill"]
+
+    # 防止客户端在过期掩膜上提交编辑。
+    mask_version: str
+
 
 class ReportRequest(BaseModel):
-    screenshot_base64: str = None
+    screenshot_base64: str | None = None
 
-# --- 原有接口 ---
+
+@router.get("/state")
+def get_state():
+    with LOCK:
+        return ok(public_state(load_state()))
+
+
 @router.post("/upload")
-async def upload_files(
-    files: List[UploadFile] = File(...), 
-    uploadType: str = Form("nifti")
+def upload_files(
+    files: list[UploadFile] = File(...),
+    uploadType: Literal["nifti", "dicom"] = Form("nifti"),
+    dataSource: Literal["real", "synthetic", "unknown"] = Form("unknown"),
 ):
-    if INPUT_FILE.exists(): INPUT_FILE.unlink()
-    if DICOM_DIR.exists(): shutil.rmtree(DICOM_DIR)
+    with LOCK:
+        if not files or (
+            uploadType == "nifti"
+            and len(files) != 1
+        ):
+            raise HTTPException(
+                400,
+                "NIfTI 必须上传一个文件；DICOM 必须上传完整序列",
+            )
 
-    if uploadType == "nifti":
-        with open(INPUT_FILE, "wb") as buffer:
-            shutil.copyfileobj(files[0].file, buffer)
-        return {"status": "success", "filename": files[0].filename}
-    else:
-        DICOM_DIR.mkdir(parents=True, exist_ok=True)
-        for file in files:
-            file_path = DICOM_DIR / file.filename
-            with open(file_path, "wb") as buffer:
-                shutil.copyfileobj(file.file, buffer)
-        return {"status": "success", "filename": f"DICOM ({len(files)} slices)"}
+        names = [file.filename or "" for file in files]
+
+        if (
+            uploadType == "nifti"
+            and not names[0].lower().endswith((".nii", ".nii.gz"))
+        ):
+            raise HTTPException(
+                400,
+                "仅支持 .nii 或 .nii.gz",
+            )
+
+        version, directory = new_version()
+
+        if uploadType == "dicom":
+            target = directory / "dicom_series"
+            target.mkdir()
+        else:
+            target = directory / (
+                "input.nii.gz"
+                if names[0].lower().endswith(".gz")
+                else "input.nii"
+            )
+
+        for index, file in enumerate(files):
+            # 不把客户端路径用于本地路径，避免穿越与同名覆盖。
+            destination = (
+                target / f"{index:06d}.dcm"
+                if uploadType == "dicom"
+                else target
+            )
+
+            with destination.open("wb") as output:
+                shutil.copyfileobj(
+                    file.file,
+                    output,
+                    length=1024 * 1024,
+                )
+
+            if destination.stat().st_size == 0:
+                raise HTTPException(
+                    400,
+                    "不能上传空文件",
+                )
+
+        # 上传完整且影像读取校验成功后，才切换输入引用。
+        # 失败不会删除旧输入、旧掩膜或旧模型。
+        read_image(target)
+
+        state = load_state()
+        state["input"] = {
+            "id": version,
+            "path": str(target),
+            "filename": (
+                names[0]
+                if uploadType == "nifti"
+                else f"DICOM ({len(files)} slices)"
+            ),
+            "provenance": provenance(names, dataSource),
+        }
+
+        commit(state)
+
+        return ok(public_state(state))
+
 
 @router.post("/segment")
-async def segment(algorithm: str = "nnunet"):
-    if DICOM_DIR.exists() and any(DICOM_DIR.iterdir()):
-        input_path = DICOM_DIR
-    elif INPUT_FILE.exists():
-        input_path = INPUT_FILE
-    else:
-        raise HTTPException(status_code=400, detail="未找到影像数据")
-    
-    print(f"\n🔥 [API] 开始执行分割, 算法: {algorithm}")
-    
-    temp_mask = WORKSPACE / "mask_temp.nii.gz"
-    try:
-        run_auto_segmentation(str(input_path), str(temp_mask), algorithm=algorithm)
-        if temp_mask.exists():
-            if MASK_FILE.exists(): MASK_FILE.unlink()
-            temp_mask.rename(MASK_FILE)
-        return {"status": "success"}
-    except Exception as e:
-        if temp_mask.exists(): temp_mask.unlink()
-        raise HTTPException(status_code=500, detail=f"算法执行失败: {str(e)}")
+def segment(
+    algorithm: Literal[
+        "nnunet",
+        "threshold",
+        "region",
+    ] = "nnunet",
+):
+    with LOCK:
+        state = load_state()
+        source = require(state, "input")
+
+        version, directory = new_version()
+        target = directory / "mask.nii.gz"
+
+        # 仅调用现有服务，不在接口层复制或新增 AI 算法。
+        run_auto_segmentation(
+            source["path"],
+            str(target),
+            algorithm=algorithm,
+        )
+
+        labels = read_image(
+            target,
+            kind="label",
+        )
+
+        if not np.any(labels.data):
+            raise ValueError(
+                "分割结果为空，已保留旧掩膜"
+            )
+
+        state["mask"] = {
+            "id": version,
+            "path": str(target),
+            "input_id": source["id"],
+            "provenance": source["provenance"],
+            "algorithm": algorithm,
+            "implementation": (
+                "现有服务：nnunet=Otsu；"
+                "threshold=HU>300；"
+                "region=阈值占位"
+            ),
+        }
+
+        # 不删除旧 mesh；前端通过 mesh_stale 显示过期提示。
+        commit(state)
+
+        return ok(public_state(state))
+
 
 @router.get("/volume")
-async def get_volume():
-    if not MASK_FILE.exists():
-        raise HTTPException(status_code=400, detail="尚未生成掩膜")
-    stats = get_volume_stats(str(MASK_FILE))
-    return {"status": "success", "data": stats}
+def get_volume():
+    with LOCK:
+        mask = require(
+            load_state(),
+            "mask",
+        )
 
-@router.post("/reconstruct")
-async def reconstruct():
-    if not MASK_FILE.exists():
-        raise HTTPException(status_code=400, detail="尚未生成掩膜")
-    
-    print(f"\n🚀 [API] 开始三维重建")
-    
-    if STL_FILE.exists():
-        shutil.copy(STL_FILE, BACKUP_STL)
-        
-    try:
-        mesh_path = build_3d_model(str(MASK_FILE), str(WORKSPACE))
-        
-        if not Path(mesh_path).exists():
-            raise ValueError("算法未生成 STL 文件")
-            
-        mesh = trimesh.load(mesh_path)
-        
-        manifest = {
-            "format": "STL",
-            "coordinate_system": "RAS",
-            "unit": "mm",
-            "timestamp": datetime.datetime.now().isoformat(),
-            "mesh_info": {"faces": len(mesh.faces), "is_watertight": bool(mesh.is_watertight)}
-        }
-        with open(WORKSPACE / "manifest.json", "w", encoding="utf-8") as f:
-            json.dump(manifest, f, indent=4)
+        return ok(
+            {
+                **get_volume_stats(mask["path"]),
+                "mask_version": mask["id"],
+            }
+        )
 
-        if BACKUP_STL.exists(): BACKUP_STL.unlink()
 
-        return {
-            "status": "success", 
-            "mesh_name": Path(mesh_path).name,
-            "faces": len(mesh.faces),
-            "is_watertight": bool(mesh.is_watertight)
-        }
-    except Exception as e:
-        if BACKUP_STL.exists():
-            shutil.copy(BACKUP_STL, STL_FILE)
-            BACKUP_STL.unlink()
-            
-        print(f"❌ [API 报错] 重建失败: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-# --- 新增：手动编辑掩膜接口 (精准防越界版) ---
 @router.post("/mask/edit")
-async def edit_mask(req: EditRequest):
-    from backend.io_formats.images import read_image, write_image
-    from backend.algorithms.volume import ImageVolume
-    
-    if not MASK_FILE.exists():
-        raise HTTPException(status_code=400, detail="尚未生成掩膜")
-        
-    try:
-        vol = read_image(str(MASK_FILE), kind="label")
-        data = np.array(vol.data, dtype=np.uint8)
-        
-        # 【核心修复】坐标严格限制在 (X, Y, Z) 的维度内
-        x = min(max(0, req.x), data.shape[0] - 1)
-        y = min(max(0, req.y), data.shape[1] - 1)
-        z = min(max(0, req.z), data.shape[2] - 1)
-        r = req.radius
-        
-        # 计算边界
-        x_min, x_max = max(0, x-r), min(data.shape[0], x+r+1)
-        y_min, y_max = max(0, y-r), min(data.shape[1], y+r+1)
-        z_min, z_max = max(0, z-r), min(data.shape[2], z+r+1)
-        
-        # 【核心修复】严格按照 (X, Y, Z) 生成网格
-        xx, yy, zz = np.ogrid[x_min:x_max, y_min:y_max, z_min:z_max]
-        mask_bool = (xx - x)**2 + (yy - y)**2 + (zz - z)**2 <= r**2
-        
-        # 【核心修复】严格按照 (X, Y, Z) 进行赋值
-        if req.action == "fill":
-            data[x_min:x_max, y_min:y_max, z_min:z_max][mask_bool] = 1
-        else:
-            data[x_min:x_max, y_min:y_max, z_min:z_max][mask_bool] = 0
-            
-        new_vol = ImageVolume(data=data, affine=vol.affine, kind="label")
-        write_image(new_vol, str(MASK_FILE))
-        return {"status": "success", "message": "修改成功"}
-    except Exception as e:
-        print(f"❌ [编辑报错] {e}")
-        raise HTTPException(status_code=500, detail=f"修改失败: {str(e)}")
+def edit_mask(req: EditRequest):
+    with LOCK:
+        state = load_state()
+        mask = require(state, "mask")
 
-@router.get("/download_stl/{filename}")
-async def download_stl(filename: str):
-    if STL_FILE.exists():
-        return FileResponse(STL_FILE, media_type="application/octet-stream", filename=filename)
-    raise HTTPException(status_code=404)
+        if req.mask_version != mask["id"]:
+            raise HTTPException(
+                409,
+                "掩膜版本已变化，请刷新后重试",
+            )
 
-@router.get("/download_manifest")
-async def download_manifest():
-    manifest_path = WORKSPACE / "manifest.json"
-    if manifest_path.exists():
-        return FileResponse(manifest_path, media_type="application/json", filename="manifest.json")
-    raise HTTPException(status_code=404)
+        volume = read_image(
+            mask["path"],
+            kind="label",
+        )
+
+        # 复用成员1提供的空间转换方法。
+        center = volume.world_to_index(
+            [req.x, req.y, req.z]
+        )
+        shape = np.asarray(volume.data.shape)
+
+        if np.any(center < 0) or np.any(center > shape - 1):
+            raise HTTPException(
+                400,
+                "RAS 毫米坐标位于掩膜范围外",
+            )
+
+        # M3 局部球形画笔：半径为毫米。
+        # 这里只做交互编辑赋值，不做 AI、区域生长或网格算法。
+        reach = req.radius / volume.spacing
+
+        low = np.maximum(
+            0,
+            np.floor(center - reach).astype(int),
+        )
+        high = np.minimum(
+            shape,
+            np.ceil(center + reach).astype(int) + 1,
+        )
+
+        grid = np.ogrid[
+            tuple(
+                slice(int(a), int(b))
+                for a, b in zip(low, high)
+            )
+        ]
+
+        inside = sum(
+            (
+                (grid[i] - center[i])
+                * volume.spacing[i]
+            ) ** 2
+            for i in range(3)
+        ) <= req.radius ** 2
+
+        data = volume.data.astype(
+            np.uint8,
+            copy=True,
+        )
+
+        region = data[
+            tuple(
+                slice(int(a), int(b))
+                for a, b in zip(low, high)
+            )
+        ]
+
+        region[inside] = (
+            0
+            if req.action == "erase"
+            else 1
+        )
+
+        version, directory = new_version()
+        target = directory / "mask.nii.gz"
+
+        # 新版本写出失败，不触碰旧掩膜。
+        write_image(
+            replace(volume, data=data),
+            target,
+        )
+
+        state["mask"] = {
+            **mask,
+            "id": version,
+            "path": str(target),
+            "parent_id": mask["id"],
+        }
+
+        commit(state)
+
+        return ok(public_state(state))
+
 
 @router.get("/preview")
-async def get_preview(z: int = -1):
-    if not MASK_FILE.exists():
-        raise HTTPException(status_code=400)
-    
-    from backend.io_formats.images import read_image
-    vol = read_image(str(MASK_FILE), kind="label")
-    data = vol.data
-    mid_z = data.shape[2] // 2 if (z < 0 or z >= data.shape[2]) else z
-    
-    fig = plt.figure(figsize=(6, 6), facecolor='white')
-    ax = fig.add_axes([0, 0, 1, 1]) 
-    ax.imshow(data[:, :, mid_z], cmap='bone')
-    ax.axis('off')
-    fig.savefig(PREVIEW_FILE, dpi=150, bbox_inches='tight', pad_inches=0)
-    plt.close()
-    return FileResponse(PREVIEW_FILE, media_type="image/png")
+def get_preview(z: int = Query(-1)):
+    from matplotlib.image import imsave
+
+    with LOCK:
+        mask = require(
+            load_state(),
+            "mask",
+        )
+
+        volume = read_image(
+            mask["path"],
+            kind="label",
+        )
+
+        index = (
+            volume.data.shape[2] // 2
+            if z == -1
+            else z
+        )
+
+        if not 0 <= index < volume.data.shape[2]:
+            raise HTTPException(
+                400,
+                "切片索引越界",
+            )
+
+        buffer = io.BytesIO()
+
+        # 横轴 x、纵轴 y 向上，与前端点击换算保持一致。
+        imsave(
+            buffer,
+            volume.data[:, :, index].T,
+            cmap="gray",
+            origin="lower",
+            format="png",
+            vmin=0,
+            vmax=1,
+        )
+
+        return Response(
+            buffer.getvalue(),
+            media_type="image/png",
+            headers={"Cache-Control": "no-store"},
+        )
+
+
+@router.post("/reconstruct")
+def reconstruct():
+    import trimesh
+
+    with LOCK:
+        state = load_state()
+        mask = require(state, "mask")
+
+        version, directory = new_version()
+
+        # 不实现底层网格提取、光顺、简化或格式转换。
+        # 现有服务必须写入独立版本目录，不能覆盖旧模型。
+        generated = Path(
+            build_3d_model(
+                mask["path"],
+                str(directory),
+            )
+        ).resolve()
+
+        target = directory / "model_mid.stl"
+
+        if (
+            generated != target.resolve()
+            or not target.is_file()
+        ):
+            raise ValueError(
+                "重建服务未在指定版本目录生成 model_mid.stl"
+            )
+
+        mesh = trimesh.load(
+            str(target),
+            force="mesh",
+        )
+
+        if (
+            len(mesh.faces) == 0
+            or not np.isfinite(mesh.vertices).all()
+        ):
+            raise ValueError(
+                "重建服务返回无效网格"
+            )
+
+        # 当前 pipeline_service 未应用 affine。
+        # 不能把演示模型错误标记为 RAS/mm 或完整质检通过。
+        entry = {
+            "id": version,
+            "path": str(target),
+            "mask_id": mask["id"],
+            "provenance": mask["provenance"],
+            "faces": int(len(mesh.faces)),
+            "is_watertight": bool(mesh.is_watertight),
+            "coordinate_system": "voxel_index",
+            "unit": "voxel",
+            "warning": (
+                "现有重建服务未应用物理 affine；"
+                "仅供演示，等待成员2交付 RAS/mm 模型"
+            ),
+        }
+
+        manifest = {
+            **entry,
+            "format": "STL",
+            "created_at": datetime.datetime.now().isoformat(),
+        }
+        manifest.pop("path")
+
+        (directory / "manifest.json").write_text(
+            json.dumps(
+                manifest,
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+        state["mesh"] = entry
+
+        # STL 与清单均成功后，才发布新模型。
+        commit(state)
+
+        return ok(public_state(state))
+
+
+@router.post("/multi-organ")
+def multi_organ():
+    raise HTTPException(
+        501,
+        "等待成员1提供模型",
+    )
+
+
+@router.post("/centerline")
+def centerline():
+    raise HTTPException(
+        501,
+        "算法接入中",
+    )
+
+
+def file_response(
+    path,
+    filename,
+    media_type="application/octet-stream",
+):
+    path = Path(path)
+
+    if not path.is_file():
+        raise HTTPException(
+            404,
+            "文件尚未生成",
+        )
+
+    return FileResponse(
+        path,
+        media_type=media_type,
+        filename=filename,
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.get("/artifacts/{version}/{filename}")
+def download_artifact(
+    version: str,
+    filename: str,
+):
+    if (
+        not re.fullmatch(r"[0-9a-f]{32}", version)
+        or filename not in {
+            "model_mid.stl",
+            "manifest.json",
+            "report.docx",
+        }
+    ):
+        raise HTTPException(
+            404,
+            "文件不存在",
+        )
+
+    return file_response(
+        VERSIONS / version / filename,
+        filename,
+    )
+
+
+@router.get("/download_stl/{filename}")
+def download_stl(filename: str):
+    with LOCK:
+        mesh = require(
+            load_state(),
+            "mesh",
+        )
+
+        return file_response(
+            mesh["path"],
+            "model_mid.stl",
+        )
+
+
+@router.get("/download_manifest")
+def download_manifest():
+    with LOCK:
+        mesh = require(
+            load_state(),
+            "mesh",
+        )
+
+        return file_response(
+            Path(mesh["path"]).with_name("manifest.json"),
+            "manifest.json",
+            "application/json",
+        )
+
 
 @router.post("/report")
-async def create_report(req: ReportRequest = None):
-    stats = get_volume_stats(str(MASK_FILE))
-    report_path = WORKSPACE / "report.docx"
-    
-    screenshot_path = None
-    if req and req.screenshot_base64:
-        img_data = req.screenshot_base64.split(",")[1]
-        screenshot_path = WORKSPACE / "3d_screenshot.png"
-        with open(screenshot_path, "wb") as f:
-            f.write(base64.b64decode(img_data))
+def create_report(req: ReportRequest):
+    with LOCK:
+        state = load_state()
+        mask = require(state, "mask")
 
-    mock_case_info = {"anon_code": "CASE-001", "body_part": "靶区", "modality": "CT", "timestamp": datetime.datetime.now().strftime("%Y-%m-%d")}
-    vol_dict = {"靶区体积": stats["volume_ml"] * 1000.0}
-    
-    generate_report(
-        case_info=mock_case_info, 
-        output_path=str(report_path), 
-        screenshot_path=str(screenshot_path) if screenshot_path else None,
-        volume_data=vol_dict
-    )
-    return {"status": "success"}
+        version, directory = new_version()
+        screenshot = None
+
+        if req.screenshot_base64:
+            if len(req.screenshot_base64) > 14_000_000:
+                raise HTTPException(
+                    413,
+                    "截图过大",
+                )
+
+            prefix, separator, encoded = (
+                req.screenshot_base64.partition(",")
+            )
+
+            if (
+                not separator
+                or prefix != "data:image/png;base64"
+            ):
+                raise HTTPException(
+                    400,
+                    "截图必须是 PNG base64",
+                )
+
+            try:
+                content = base64.b64decode(
+                    encoded,
+                    validate=True,
+                )
+            except (ValueError, binascii.Error) as exc:
+                raise HTTPException(
+                    400,
+                    "截图 base64 无效",
+                ) from exc
+
+            if not content.startswith(b"\x89PNG\r\n\x1a\n"):
+                raise HTTPException(
+                    400,
+                    "截图不是有效的 PNG 数据",
+                )
+
+            screenshot = directory / "screenshot.png"
+            screenshot.write_bytes(content)
+
+        stats = get_volume_stats(mask["path"])
+        target = directory / "report.docx"
+
+        # 仅调用成员2现有报告导出接口。
+        generate_report(
+            case_info={
+                "anon_code": mask["id"],
+                "body_part": "靶区（演示，非临床报告）",
+                "modality": "UNKNOWN",
+                "timestamp": datetime.datetime.now().isoformat(),
+            },
+            output_path=str(target),
+            screenshot_path=(
+                str(screenshot)
+                if screenshot
+                else None
+            ),
+            measurements={
+                "数据来源": json.dumps(
+                    mask["provenance"],
+                    ensure_ascii=False,
+                ),
+                "掩膜版本": mask["id"],
+                "模型说明": (
+                    "截图仅供演示，"
+                    "不代表完整网格质检通过"
+                ),
+            },
+            volume_data={
+                "靶区体积": stats["volume_ml"] * 1000,
+            },
+        )
+
+        if not target.is_file():
+            raise ValueError(
+                "报告服务未生成文件"
+            )
+
+        state["report"] = {
+            "id": version,
+            "path": str(target),
+            "mask_id": mask["id"],
+        }
+
+        commit(state)
+
+        return ok(
+            {
+                "url": f"/api/artifacts/{version}/report.docx",
+                "mask_version": mask["id"],
+            }
+        )
+
 
 @router.get("/download_report")
-async def download_report():
-    file_path = WORKSPACE / "report.docx"
-    if file_path.exists():
-        return FileResponse(file_path, filename="MedRecon_Report.docx")
-    raise HTTPException(status_code=404)
+def download_report():
+    with LOCK:
+        report = require(
+            load_state(),
+            "report",
+        )
+
+        return file_response(
+            report["path"],
+            "MedRecon_Report.docx",
+        )
