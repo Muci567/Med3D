@@ -3,7 +3,6 @@ from pathlib import Path
 
 import numpy as np
 
-from backend.algorithms.reconstruction.pipeline import run_reconstruction
 from backend.pipeline import run_segmentation
 from backend.mask_edit import run_mask_edit
 from backend.io_formats.images import read_image
@@ -27,6 +26,7 @@ def mask_result(report, output_dir):
         "targets": report.get("targets", [report["target"]]),
         "run_id": report["run_id"], "lineage": report.get("lineage", {}),
         "manually_edited": report.get("manually_edited", False),
+        **{key: report[key] for key in ("research_only", "manual_review_required", "label_scope", "inference_provenance") if key in report},
         "changed_voxels": report.get("changed_voxels", 0),
         "source_volume_sha256": report["source_volume_sha256"],
         "mask_volume_sha256": report["mask_volume_sha256"],
@@ -47,6 +47,8 @@ def edit_case(parent_dir, output_dir, request, *, restore_dir=None):
 
 
 def reconstruct_case(mask_path, output_dir, request, *, label_id, case_info, source_volume_mm3):
+    from backend.algorithms.reconstruction.pipeline import run_reconstruction
+
     manifest = run_reconstruction(
         mask_path, Path(output_dir) / "model.stl", label_id=label_id,
         case_info=case_info, source_volume_mm3=source_volume_mm3, **request,

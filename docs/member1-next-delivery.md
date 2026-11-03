@@ -75,6 +75,8 @@ CLI：`python -m backend centerline mask.nii.gz --output NEW_DIR --label-id 20 -
 
 本轮实测统计、服务器实际位置和复现命令已在 `docs/experiments/member1-extension-20261102.json` 中记录；不把注册数量当精度、病例数量或全学科验收结果。
 
+2026-11-03 续交付：已补齐研究肝肿瘤标准输出／旧结果转换，以及真实MSD肝肾病例“圈选—检查—保存—重建—截图报告—恢复”的网页验收，见[标准输出与真实病例验收](member1-handoff-real-acceptance.md)。本次未新增训练或精度试验。
+
 ## 2026-11-02 实际验收
 
 结果见 [实验摘要](experiments/member1-extension-20261102.json)。本地全量后端 **214 项通过**（73 条上游弃用提示）；第一台服务器成员一相关测试 **77 项通过**（3 条上游提示）。两处验证使用相同代码文件哈希。新增算法未引入新的必需 Python 依赖。

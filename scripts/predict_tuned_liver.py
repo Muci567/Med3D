@@ -13,6 +13,7 @@ from backend.io_formats.images import read_image, write_image
 from backend.liver_refinement import crop_to_ai_liver
 from backend.model_adapters import sha256_file
 from backend.pipeline import write_json
+from backend.research_handoff import publish_tuned_liver
 from scripts.run_liver_refinement import available_gpu
 from scripts.compare_liver_models import _run_child
 
@@ -74,18 +75,8 @@ def predict(workspace, study, image_path, output, *, gpu=0, recorded_selection=N
         assert_same_grid(crop, prediction)
         full = np.zeros(image.data.shape, np.uint8)
         full[slices] = (prediction.data > 0).astype(np.uint8)
-        write_image(ImageVolume(full, image.affine, "CT", "label", "label"), output / "mask.nii.gz")
-        write_json(output / "label.json", {"scope": "experimental checkpoint output, separate from production label catalog",
-            "labels": {"0": {"name": "background"}, "1": {"name": "liver_tumor_candidate", "display_name": "肝肿瘤候选，需人工确认"}}})
-        identity = bool(np.allclose(image.affine, np.eye(4)))
-        write_json(output / "quality.json", {"empty_result": not bool(full.any()), "manual_review_required": True,
-            "source_grid_restored": True, "source_geometry": image.metadata(), "identity_geometry": identity,
-            "geometry_note": "Source identity affine; confirm scanner geometry before physical measurements." if identity else None,
-            "empty_result_note": "An empty AI result does not establish absence of tumour."})
-        result = {**provenance, "status": "success", "gpu": device, "raw_probabilities_threshold": "two-class argmax, no tuned threshold",
-            "source_grid_restored": True, "files": {name: sha256_file(output / name) for name in ("mask.nii.gz", "label.json", "quality.json")}}
-        write_json(output / "run.json", result)
-        return result
+        return publish_tuned_liver(image, ImageVolume(full, image.affine, "CT", "label", "label"), output,
+                                  provenance=provenance, runtime=device, existing_workspace=True)
     except Exception as exc:
         write_json(output / "failure.json", {"status": "failed", "error": str(exc), "traceback": traceback.format_exc()})
         raise

@@ -192,6 +192,9 @@ class TaskManager:
                                "body_part": target["name"], "source_task_id": task["source_task_id"],
                                "reconstruction_task_id": task_id, "provenance": case.get("provenance", {}),
                                "mask_volume_sha256": source_task["result"].get("mask_volume_sha256"),
+                               "research_only": source_task["result"].get("research_only", False),
+                               "label_scope": source_task["result"].get("label_scope"),
+                               "research_model": source_task["result"].get("model") if source_task["result"].get("research_only") else None,
                                "manually_edited": source_task["result"].get("manually_edited", False)},
                     source_volume_mm3=target["volume_mm3"],
                 )

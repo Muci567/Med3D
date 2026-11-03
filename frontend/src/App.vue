@@ -86,6 +86,7 @@
               <el-button @click="validateEdits(false)" :disabled="!pending.length || busy">检查修正</el-button>
               <el-button type="primary" @click="saveEdits" :disabled="!pending.length || busy">保存修正（{{ pending.length }}）</el-button>
             </div>
+            <el-alert v-if="segmentation?.research_only" title="实验肿瘤候选，需人工确认" description="该结果尚未通过稳定精度验证。编辑、重建和导出不会改变其研究状态；空结果不代表没有肿瘤。" type="warning" show-icon :closable="false" />
             <p v-if="editTool.startsWith('polygon-')" class="hint">按住鼠标沿边界圈选，松开后自动闭合；至少经过三个不同体素。轮廓不可交叉，圈选不使用画笔半径。</p>
             <el-alert v-if="editValidation" :title="editValidation.message" :type="editValidation.valid ? 'success' : 'error'" :closable="false" show-icon />
             <ol v-if="pending.length" class="draft-list" aria-label="未保存修正列表"><li v-for="(stroke, index) in pending" :key="index" :class="{ 'error-text': editValidation?.operationIndex === index }">{{ strokeName(stroke.operation) }}<span v-if="editValidation?.counts"> · 改变 {{ editValidation.counts[index] }} 体素</span> <el-button size="small" :disabled="busy" @click="removeStroke(index)" :aria-label="`删除第 ${index + 1} 笔修正`">删除此笔</el-button></li></ol>
@@ -160,7 +161,7 @@ const editContext = computed(() => [currentCase.value?.case_id, currentCase.valu
 const isAi = computed(() => ['liver-ai', 'organs-ai'].includes(method.value))
 const targets = computed(() => segmentation.value?.targets || (segmentation.value ? [segmentation.value.target] : []))
 const selectedTarget = computed(() => targets.value.find(target => target.label_id === selectedLabel.value))
-const organName = name => capabilities.value.ai_targets?.find(target => target.name === name)?.display_name || (name === 'target' ? '目标区域' : name)
+const organName = name => targets.value.find(target => target.name === name)?.display_name || capabilities.value.ai_targets?.find(target => target.name === name)?.display_name || (name === 'target' ? '目标区域' : name)
 const targetGroups = computed(() => {
   const labels = { organ: '器官', lung: '肺叶', airway: '气道', vessel: '血管', muscle: '肌肉', bone: '骨骼' }
   return Object.entries(labels).map(([category, label]) => ({ category, label, targets: (capabilities.value.ai_targets || []).filter(target => target.category === category) })).filter(group => group.targets.length)
@@ -224,6 +225,7 @@ async function checkCaseVersion() {
 function restoreParameters(parameters) {
   originalParameters.value = parameters || {}
   method.value = parameters?.method || segmentation.value?.original_method || 'threshold'
+  if (!['liver-ai', 'organs-ai', 'threshold', 'region-grow'].includes(method.value)) method.value = 'threshold'
   aiTargets.value = [...(parameters?.ai_targets || segmentation.value?.model?.requested_targets || ['kidney_left', 'kidney_right'])]
   lower.value = parameters?.lower ?? 300
   upper.value = parameters?.upper ?? 3000

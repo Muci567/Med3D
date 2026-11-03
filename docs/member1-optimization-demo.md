@@ -43,11 +43,13 @@ cd /home/ma/med3d-member1/releases/20261103-final-verification
 输出约定：
 
 - `mask.nii.gz`：与输入 CT 同网格的二值掩膜；**实验前景标签为 1**，含义为“肝肿瘤候选，需人工确认”。不能直接当作正式标签 64 或恶性诊断。
-- `label.json`：背景与实验前景的标签说明。
+- `label.json`：背景与实验前景的名称、中文名、类别、RGBA及独立研究字典范围。
 - `quality.json`：原空间信息、是否空结果、identity 几何提示，明确要求人工复核；空预测不代表没有肿瘤。
-- `run.json`：输入、检查点和结果哈希，以及来源实验；失败保存 `attempt.json`／`failure.json`，已有结果目录拒绝覆盖。
+- `run.json`：标准版本编号、源图／结果几何、内容哈希与逐文件哈希、目标体积，以及输入、检查点和来源实验；失败保存 `attempt.json`／`failure.json`，已有结果目录拒绝覆盖。2026-11-03已统一为标准编辑接口可接受的格式，研究标记贯穿编辑与导出。
 
 当前没有把此研究模型接入网页的正式肿瘤按钮。成员三若接研究入口，页面须显示实验状态及人工复核要求；成员二接收掩膜时保留源 affine，不能通过猜 spacing 或删除结构掩盖结果问题。
+
+已有旧格式预测可以使用 `python -m scripts.export_tuned_liver --image ORIGINAL_CT --run OLD_PREDICTION --output NEW_STANDARD_RUN` 无损转换，先核验原图和旧文件哈希，不重新推理、不覆盖旧版。服务器真实转换验收及正式多器官真实病例的网页全过程，见[标准输出与真实病例验收](member1-handoff-real-acceptance.md)。
 
 ## 后续工作的依据
 

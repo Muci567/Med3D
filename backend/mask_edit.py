@@ -143,7 +143,9 @@ def run_mask_edit(parent_run_dir, output_dir, *, operations=None, restore_run_di
         if not label_id:
             continue
         count = int(np.count_nonzero(edited.data == label_id))
-        targets.append({"label_id": label_id, "name": entry["name"], "voxel_count": count,
+        previous = next((target for target in parent.get("targets", []) if target["label_id"] == label_id), {})
+        targets.append({**{key: previous[key] for key in ("display_name", "category") if key in previous},
+                        "label_id": label_id, "name": entry["name"], "voxel_count": count,
                         "volume_mm3": count * edited.voxel_volume_mm3,
                         "volume_ml": count * edited.voxel_volume_mm3 / 1000})
         quality[key] = mask_quality(edited, label_ids=[label_id])
@@ -176,6 +178,11 @@ def run_mask_edit(parent_run_dir, output_dir, *, operations=None, restore_run_di
         "changed_voxels": changed, "changed_volume_mm3": changed * edited.voxel_volume_mm3,
         "quality": quality, "files": ["mask.nii.gz", "label.json", "quality.json", "run.json"],
     }
+    # Editing or restoring a research result does not promote it to a validated
+    # production segmentation or erase its inference provenance.
+    for key in ("research_only", "manual_review_required", "label_scope", "inference_provenance"):
+        if key in parent:
+            report[key] = deepcopy(parent[key])
     # Stage all files before reserving a new destination. Exclusive publication
     # protects both old runs and an output concurrently created by another caller.
     output.parent.mkdir(parents=True, exist_ok=True)
