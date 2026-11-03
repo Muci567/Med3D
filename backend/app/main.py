@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="MedRecon API",
-    description="成员3：平台接口与前端联调",
+    description="MedRecon 平台：持久化版本树、语义标签或连通域分离、多边形编辑与 RAS/mm 三维骨架；连通域不代表器官识别",
 )
 
 app.add_middleware(

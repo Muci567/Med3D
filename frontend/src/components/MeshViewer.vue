@@ -22,8 +22,9 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 const props = defineProps({
   src: {
     type: String,
-    required: true,
+    default: '',
   },
+  centerline: { type: Object, default: null },
   opacity: {
     type: Number,
     default: 1,
@@ -44,6 +45,7 @@ let camera
 let renderer
 let controls
 let mesh
+let centerlineGroup
 let observer
 let animationId
 let controller
@@ -119,9 +121,19 @@ function animate() {
 
 async function loadMesh() {
   controller?.abort()
+  const id = ++loadId
+  if (!props.src) {
+    if (mesh) {
+      scene.remove(mesh)
+      disposeObject(mesh)
+      mesh = null
+    }
+    status.value = ''
+    drawCenterline()
+    return
+  }
   controller = new AbortController()
 
-  const id = ++loadId
   status.value = '正在加载模型…'
 
   let geometry
@@ -253,6 +265,7 @@ async function loadMesh() {
     candidate = null
 
     status.value = ''
+    drawCenterline()
   } catch (error) {
     if (
       error.name !== 'AbortError'
@@ -271,6 +284,63 @@ async function loadMesh() {
     } else {
       geometry?.dispose()
     }
+  }
+}
+
+function drawCenterline() {
+  if (!scene || disposed) return
+  if (centerlineGroup) {
+    scene.remove(centerlineGroup)
+    disposeObject(centerlineGroup)
+    centerlineGroup = null
+  }
+  const result = props.centerline
+  if (!result) return
+  try {
+    if (result.coordinate_system !== 'RAS' || result.unit !== 'mm') {
+      throw new Error('中心线必须使用 RAS/mm 坐标')
+    }
+    const points = result.points_ras_mm
+    if (!points?.length || !points.every((p) => p.length === 3 && p.every(Number.isFinite))) {
+      throw new Error('中心线点集为空或包含无效坐标')
+    }
+    const vertices = []
+    for (const [a, b] of result.edges || []) {
+      if (!Number.isInteger(a) || !Number.isInteger(b) || !points[a] || !points[b]) {
+        throw new Error('中心线边索引无效')
+      }
+      vertices.push(...points[a], ...points[b])
+    }
+    const group = new THREE.Group()
+    const lineGeometry = new THREE.BufferGeometry()
+    lineGeometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
+    group.add(new THREE.LineSegments(lineGeometry, new THREE.LineBasicMaterial({ color: 0x38e8f5 })))
+    const pointGeometry = new THREE.BufferGeometry()
+    pointGeometry.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3))
+    group.add(new THREE.Points(pointGeometry, new THREE.PointsMaterial({ color: 0xffda72, size: 3, sizeAttenuation: false })))
+    // 模型和中心线必须共用同一展示平移；不可各自居中后叠加。
+    if (mesh) {
+      group.position.copy(mesh.position)
+    } else {
+      pointGeometry.computeBoundingBox()
+      const box = pointGeometry.boundingBox
+      group.position.copy(box.getCenter(new THREE.Vector3())).negate()
+      const size = box.getSize(new THREE.Vector3())
+      const extent = Math.max(size.x, size.y, size.z, 1)
+      const distance = extent / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * 1.6 * Math.max(1, 1 / camera.aspect)
+      camera.near = Math.max(distance / 1000, 0.001)
+      camera.far = distance * 100
+      camera.position.set(0, 0, distance)
+      camera.updateProjectionMatrix()
+      controls.target.set(0, 0, 0)
+      controls.update()
+    }
+    centerlineGroup = group
+    scene.add(group)
+    status.value = ''
+  } catch (error) {
+    status.value = error.message
+    emit('error', error.message)
   }
 }
 
@@ -362,6 +432,11 @@ onMounted(() => {
 })
 
 watch(
+  () => props.centerline,
+  () => drawCenterline(),
+)
+
+watch(
   () => props.src,
   () => {
     if (
@@ -439,7 +514,7 @@ defineExpose({
     if (
       disposed
         || !renderer
-        || !mesh
+        || (!mesh && !centerlineGroup)
         || status.value
     ) {
       return null

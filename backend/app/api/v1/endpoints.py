@@ -194,6 +194,11 @@ def public_state(state):
             kind="label",
         ).metadata()
 
+    for key in ("tissues", "centerline"):
+        entry = state.get(key)
+        if entry:
+            result[f"{key}_stale"] = not mask or entry["mask_id"] != mask["id"]
+
     return result
 
 
@@ -247,7 +252,8 @@ class ReportRequest(BaseModel):
 class PolygonRequest(BaseModel):
     mask_version: str
     slice_index: int = Field(ge=0, strict=True)
-    points_xy: list[list[float]] = Field(min_length=3, max_length=1000)
+    points_xy: list[list[float]] | None = Field(default=None, min_length=3, max_length=1000)
+    points_ras_mm: list[list[float]] | None = Field(default=None, min_length=3, max_length=1000)
     action: Literal["fill", "erase"] = "fill"
     label_id: int = Field(default=1, ge=1, le=255, strict=True)
 
@@ -255,12 +261,45 @@ class PolygonRequest(BaseModel):
 class TissueRequest(BaseModel):
     mask_version: str
     label_ids: list[int] | None = Field(default=None, min_length=1, max_length=255)
+    organ_type: Literal["lung_lobes", "vessels", "muscles", "ribs", "bone", "cartilage", "nerves", "tumor",
+                        "肺叶", "血管", "肌肉", "肋骨", "骨", "软骨", "神经", "肿瘤"] | None = None
+    keep_components: int | None = Field(default=None, ge=1, le=255, strict=True)
+    min_volume_mm3: float = Field(default=0, ge=0, allow_inf_nan=False)
 
 
 class CenterlineRequest(BaseModel):
     mask_version: str
     label_id: int = Field(default=1, ge=1, le=255, strict=True)
     keep_components: int | None = Field(default=None, ge=1, strict=True)
+
+
+class CenterlinePathRequest(CenterlineRequest):
+    structure_type: Literal["airway", "vessels", "bile_duct", "ureter"] = "vessels"
+
+
+class SolidExportRequest(BaseModel):
+    mesh_version: str
+    format: Literal["step", "igs"] = "step"
+
+
+@router.post("/centerline/path")
+def centerline_path(req: CenterlinePathRequest):
+    """接口预留：尚未生成路径，不写入版本，也不伪造下载地址。"""
+    with LOCK:
+        mask = require(load_state(), "mask")
+        if req.mask_version != mask["id"]:
+            raise HTTPException(409, "掩膜版本已变化")
+        return ok({})
+
+
+@router.post("/export/step")
+def export_step(req: SolidExportRequest):
+    """STEP/IGS 实体拟合尚未接入；占位响应不表示导出成功。"""
+    with LOCK:
+        mesh = require(load_state(), "mesh")
+        if req.mesh_version != mesh["id"]:
+            raise HTTPException(409, "模型版本已变化")
+        return ok({})
 
 
 class MeshEditRequest(BaseModel):
@@ -280,8 +319,19 @@ def polygon_edit(req: PolygonRequest):
         mask = require(state, "mask")
         if req.mask_version != mask["id"]:
             raise HTTPException(409, "掩膜版本已变化")
-        edited = edit_polygon(read_image(mask["path"], kind="label"),
-                              slice_index=req.slice_index, points_xy=req.points_xy,
+        volume = read_image(mask["path"], kind="label")
+        if (req.points_xy is None) == (req.points_ras_mm is None):
+            raise ValueError("必须且只能提供 points_xy 或 points_ras_mm")
+        points = req.points_xy
+        if req.points_ras_mm is not None:
+            indices = np.asarray([volume.world_to_index(p) for p in req.points_ras_mm])
+            if not np.allclose(indices[:, 2], req.slice_index, atol=1e-5, rtol=0):
+                raise ValueError("物理坐标多边形必须位于指定的网格 Z 切片上")
+            # 消除 affine 往返在边界处的浮点噪声，不裁剪真正越界的点。
+            indices = np.where(np.abs(indices - np.rint(indices)) < 1e-8, np.rint(indices), indices)
+            points = indices[:, :2].tolist()
+        edited = edit_polygon(volume,
+                              slice_index=req.slice_index, points_xy=points,
                               action=req.action, label_id=req.label_id)
         version, directory = new_version()
         target = directory / "mask.nii.gz"
@@ -674,19 +724,110 @@ def reconstruct(label_id: int = Query(1, ge=1, le=255)):
 @router.post("/multi-organ")
 def multi_organ(req: TissueRequest):
     from backend.algorithms.reconstruction.multi_tissue import reconstruct_tissues
+    from backend.algorithms.segmentation import separate_components
     with LOCK:
         state = load_state()
         mask = require(state, "mask")
         if req.mask_version != mask["id"]:
             raise HTTPException(409, "掩膜版本已变化")
+        label_ids = req.label_ids
+        volume = read_image(mask["path"], kind="label")
+        selected_volume = None
+        component_mode = False
+        label_path = Path(mask["path"]).with_name("label.json")
+        if req.organ_type is not None:
+            aliases = {"肺叶": "lung_lobes", "血管": "vessels", "肌肉": "muscles", "肋骨": "ribs",
+                       "骨": "bone", "软骨": "cartilage", "神经": "nerves", "肿瘤": "tumor"}
+            organ = aliases.get(req.organ_type, req.organ_type)
+            tokens = {
+                "lung_lobes": ("lung_lobe", "lung_upper_lobe", "lung_middle_lobe", "lung_lower_lobe", "肺叶", "肺上叶", "肺中叶", "肺下叶"),
+                "vessels": ("vessel", "artery", "vein", "aorta", "血管", "动脉", "静脉"),
+                "muscles": ("muscle", "iliopsoas", "autochthon", "gluteus", "肌肉", "腰大肌", "臀肌"),
+                "ribs": ("rib_", "rib", "肋骨"),
+                "bone": ("bone", "vertebra", "femur", "pelvis", "骨"),
+                "cartilage": ("cartilage", "软骨"),
+                "nerves": ("nerve", "神经"),
+                "tumor": ("tumor", "tumour", "neoplasm", "肿瘤"),
+            }
+            labels = json.loads(label_path.read_text(encoding="utf-8")).get("labels", {}) if label_path.is_file() else {}
+            semantic_ids = []
+            for key, value in labels.items():
+                if not isinstance(value, dict):
+                    continue
+                name = str(value.get("name", "")).lower().replace("-", "_").replace(" ", "_")
+                category = value.get("organ_type", value.get("category"))
+                # 明确类别优先，避免“软骨”因包含“骨”而被误归入骨组织。
+                category = aliases.get(str(category), str(category)) if category is not None else None
+                matched = category == organ if category in tokens else any(token in name for token in tokens[organ])
+                if organ == "bone" and ("cartilage" in name or "软骨" in name):
+                    matched = False
+                if matched:
+                    if str(key).isdigit() and 1 <= int(key) <= 255:
+                        semantic_ids.append(int(key))
+            label_ids = sorted(set(semantic_ids))
+            if req.label_ids is not None:
+                label_ids = [i for i in label_ids if i in req.label_ids]
+            if not label_ids:
+                # 新组织不能凭连通域猜测解剖身份；必须有语义字典或显式标签选择。
+                if organ in {"bone", "cartilage", "nerves", "tumor"} and req.label_ids is None:
+                    raise ValueError("该组织需要 label.json 中的语义标签，或显式指定 label_ids；连通域筛选不能识别骨、软骨、神经或肿瘤")
+                selected_volume = separate_components(
+                    volume, organ_type=organ if organ in {"lung_lobes", "vessels", "muscles", "ribs"} else "muscles", label_ids=req.label_ids,
+                    keep_components=req.keep_components, min_volume_mm3=req.min_volume_mm3)
+                if organ in {"bone", "cartilage", "nerves", "tumor"}:
+                    history = copy.deepcopy(selected_volume.history)
+                    history[-1]["params"]["organ_type"] = organ
+                    selected_volume = replace(selected_volume, history=history)
+                component_mode = True
+                label_ids = [int(i) for i in np.unique(selected_volume.data) if i]
+            present = set(np.unique(selected_volume.data if component_mode else volume.data))
+            label_ids = [i for i in label_ids if i in present]
+            if not label_ids:
+                raise ValueError("选定组织在当前掩膜中为空")
         version, directory = new_version()
         try:
-            manifest = reconstruct_tissues(mask["path"], directory, label_ids=req.label_ids,
-                                           source_version=mask["id"])
+            if req.organ_type is not None:
+                if selected_volume is None:
+                    selected = np.where(np.isin(volume.data, label_ids), volume.data, 0).astype(np.uint8)
+                    selected_volume = replace(volume, data=selected)
+                target = directory / "mask.nii.gz"
+                write_image(selected_volume, target)
+                if component_mode:
+                    dictionary = {"labels": {str(i): {"name": f"连通域 {i}", "category": "connected_component"} for i in label_ids}}
+                    (directory / "label.json").write_text(json.dumps(dictionary, ensure_ascii=False, indent=2), encoding="utf-8")
+                elif label_path.is_file():
+                    shutil.copy2(label_path, directory / "label.json")
+                operation = {**(selected_volume.history[-1] if component_mode else {
+                    "op": "separate_existing_labels", "params": {"organ_type": req.organ_type, "label_ids": label_ids}}),
+                    "parent_id": mask["id"], "version": version}
+                (directory / "operation.json").write_text(json.dumps(operation, ensure_ascii=False, indent=2), encoding="utf-8")
+                # 重建使用新掩膜；先在本次版本内部暂存，绝不改写父版本。
+                stage = directory / "surfaces"
+                manifest = reconstruct_tissues(target, stage, label_ids=label_ids, source_version=version)
+                for artifact in stage.iterdir():
+                    artifact.rename(directory / artifact.name)
+                stage.rmdir()
+                manifest["method"] = operation["op"]
+                manifest["warning"] = operation.get("warning", "按已有语义标签分离，不是自动 AI 识别")
+                (directory / "tissues.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+                state["mask"] = {**mask, "id": version, "path": str(target),
+                                 "parent_id": mask["id"], "operation": operation}
+            else:
+                manifest = reconstruct_tissues(mask["path"], directory, label_ids=label_ids,
+                                               source_version=mask["id"])
+            models = [{**t, "url": f"/api/tissues/{version}/{t['label_id']}/model_mid.stl",
+                       "mask_url": f"/api/tissues/{version}/{t['label_id']}/mask.nii.gz",
+                       "manifest_url": f"/api/tissues/{version}/{t['label_id']}/model_manifest.json"}
+                      for t in manifest["tissues"]]
+            state["tissues"] = {"id": version, "path": str(directory / "tissues.json"),
+                                "mask_id": state["mask"]["id"], "parent_id": mask["id"],
+                                "models": models, "url": f"/api/artifacts/{version}/tissues.json"}
+            response_state = public_state(state)
+            commit(state)
         except Exception:
             shutil.rmtree(directory)
             raise
-        return ok({"version": version, "manifest": manifest,
+        return ok({"version": version, "manifest": manifest, "state": response_state,
                    "url": f"/api/artifacts/{version}/tissues.json",
                    "models": [{**t, "url": f"/api/tissues/{version}/{t['label_id']}/model_mid.stl",
                                "mask_url": f"/api/tissues/{version}/{t['label_id']}/mask.nii.gz",
@@ -698,7 +839,8 @@ def multi_organ(req: TissueRequest):
 def centerline(req: CenterlineRequest):
     from backend.algorithms.geometry.centerline import extract_centerline, save_centerline
     with LOCK:
-        mask = require(load_state(), "mask")
+        state = load_state()
+        mask = require(state, "mask")
         if req.mask_version != mask["id"]:
             raise HTTPException(409, "掩膜版本已变化")
         result = extract_centerline(read_image(mask["path"], kind="label"), label_id=req.label_id,
@@ -707,10 +849,14 @@ def centerline(req: CenterlineRequest):
         version, directory = new_version()
         try:
             save_centerline(result, directory / "centerline.json")
+            state["centerline"] = {"id": version, "path": str(directory / "centerline.json"),
+                                   "mask_id": mask["id"], "url": f"/api/artifacts/{version}/centerline.json"}
+            commit(state)
         except Exception:
             shutil.rmtree(directory)
             raise
-        return ok({"url": f"/api/artifacts/{version}/centerline.json", "result": result})
+        return ok({"version": version, "mask_version": mask["id"],
+                   "url": f"/api/artifacts/{version}/centerline.json", "result": result})
 
 
 @router.get("/tissues/{version}/{label_id}/{filename}")
@@ -805,6 +951,9 @@ def download_artifact(
         or filename not in {
             "model_mid.stl",
             "centerline.json",
+            "mask.nii.gz",
+            "label.json",
+            "operation.json",
             "tissues.json",
             "model_high.stl",
             "model_low.stl",

@@ -6,6 +6,11 @@ from pathlib import Path
 import numpy as np
 from scipy import ndimage
 from skimage.morphology import skeletonize
+try:
+    from skimage.morphology import skeletonize_3d
+except ImportError:
+    # 新版 scikit-image 已移除 skeletonize_3d；Lee 三维算法是对应替代。
+    skeletonize_3d = None
 
 from backend.algorithms.volume import ImageVolume
 
@@ -29,7 +34,9 @@ def extract_centerline(volume: ImageVolume, *, label_id: int = 1,
         ids = ids[:keep_components]
     selected = np.isin(components, ids)
     # skimage's Lee method operates in 3D for a 3D boolean volume.
-    skeleton = skeletonize(np.pad(selected, 1), method="lee")[1:-1, 1:-1, 1:-1]
+    padded = np.pad(selected, 1)
+    thinned = skeletonize_3d(padded) if skeletonize_3d is not None else skeletonize(padded, method="lee")
+    skeleton = np.asarray(thinned, dtype=bool)[1:-1, 1:-1, 1:-1]
     indices = np.argwhere(skeleton)  # xyz because ImageVolume is xyz
     if len(indices) == 0:
         raise ValueError("Skeletonization produced no centerline voxels")
@@ -81,7 +88,7 @@ def extract_centerline(volume: ImageVolume, *, label_id: int = 1,
     radii = distance[tuple((indices + 1).T)]
     return {
         "coordinate_system": "RAS", "unit": "mm", "label_id": int(label_id),
-        "method": "skimage.skeletonize(method=lee)",
+        "method": "skimage.skeletonize_3d" if skeletonize_3d is not None else "skimage.skeletonize(method=lee)",
         "voxel_count": int(len(indices)), "component_count": len(ids),
         "points_ras_mm": points.tolist(), "endpoints_ras_mm": endpoints.tolist(),
         "branchpoints_ras_mm": branchpoints.tolist(),

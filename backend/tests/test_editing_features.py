@@ -63,6 +63,7 @@ def test_centerline_graph_traces_every_edge_once(monkeypatch, coordinates, close
     from backend.algorithms.geometry import centerline
 
     # Supply known skeletons to test graph tracing independently of Lee thinning.
+    monkeypatch.setattr(centerline, "skeletonize_3d", None)
     monkeypatch.setattr(centerline, "skeletonize", lambda mask, **kwargs: mask)
     data = np.zeros((7, 7, 7), np.uint8)
     data[tuple(np.asarray(coordinates).T)] = 1
@@ -91,6 +92,25 @@ def test_polygon_rejects_invalid_geometry(points):
     volume = ImageVolume(np.zeros((8, 8, 2), np.uint8), np.eye(4), kind="label")
     with pytest.raises(ValueError):
         edit_polygon(volume, slice_index=0, points_xy=points, action="fill")
+
+
+def test_component_separation_preserves_parent_and_affine():
+    from backend.algorithms.segmentation import separate_components
+    data = np.zeros((12, 12, 12), np.uint8)
+    data[1:5, 1:5, 1:5] = 1
+    data[8:10, 8:10, 8:10] = 2
+    affine = np.diag([2., 3., 4., 1.])
+    volume = ImageVolume(data, affine, kind="label")
+    largest = separate_components(volume, organ_type="vessels")
+    assert np.count_nonzero(largest.data) == 64
+    assert np.array_equal(largest.affine, affine)
+    assert np.array_equal(volume.data, data)
+    all_components = separate_components(volume, organ_type="muscles")
+    assert set(np.unique(all_components.data)) == {0, 1, 2}
+    selected = separate_components(volume, organ_type="ribs", label_ids=[2])
+    assert np.count_nonzero(selected.data) == 8
+    with pytest.raises(ValueError):
+        separate_components(volume, organ_type="lung_lobes", min_volume_mm3=100000)
 
 
 def test_tissue_delivery_and_failed_batch(tmp_path, monkeypatch):
@@ -188,3 +208,37 @@ def test_feature_http_versions_and_downloads(tmp_path, monkeypatch):
         preview = client.get("/api/preview", params={"z": 1})
         pixels = imread(io.BytesIO(preview.content), format="png")
         assert np.allclose(pixels[12 - 1 - 2, 2, :3], 1)  # Label 1 remains white.
+
+
+def test_component_http_fallback_creates_child_version(tmp_path, monkeypatch):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+    from backend.app.api.v1 import endpoints
+    from backend.app.main import app
+    versions = tmp_path / "versions"
+    versions.mkdir()
+    monkeypatch.setattr(endpoints, "WORKSPACE", tmp_path)
+    monkeypatch.setattr(endpoints, "VERSIONS", versions)
+    monkeypatch.setattr(endpoints, "STATE_FILE", tmp_path / "state.json")
+    data = np.zeros((16, 16, 16), np.uint8)
+    data[2:7, 2:7, 2:7] = 1
+    data[11:14, 11:14, 11:14] = 1
+    source = tmp_path / "parent.nii.gz"
+    write_image(ImageVolume(data, np.diag([2., 3., 4., 1.]), kind="label"), source)
+    endpoints.commit({"input": None, "mesh": None, "report": None,
+                      "mask": {"id": "parent", "path": str(source), "provenance": {"kind": "synthetic"}}})
+    with TestClient(app) as client:
+        response = client.post("/api/multi-organ", json={"mask_version": "parent", "organ_type": "血管"})
+        assert response.status_code == 200, response.text
+        payload = response.json()
+        assert payload["code"] == 0 and payload["message"] == "ok"
+        child = payload["data"]["state"]["mask"]
+        assert child["id"] != "parent"
+        current = endpoints.load_state()["mask"]
+        assert current["parent_id"] == "parent"
+        saved = read_image(current["path"], kind="label")
+        assert np.count_nonzero(saved.data) == 125
+        assert np.array_equal(read_image(source, kind="label").data, data)
+        assert (versions / child["id"] / "operation.json").is_file()
+        assert client.get(payload["data"]["models"][0]["mask_url"]).status_code == 200
+        assert client.post("/api/multi-organ", json={"mask_version": "parent", "organ_type": "ribs"}).status_code == 409
