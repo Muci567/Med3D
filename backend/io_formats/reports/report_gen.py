@@ -1,9 +1,63 @@
 # backend/io_formats/reports/report_gen.py
 from docx import Document
 from docx.shared import Inches, Pt
+from docx.shared import RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from pathlib import Path
 import os
+
+
+def _display_value(value, *, boolean=False):
+    """Convert quality values to short, human-readable report text."""
+    if value is None:
+        return "未提供"
+    if boolean:
+        return "是" if value is True else "否" if value is False else str(value)
+    return str(value)
+
+
+def add_quality_report(doc, quality_report: dict) -> None:
+    """Append a compact, human-readable mesh quality report to ``doc``.
+
+    Only the agreed quality fields are rendered.  In particular, the source
+    dictionary is never stringified into the Word document, so nested details
+    cannot produce a long machine-readable JSON block.
+    """
+    report = quality_report if isinstance(quality_report, dict) else {}
+    details = report.get("details")
+    details = details if isinstance(details, dict) else {}
+
+    table = doc.add_table(rows=1, cols=2)
+    table.style = "Table Grid"
+    header = table.rows[0].cells
+    header[0].text = "检查项"
+    header[1].text = "结果"
+
+    rows = [
+        ("整体结论", "通过" if report.get("passed") is True else "未通过" if report.get("passed") is False else "未提供", report.get("passed") is False),
+        ("水密性", _display_value(details.get("is_watertight"), boolean=True), False),
+        ("流形性", _display_value(details.get("is_manifold"), boolean=True), False),
+        ("退化面片数", _display_value(details.get("degenerate_faces")), False),
+        ("连通块数", _display_value(details.get("connected_components")), False),
+        ("自相交状态", _display_value(details.get("has_self_intersection")), False),
+    ]
+    for item, result, failed in rows:
+        cells = table.add_row().cells
+        cells[0].text = item
+        cells[1].text = result
+        if failed:
+            for run in cells[1].paragraphs[0].runs:
+                run.font.color.rgb = RGBColor(0xC0, 0x00, 0x00)
+
+    warnings = report.get("warnings", [])
+    if isinstance(warnings, (list, tuple)):
+        warnings = [warning for warning in warnings if warning is not None]
+    else:
+        warnings = []
+    if warnings:
+        doc.add_paragraph("检查警告：")
+        for warning in warnings:
+            doc.add_paragraph(str(warning), style="List Bullet")
 
 def generate_report(
     case_info: dict,
@@ -58,33 +112,7 @@ def generate_report(
     # ================= 6. 网格质量检查报告 (新增任务二内容) =================
     doc.add_heading('五、 网格质量检查报告', level=1)
     if quality_report:
-        passed = quality_report.get("passed", False)
-        doc.add_paragraph(f"整体质检结论: {'✅ 通过' if passed else '❌ 未通过'}")
-        
-        details = quality_report.get("details", {})
-        
-        # 水密性与流形性
-        doc.add_paragraph(f"水密性 (Watertight): {'是' if details.get('is_watertight') else '否'}")
-        doc.add_paragraph(f"流形性 (Manifold): {'是' if details.get('is_manifold') else '否'}")
-        
-        # 自相交状态 (明确展示未检查项)
-        self_intersect = details.get("has_self_intersection")
-        if self_intersect is None or self_intersect == "not_checked":
-            doc.add_paragraph("自相交检测: 未检查（未知，不能认定无自相交）")
-        else:
-            doc.add_paragraph(f"自相交检测: {'未发现' if not self_intersect else '发现异常'}")
-            doc.add_paragraph("专业打印/CAD 自相交验收: 未检查（几何检查结果不能替代第三方验收）")
-            
-        # 报告问题列表（如果有）
-        issues = quality_report.get("issues", [])
-        if issues:
-            doc.add_paragraph("具体问题列表：")
-            for issue in issues:
-                doc.add_paragraph(f"- {issue}")
-        doc.add_paragraph(f"适用用途: {quality_report.get('purpose', '未知')}")
-        doc.add_paragraph("打印用途验证: " + ("已完成" if quality_report.get("print_verified") else "未完成"))
-        for warning in quality_report.get("warnings", []):
-            doc.add_paragraph(f"检查限制: {warning}")
+        add_quality_report(doc, quality_report)
     else:
         doc.add_paragraph("（暂无质量检查数据）")
         

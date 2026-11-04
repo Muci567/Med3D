@@ -1064,12 +1064,39 @@ const rebuildCenterlinePath = () => run('path', async () => {
 })
 
 const requestSolidExport = () => run('solid', async () => {
-  const response = await api.post('/export/step', {
-    mesh_version: state.value.mesh?.id || '', format: solidFormat.value,
-  }, { responseType: 'blob' })
-  const blob = new Blob([response.data]); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `model.${solidFormat.value}`; link.click(); URL.revokeObjectURL(url)
+  let response
+  try {
+    response = await api.post('/export/step', {
+      mesh_version: state.value.mesh?.id || '', format: solidFormat.value,
+    }, { responseType: 'blob' })
+  } catch (error) {
+    throw await normalizeBlobError(error)
+  }
+  const blob = new Blob([response.data], { type: response.headers['content-type'] || 'application/octet-stream' })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `model.${solidFormat.value}`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
   addLog(`${solidFormat.value.toUpperCase()} 文件已下载`, 'success')
 })
+
+async function normalizeBlobError(error) {
+  if (error.response?.data instanceof Blob) {
+    try {
+      const text = await error.response.data.text()
+      const payload = JSON.parse(text)
+      const message = payload.message || payload.detail || `请求失败（HTTP ${error.response.status}）`
+      return new Error(message)
+    } catch {
+      return new Error(`实体导出失败（HTTP ${error.response?.status || '未知'}）`)
+    }
+  }
+  return error
+}
 
 const fetchTopology = () => run('placeholder', async () => {
   await download(`${API}/api/mesh/topology`, 'mesh_topology.json')

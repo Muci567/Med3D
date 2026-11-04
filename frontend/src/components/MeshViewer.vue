@@ -15,7 +15,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, watch, computed } from 'vue'
 import * as THREE from 'three'
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -38,8 +38,11 @@ let controls
 let observer
 let animationId
 let centerlineGroup
+let modelCenter = new THREE.Vector3()
 let disposed = false
 const controllers = new Map()
+
+const modelSignature = computed(() => props.models.map(m => `${m.id}-${m.src}`).join('|'))
 
 function normalized() {
   const input = props.models.length
@@ -92,7 +95,9 @@ function clearModel(id) {
 function fitScene() {
   const box = new THREE.Box3()
   scene.traverse((object) => {
-    if (object.isMesh) box.expandByObject(object)
+    // Centerline is a LineSegments object, not a Mesh.  Include all visible
+    // renderable objects so a centerline-only preview can also be framed.
+    if (object.isMesh || object.isLine) box.expandByObject(object)
   })
   if (box.isEmpty()) return
   const size = box.getSize(new THREE.Vector3())
@@ -124,7 +129,7 @@ async function loadOne(model) {
 
     clearModel(model.id)
     const material = new THREE.MeshPhongMaterial({
-      color: 0xe74c3c,
+      color: model.color || 0xe74c3c, // 【修复】读取传入的颜色
       specular: 0xffffff,
       shininess: 80,
       transparent: model.opacity < 1,
@@ -134,6 +139,9 @@ async function loadOne(model) {
     })
     const mesh = new THREE.Mesh(geometry, material)
     mesh.position.sub(center)
+    // STL geometry is centered for the existing model viewer.  Keep the same
+    // translation for RAS/mm centerline coordinates so the two overlays meet.
+    modelCenter.copy(center)
     mesh.name = `mesh-${model.id}`
     scene.add(mesh)
 
@@ -160,14 +168,13 @@ function syncModels() {
       continue
     }
     mesh.visible = model.visible
-    mesh.material.color.set(0xe74c3c)
+    mesh.material.color.set(model.color) // 【修复】使用当前选中颜色，不再写死红色
     mesh.material.opacity = model.opacity
     mesh.material.transparent = model.opacity < 1
     mesh.material.depthWrite = model.opacity >= 1
     mesh.material.wireframe = props.wireframe
     mesh.material.needsUpdate = true
   }
-  fitScene()
   emit('update:models', models.value)
 }
 
@@ -179,13 +186,24 @@ function drawCenterline() {
   }
   const result = props.centerline
   if (!result?.points_ras_mm?.length) return
+  const points = result.points_ras_mm
+  const edgeSource = result.edges?.length
+    ? result.edges
+    : (result.path_edges?.length ? result.path_edges : [])
   const vertices = []
-  for (const [start, end] of result.edges || []) {
-    if (result.points_ras_mm[start] && result.points_ras_mm[end]) vertices.push(...result.points_ras_mm[start], ...result.points_ras_mm[end])
+  for (const edge of edgeSource) {
+    const [start, end] = edge || []
+    if (Number.isInteger(start) && Number.isInteger(end) && points[start]?.length === 3 && points[end]?.length === 3) {
+      vertices.push(...points[start], ...points[end])
+    }
   }
+  if (!vertices.length) return
   centerlineGroup = new THREE.Group()
+  centerlineGroup.name = 'centerline'
+  centerlineGroup.position.copy(modelCenter).multiplyScalar(-1)
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
+  geometry.computeBoundingSphere()
   centerlineGroup.add(new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: 0xff0000 })))
   scene.add(centerlineGroup)
   fitScene()
@@ -222,8 +240,23 @@ onMounted(() => {
   reload()
 })
 
-watch(() => props.models, reload, { deep: true })
-watch(() => [props.src, props.centerline, props.opacity, props.wireframe], reload, { deep: true })
+watch(() => [props.src, props.centerline, modelSignature.value], reload)
+
+watch(() => [props.opacity, props.wireframe], () => {
+  if (!scene) return
+  scene.traverse((child) => {
+    if (child.isMesh) {
+      const materials = Array.isArray(child.material) ? child.material : [child.material]
+      materials.filter(Boolean).forEach((m) => {
+        m.opacity = props.opacity
+        m.transparent = props.opacity < 1
+        m.depthWrite = props.opacity >= 1
+        m.wireframe = props.wireframe
+        m.needsUpdate = true
+      })
+    }
+  })
+})
 
 onBeforeUnmount(() => {
   disposed = true
@@ -250,43 +283,8 @@ defineExpose({
 <style scoped>
 .viewer-wrapper { position: relative; min-height: 350px; overflow: hidden; background: #18212c; }
 .mesh-viewer { width: 100%; height: 430px; min-height: 350px; }
-
-/* 修复了这里的样式：加入 box-sizing 防止溢出，缩小了滑块宽度 */
-.model-tree { 
-  position: absolute; 
-  z-index: 2; 
-  top: 8px; 
-  left: 8px; 
-  width: 280px;
-  box-sizing: border-box;
-  overflow: hidden;
-  padding: 10px; 
-  color: #eef6ff; 
-  background: #172535dd; 
-  border-radius: 6px; 
-  font-size: 12px; 
-  box-sizing: border-box;
-  overflow: hidden;
-}
-
-.model-row { 
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-width: 0;
-  gap: 4px; 
-  align-items: center; 
-  margin-top: 8px; 
-  width: 100%;
-}
-
-.model-row input[type='range'] { 
-  width: 60px;
-  min-width: 0;
-  flex: 0 0 60px;
-  accent-color: #e74c3c; 
-}
-
+.model-tree { position: absolute; z-index: 2; top: 8px; left: 8px; width: 240px; padding: 10px; color: #eef6ff; background: #172535dd; border-radius: 6px; font-size: 12px; box-sizing: border-box; overflow: hidden; }
+.model-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-top: 8px; width: 100%; }
+.model-row input[type='range'] { width: 60px; min-width: 0; flex: 0 0 60px; accent-color: #e74c3c; }
 .viewer-status { position: absolute; inset: 0; display: grid; place-items: center; color: #e2e8f0; pointer-events: none; }
 </style>

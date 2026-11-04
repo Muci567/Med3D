@@ -419,21 +419,31 @@ def centerline_path(req: CenterlinePathRequest):
 
 @router.post("/export/step")
 def export_step(req: SolidExportRequest):
-    """调用可选 CAD 适配器；没有适配器时明确失败，绝不伪造 STEP。"""
+    """Export the current surface through an optional real CAD adapter.
+
+    The route is kept at ``/export/step`` for backward compatibility even when
+    ``format='igs'`` is requested.  Missing CAD support is reported as 501,
+    rather than 400 (the request itself is valid), and no fake file is made.
+    """
     with LOCK:
         mesh = require(load_state(), "mesh")
         if req.mesh_version != mesh["id"]:
             raise HTTPException(409, "模型版本已变化")
-        try:
-            from backend.io_formats.cad import export_solid
-        except ImportError:
-            raise HTTPException(400, "CAD STEP/IGS 适配器未安装，未生成伪造文件")
+        from backend.io_formats.cad import CadAdapterUnavailable, export_solid
         version, directory = new_version()
         target = directory / f"model.{req.format}"
-        export_solid(mesh["path"], target, format=req.format)
-        if not target.is_file() or target.stat().st_size == 0:
-            shutil.rmtree(directory); raise ValueError("CAD 适配器未生成有效文件")
-        return FileResponse(target, filename=target.name, media_type="application/octet-stream")
+        try:
+            export_solid(mesh["path"], target, format=req.format)
+            if not target.is_file() or target.stat().st_size == 0:
+                raise ValueError("CAD 适配器未生成有效文件")
+            return FileResponse(target, filename=target.name, media_type="application/octet-stream")
+        except CadAdapterUnavailable as exc:
+            shutil.rmtree(directory, ignore_errors=True)
+            raise HTTPException(501, str(exc)) from exc
+        except Exception:
+            # A failed conversion is never a published version.
+            shutil.rmtree(directory, ignore_errors=True)
+            raise
 
 
 class MeshEditRequest(BaseModel):
