@@ -11,11 +11,6 @@
       </div>
     </header>
 
-    <el-alert
-      title="联调演示：当前 nnunet 接口实际使用 Otsu，不是真实 AI；重建输出为 RAS/mm，预览质检不代表已完成打印用途验证。"
-      type="warning"
-      :closable="false"
-    />
     <el-alert v-if="state.mask_from_previous_input" class="persistent-warning"
       title="当前掩膜来自旧输入；新输入尚未成功分割，旧成果已保留。"
       type="warning" :closable="false" />
@@ -68,8 +63,7 @@
           <el-button class="full-width" type="primary" plain :disabled="busy" :loading="loading.upload"
             @click="fileInputRef?.click()">{{ uploadType === 'dicom' ? '选择 DICOM 文件夹' : '选择并上传影像' }}</el-button>
           <el-progress v-if="loading.upload" :percentage="uploadProgress" :indeterminate="uploadIndeterminate" />
-          <small v-if="loading.upload">{{ uploadProgress === 100 ? '影像校验中…' : '影像上传中…' }}</small>
-          <p class="muted">原始影像只读保存；上传新影像不会删除已有成果。</p>
+          <small v-if="loading.upload">{{ uploadProgress === 100 ? '校验中…' : '上传中…' }}</small>
         </el-collapse-item>
 
         <el-collapse-item name="02">
@@ -83,14 +77,11 @@
               </el-select>
             </el-form-item>
             <el-form-item label="已有 Label ID（可选，例如 1,2）">
-              <el-input v-model="tissueLabelIds" :disabled="busy" placeholder="须人工确认标签身份，不会自动识别器官" />
+              <el-input v-model="tissueLabelIds" :disabled="busy" placeholder="例如：1,2" />
             </el-form-item>
           </el-form>
-          <p class="muted">{{ disciplineHint }}</p>
           <el-checkbox v-model="allowComponents" :disabled="busy">显式启用几何连通域筛选（可能减少前景）</el-checkbox>
-          <p v-if="allowComponents" class="muted">仅肺 / 肋骨 / 肌肉 / 血管支持此适配。数量预设不是解剖识别；将创建子掩膜版本，父版本仍保留。</p>
           <el-button class="full-width" :disabled="busy || !maskReady" :loading="loading.tissues" @click="runTissues">多组织分离 · 提取独立标签</el-button>
-          <p class="muted">默认仅创建独立模型，不切换当前掩膜。未匹配返回 501，不清空成果。</p>
           <el-form label-position="top" class="panel-form">
           <el-form-item label="自动 / 半自动算法">
           <el-select v-model="algorithm" :disabled="busy">
@@ -156,7 +147,6 @@
               <el-input-number v-model="targetLabel" :min="1" :max="255" :precision="0" :disabled="busy" />
             </el-form-item>
           </el-form>
-          <small>在中间切片选点，使用下方坐标和蒙版编辑控件。球形画笔使用标签 1，多边形使用目标标签；每次提交生成新版本。</small>
         </el-collapse-item>
 
         <el-collapse-item name="03">
@@ -180,7 +170,6 @@
             <el-button :loading="loading.centerline" @click="runCenterline">提取中心线</el-button>
             <el-button :loading="loading.path" @click="rebuildCenterlinePath">重建中心线路径</el-button>
           </div>
-          <small>骨架可真实提取；路径重建接口目前预留，不生成路径文件。</small>
           <p v-if="centerlineResult">
             中心线：{{ centerlineResult.voxel_count }} 节点，{{ centerlineResult.branches.length }} 条分支，
             图总长 {{ centerlineResult.total_graph_length_mm.toFixed(2) }} mm。
@@ -201,7 +190,7 @@
           <template #title><span class="section-number">05</span> 导出与版本状态</template>
           <div class="actions export-grid">
             <el-button :disabled="!meshGenerated" @click="download(meshUrl, 'model_mid.stl')">下载面网格 STL</el-button>
-            <el-button :disabled="!meshGenerated || busy" :loading="loading.solid" @click="requestSolidExport">导出实体(STEP/IGS)</el-button>
+            <el-button :disabled="!meshGenerated || loading.solid" :loading="loading.solid" @click="requestSolidExport">导出实体(STEP/IGS)</el-button>
             <el-button disabled>导出体网格 · 待接入</el-button>
             <el-button :disabled="!meshGenerated" @click="download(manifestUrl, 'manifest.json')">下载质检清单</el-button>
           </div>
@@ -213,7 +202,6 @@
               </el-select>
             </el-form-item>
           </el-form>
-          <small>实体导出尚未接入 CAD 内核，点击仅检查接口，不会下载伪造文件。体网格尚未接入。</small>
           <el-divider content-position="left">版本与来源</el-divider>
           <el-tag :type="datasetLabel.type">{{ datasetLabel.text }}</el-tag>
           <p>输入：{{ provenanceText(state.input?.provenance) }}</p>
@@ -441,13 +429,6 @@
             </div>
 
             <p>
-              {{
-                state.mesh.warning
-                  || '旧模型的单位与空间未经核验'
-              }}
-            </p>
-
-            <p>
               模型来源：
               {{ provenanceText(state.mesh.provenance) }}
             </p>
@@ -459,7 +440,7 @@
                 下载 STL（演示）
               </el-button>
 
-              <el-button :disabled="busy" @click="requestSolidExport">导出实体(STEP/IGS)</el-button>
+              <el-button :disabled="!meshGenerated || loading.solid" :loading="loading.solid" @click="requestSolidExport">导出实体(STEP/IGS)</el-button>
 
               <el-button
                 @click="download(manifestUrl, 'manifest.json')"
@@ -468,11 +449,8 @@
               </el-button>
 
               <el-button
-                :disabled="
-                  busy
-                    || state.mesh_stale
-                    || state.mesh.mask_id !== state.mask?.id
-                "
+                :disabled="!meshGenerated || loading.report"
+                :loading="loading.report"
                 @click="generateReport"
               >
                 生成报告
@@ -1242,9 +1220,9 @@ h1 {
 .layout {
   display: grid;
   grid-template-columns:
-    minmax(340px, 400px)
+    minmax(380px, 400px)
     minmax(0, 1fr);
-  gap: 28px;
+  gap: 20px;
   margin-top: 20px;
 }
 
@@ -1521,7 +1499,7 @@ body { background: #ced7e0; }
 .app-container > header { min-height: 42px; padding: 6px 12px; background: #193a57; color: #fff; }
 .app-container h1 { color: #fff; font-size: 17px; }
 .app-container > header .el-switch__label { color: #e4edf5; }
-.layout { gap: 6px; grid-template-columns: 290px minmax(0, 1fr) minmax(0, 1fr); }
+.layout { gap: 6px; grid-template-columns: 380px minmax(0, 1fr) minmax(0, 1fr); }
 .layout > section { scrollbar-gutter: auto; }
 .control-panel, .layout .el-card, .status-footer { border: 1px solid #aebdca; border-radius: 0; box-shadow: none; }
 .layout .el-card { margin-bottom: 6px; }
@@ -1551,7 +1529,7 @@ body { background: #ced7e0; }
 .status-footer { padding: 0 10px; }
 .dark-mode { background: #14212d; }
 .dark-mode .tissue-preview { background: #202e3b; border-color: #536779; }
-@media (max-width: 1100px) { .layout { grid-template-columns: 245px minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 1100px) { .layout { grid-template-columns: 380px minmax(0, 1fr) minmax(0, 1fr); } }
 @media (max-width: 820px) {
   .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .layout > .control-panel { grid-column: 1 / -1; }
