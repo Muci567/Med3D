@@ -22,6 +22,15 @@
 
 `backend.algorithms.registration.register_rigid` 提供 CT/MR 影像的三维刚体配准算法层。SimpleITK 内部使用 LPS 优化，输出转换为项目 RAS/mm 变换矩阵；结果同时返回参考网格上的重采样影像、配准前后归一化误差、采样比例、迭代次数和停止原因。候选结果使确定性误差变差时回退初始变换并记录 `fallback_to_initial`。当前未接 HTTP/网页，不支持仿射、非刚性或临床配准结论。
 
+服务器或本地文件验收可使用：
+
+```sh
+python -m backend register-rigid reference.nii.gz moving.nii.gz \
+  --output results/registration-NEW --reference-modality CT --moving-modality CT
+```
+
+输出为 `moving_resampled.nii.gz` 和 `registration.json`；已有目录拒绝覆盖。
+
 ## 58 个固定 AI 标签
 
 `python -m backend targets` 输出完整名称、中文名称、类别、编号、颜色以及不支持项。`backend/ai_catalog.py` 是注册表，原有 1..7 的含义不变，新编号从 8 起递增。`organs-ai` 沿用 TotalSegmentator 2.18.0 的 `total` CT 任务、已有 3 mm fast 权重与上游预处理。

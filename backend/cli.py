@@ -5,6 +5,7 @@ import sys
 
 from backend.algorithms.metrics import evaluate
 from backend.algorithms import preprocess
+from backend.algorithms.registration import register_rigid
 from backend.batch import run_batch
 from backend.cohort import run_cohort
 from backend.ai_catalog import target_catalog
@@ -51,6 +52,17 @@ def build_parser():
     inspect.add_argument("input", type=Path)
     inspect.add_argument("--modality", choices=["CT", "MR", "UNKNOWN"], default="UNKNOWN")
     inspect.add_argument("--series-uid")
+    registration = sub.add_parser("register-rigid", help="Rigidly align a moving image to a reference grid (RAS/mm)")
+    registration.add_argument("reference", type=Path)
+    registration.add_argument("moving", type=Path)
+    registration.add_argument("--output", type=Path, required=True, help="New directory; existing runs are never overwritten")
+    registration.add_argument("--reference-modality", choices=["CT", "MR", "UNKNOWN"], default="UNKNOWN")
+    registration.add_argument("--moving-modality", choices=["CT", "MR", "UNKNOWN"], default="UNKNOWN")
+    registration.add_argument("--reference-series-uid")
+    registration.add_argument("--moving-series-uid")
+    registration.add_argument("--max-iterations", type=int, default=100)
+    registration.add_argument("--sampling-percentage", type=float, default=0.2)
+    registration.add_argument("--seed", type=int, default=17)
     segment = sub.add_parser("segment", help="Segment and export a mask on the original input grid")
     segment.add_argument("input", type=Path)
     segment.add_argument("--output", type=Path, required=True, help="New directory; existing runs are never overwritten")
@@ -143,6 +155,25 @@ def main(argv=None):
             result = list_dicom_series(args.directory)
         elif args.command == "inspect":
             result = read_image(args.input, modality=args.modality, series_uid=args.series_uid).metadata()
+        elif args.command == "register-rigid":
+            if args.output.exists():
+                raise FileExistsError("Output directory already exists; choose a new registration directory.")
+            reference = read_image(args.reference, modality=args.reference_modality,
+                                   series_uid=args.reference_series_uid)
+            moving = read_image(args.moving, modality=args.moving_modality,
+                                series_uid=args.moving_series_uid)
+            registration_result = register_rigid(
+                reference, moving, max_iterations=args.max_iterations,
+                sampling_percentage=args.sampling_percentage, seed=args.seed,
+            )
+            args.output.mkdir(parents=True, exist_ok=False)
+            write_image(registration_result.moving_resampled, args.output / "moving_resampled.nii.gz")
+            write_json(args.output / "registration.json", registration_result.manifest())
+            result = {"status": "success", "output": str(args.output),
+                      "transform_type": registration_result.transform_type,
+                      "metric_before": registration_result.metric_before,
+                      "metric_after": registration_result.metric_after,
+                      "files": ["moving_resampled.nii.gz", "registration.json"]}
         elif args.command == "segment":
             report = run_segmentation(
                 args.input, args.output, modality=args.modality, method=args.method,
