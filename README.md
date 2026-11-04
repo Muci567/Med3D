@@ -5,6 +5,8 @@
 
 完整系统启动与验收见 [平台联调说明](docs/platform-integration.md)，接口见 [HTTP 契约](docs/contracts/platform-api.md)，给老师演示的顺序见 [整合演示指南](docs/integrated-demo.md)。基本流程为：登记来源并上传 NIfTI/DICOM → 单/多器官分割 → 原图/掩膜叠加与手动修正 → 按标签三维重建 → 查看和下载三档 STL、清单及 Word 报告。修正与恢复均另存版本，成功模型可生成当前视角截图报告。
 
+2026-11-04 三人最新代码的合并、问题修复与验收见 [全局整合记录](docs/integration-review-20261104.md)。网页已采用三栏布局，接通已有组织分离、中心线叠加、连通域修正、局部模型编辑和只读版本树；派生成果沿用病例任务隔离，不再维护全局当前掩膜。默认平滑关闭，自相交仍未验证，不宣称可以直接打印。
+
 ```powershell
 .venv/Scripts/python.exe -m pip install -e ".[dev,reconstruction,platform]"
 .venv/Scripts/python.exe -m workers.start_worker

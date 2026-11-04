@@ -1,7 +1,42 @@
 import numpy as np
 from scipy import ndimage
+from skimage.measure import label as connected_labels
 
 from backend.algorithms.volume import ImageVolume, assert_same_grid
+
+
+def separate_components(volume, *, organ_type, label_ids=None, keep_components=None,
+                        min_volume_mm3=0):
+    """Separate foreground components; organ presets are not anatomical recognition."""
+    presets = {"lung_lobes": 5, "vessels": 1, "muscles": None, "ribs": 24}
+    if volume.kind != "label" or organ_type not in presets:
+        raise ValueError("Require a label volume and a supported organ_type")
+    if not np.isfinite(min_volume_mm3) or min_volume_mm3 < 0:
+        raise ValueError("Minimum volume must be finite and nonnegative")
+    if keep_components is not None and (type(keep_components) is not int or keep_components < 1):
+        raise ValueError("keep_components must be a positive integer")
+    if label_ids is not None and (not label_ids or any(type(i) is not int or not 1 <= i <= 255 for i in label_ids)):
+        raise ValueError("label_ids must contain positive integer labels")
+    foreground = volume.data > 0 if label_ids is None else np.isin(volume.data, label_ids)
+    components = connected_labels(foreground, connectivity=3)
+    sizes = np.bincount(components.ravel())
+    ids = [i for i in range(1, len(sizes)) if sizes[i] * volume.voxel_volume_mm3 >= min_volume_mm3]
+    ids.sort(key=lambda i: (-int(sizes[i]), i))
+    limit = keep_components if keep_components is not None else presets[organ_type]
+    if limit is not None:
+        ids = ids[:limit]
+    if not ids:
+        raise ValueError("连通域筛选结果为空，请检查前景标签和最小体积")
+    if len(ids) > 255:
+        raise ValueError("连通域超过 255 个，请设置 keep_components 或增大 min_volume_mm3")
+    mapping = np.zeros(len(sizes), dtype=np.uint8)
+    mapping[ids] = np.arange(1, len(ids) + 1, dtype=np.uint8)
+    operation = {"op": "separate_components", "params": {
+        "organ_type": organ_type, "label_ids": label_ids, "keep_components": limit,
+        "min_volume_mm3": min_volume_mm3, "connectivity": 26},
+        "warning": "仅按连通域体积排序筛选；器官类型只是数量预设，不识别解剖组织，不能将相连肺叶自动分开"}
+    return ImageVolume(mapping[components], volume.affine, volume.modality, "label", "label",
+                       volume.history + (operation,))
 
 
 def _label(volume, mask, label_id, op, params):

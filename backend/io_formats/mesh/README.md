@@ -1,6 +1,6 @@
 # 三维模型读写
 
-负责人：成员 2。当前仅为目录占位。
+负责人：成员 2。已实现二进制/ASCII STL 写出、OBJ/PLY 写出及 V1.1 重建清单；STL 主交付链含读回核验。后续工程格式尚未实现。见 [联调指南](../../../docs/reconstruction-guide.md)。
 
 在此实现 STL/OBJ 等网格文件读写，后续增加经验证的体网格与 STEP/IGS 适配。与影像读写的 `images.py`、`dicom.py` 分开维护。
 

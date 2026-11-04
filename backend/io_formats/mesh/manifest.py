@@ -1,6 +1,8 @@
 """The manifest uses filenames relative to its own directory."""
 
 import json
+from copy import deepcopy
+from hashlib import sha256
 from pathlib import Path
 
 import trimesh
@@ -9,21 +11,24 @@ from backend.algorithms.quality.mesh_check import check_mesh_quality
 
 
 def generate_mesh_manifest(mesh, source_mask_path, output_stl_path, quality_report,
-                           *, label_id=1, lod_paths=None):
+                           *, label_id=1, lod_paths=None, purpose="preview"):
     paths = lod_paths or {"high": Path(output_stl_path)}
     lods = {}
+    checked = {}
     for level, path in paths.items():
         # Stats refer to the bytes actually available to a viewer, not a
         # pre-export mesh which may differ after decimation/STL rounding.
-        restored = trimesh.load_mesh(Path(path), process=True)
-        quality = check_mesh_quality(restored)
-        if not quality["passed"]:
-            raise ValueError(f"Exported {level} LOD failed quality check: {quality['issues']}")
-        lods[level] = {
-            "file": Path(path).name, "n_vertices": len(restored.vertices),
-            "n_faces": len(restored.faces), "volume_mm3": float(restored.volume),
-            "bounds_ras_mm": restored.bounds.tolist(), "quality_check": quality,
-        }
+        digest = sha256(Path(path).read_bytes()).hexdigest()
+        if digest not in checked:
+            restored = trimesh.load_mesh(Path(path), process=True)
+            quality = check_mesh_quality(restored, purpose=purpose)
+            if not quality["passed"]:
+                raise ValueError(f"Exported {level} LOD failed quality check: {quality['issues']}")
+            checked[digest] = {"n_vertices": len(restored.vertices), "n_faces": len(restored.faces),
+                               "volume_mm3": float(restored.volume), "bounds_ras_mm": restored.bounds.tolist(),
+                               "quality_check": quality, "sha256": digest}
+        # Reuse read-back only for byte-identical files within this delivery.
+        lods[level] = {"file": Path(path).name, **deepcopy(checked[digest])}
     return {
         "version": "1.1", "geometry_type": "surface_mesh",
         "coordinate_system": "RAS", "unit": "mm",

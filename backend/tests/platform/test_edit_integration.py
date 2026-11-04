@@ -152,7 +152,7 @@ def test_screenshot_report_has_image_quality_and_trace_without_overwriting_base(
     document = Document(BytesIO(response.content))
     text = '\n'.join(paragraph.text for paragraph in document.paragraphs)
     assert len(document.inline_shapes) == 1
-    for expected in ['基础表面检查: 通过','自相交检测: 未检查','顶点流形检查: 未检查',case['case_id'],original['task_id'],model['task_id'],'RAS / mm','源掩膜文件 SHA256']:
+    for expected in ['基础表面检查: 通过','自相交检测: 未检查','顶点流形检查: 通过',case['case_id'],original['task_id'],model['task_id'],'RAS / mm','源掩膜文件 SHA256']:
         assert expected in text
     assert '自相交检测: 未发现' not in text
     assert client.get(base_url).content == base_bytes

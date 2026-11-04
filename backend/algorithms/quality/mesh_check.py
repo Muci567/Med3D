@@ -1,41 +1,87 @@
-"""Basic surface checks, with unimplemented checks reported explicitly."""
+"""Preview acceptance is not print certification."""
+from collections import defaultdict
 
 import numpy as np
 
 
-def check_mesh_quality(mesh):
-    issues = []
-    details = {"has_self_intersection": None, "is_manifold": None}
-    result = {"passed": False, "scope": "basic_surface",
-              "unchecked": ["self_intersection", "vertex_manifold"],
-              "issues": issues, "details": details}
-    if len(mesh.vertices) == 0 or len(mesh.faces) == 0:
-        issues.append("Mesh is empty.")
-        return result
-    if (not np.isfinite(mesh.vertices).all()
-            or np.any(mesh.faces < 0) or np.any(mesh.faces >= len(mesh.vertices))):
-        issues.append("Mesh has nonfinite vertices or invalid face indices.")
-        return result
+def _nonmanifold_vertices(faces, vertex_count):
+    # The link of each closed manifold vertex is a single degree-two cycle.
+    links = [[] for _ in range(vertex_count)]
+    for a, b, c in faces:
+        links[a].append((b, c))
+        links[b].append((c, a))
+        links[c].append((a, b))
+    bad = 0
+    for edges in links:
+        if not edges:
+            bad += 1
+            continue
+        graph = defaultdict(list)
+        for a, b in edges:
+            graph[a].append(b)
+            graph[b].append(a)
+        visited, stack = set(), [next(iter(graph))]
+        while stack:
+            node = stack.pop()
+            if node not in visited:
+                visited.add(node)
+                stack.extend(graph[node])
+        if len(visited) != len(graph) or any(len(v) != 2 for v in graph.values()):
+            bad += 1
+    return bad
 
-    details["is_watertight"] = bool(mesh.is_watertight)
-    edge_counts = np.bincount(mesh.edges_unique_inverse)
-    details["is_edge_manifold"] = bool(np.all(edge_counts == 2))
-    if not details["is_watertight"]:
-        issues.append("Mesh is not watertight.")
-    if not details["is_edge_manifold"]:
-        details["is_manifold"] = False
-        issues.append("Each edge must have exactly two incident faces.")
-    # Edge incidence alone cannot certify vertex manifoldness. Trimesh also
-    # has no is_self_intersecting API; do not invent a successful check.
-    details["is_winding_consistent"] = bool(mesh.is_winding_consistent)
-    if not details["is_winding_consistent"]:
-        issues.append("Face winding is inconsistent.")
-    details["volume_mm3"] = float(mesh.volume) if mesh.is_watertight else None
-    if details["volume_mm3"] is not None and details["volume_mm3"] <= 0:
-        issues.append("Mesh volume must be positive.")
-    details["degenerate_faces"] = int(np.count_nonzero(mesh.area_faces < 1e-8))
-    if details["degenerate_faces"]:
-        issues.append("Mesh contains degenerate faces.")
-    details["bbox_extents_mm"] = mesh.extents.tolist()
-    result["passed"] = not issues
-    return result
+
+def check_mesh_quality(mesh, *, purpose="preview", min_extent_mm=None):
+    if purpose not in {"preview", "print", "solid"}:
+        raise ValueError("purpose must be preview, print or solid")
+    issues, warnings, details = [], [], {}
+    report = {"passed": False, "purpose": purpose, "print_verified": False,
+              "scope": "surface_with_vertex_links", "unchecked": ["self_intersection"],
+              "issues": issues, "warnings": warnings, "details": details, "checks": {}}
+    vertices, faces = np.asarray(mesh.vertices), np.asarray(mesh.faces)
+    if (vertices.ndim != 2 or vertices.shape[1:] != (3,) or not len(vertices)
+            or faces.ndim != 2 or faces.shape[1:] != (3,) or not len(faces)):
+        issues.append("网格为空或顶点/面形状非法")
+        return report
+    if (not np.isfinite(vertices).all() or not np.issubdtype(faces.dtype, np.integer)
+            or faces.min() < 0 or faces.max() >= len(vertices)):
+        issues.append("顶点非有限数或面索引非法")
+        return report
+    counts = np.bincount(mesh.edges_unique_inverse)
+    details.update(boundary_edges=int(np.sum(counts == 1)),
+                   non_manifold_edges=int(np.sum(counts > 2)),
+                   non_manifold_vertices=_nonmanifold_vertices(faces, len(vertices)),
+                   is_watertight=bool(mesh.is_watertight),
+                   winding_consistent=bool(mesh.is_winding_consistent),
+                   degenerate_faces=int(np.sum(mesh.area_faces <= 1e-10)),
+                   bbox_extents_mm=mesh.extents.tolist())
+    details["is_manifold"] = bool(np.all(counts == 2) and details["non_manifold_vertices"] == 0)
+    details["is_edge_manifold"] = bool(np.all(counts == 2))
+    details["is_winding_consistent"] = details["winding_consistent"]
+    for key, message in (("is_watertight", "模型不封闭"),
+                         ("is_manifold", "存在边界或非流形边/顶点"),
+                         ("winding_consistent", "面绕序不一致")):
+        if not details[key]:
+            issues.append(message)
+    if details["degenerate_faces"] or not np.isfinite(mesh.area_faces).all():
+        issues.append("存在退化面或非有限面积")
+    volume = float(mesh.volume) if mesh.is_watertight else None
+    details["volume_mm3"] = volume
+    if volume is not None and (not np.isfinite(volume) or volume <= 0):
+        issues.append("体积非有限数、零或负，法向可能朝内")
+    components = mesh.split(only_watertight=False)
+    details["connected_components"] = len(components)
+    details["components"] = [
+        {"faces": len(c.faces), "volume_mm3": float(abs(c.volume)) if c.is_watertight else None,
+         "action": "retained", "reason": "默认保留，不能将合法小结构当作噪声删除"}
+        for c in components]
+    if min_extent_mm is not None and np.any(mesh.extents < np.asarray(min_extent_mm)):
+        issues.append("尺寸低于调用方配置的组织阈值")
+    details["has_self_intersection"] = None
+    report["checks"]["self_intersection"] = {
+        "status": "not_checked", "reason": "未配置经过验证的精确自相交后端", "method": None}
+    warnings.append("自相交未检查；不能据此认定可打印或可生成 CAD 实体")
+    if purpose != "preview":
+        issues.append("严格用途要求自相交验证，当前未完成")
+    report["passed"] = not issues
+    return report

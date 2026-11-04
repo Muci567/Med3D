@@ -151,3 +151,8 @@ node_modules/
 # 运行产生的临时/结果文件 
 workspace/
 *.stl
+
+# Generated validation logs (summaries belong in docs/experiments)
+/*-results.xml
+/dependency_probe.txt
+/verification-pid.txt

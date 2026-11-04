@@ -13,7 +13,7 @@ manifest = run_reconstruction(
     "outputs/liver_ai_verified/mask.nii.gz",
     "outputs/liver_mesh_01/liver.stl",
     label_id=1,
-    smoothing_iterations=10,
+    smoothing_iterations=0,
 )
 ```
 
@@ -28,6 +28,7 @@ outputs/liver_mesh_01/
 ├── liver_high.stl
 ├── liver_mid.stl
 ├── liver_low.stl
+├── liver_raw.stl
 ├── liver_report.docx
 └── liver_manifest.json
 ```
@@ -67,16 +68,19 @@ outputs/liver_mesh_01/
 
 ## 质检范围与失败语义
 
-`quality_check.scope` 当前为 `basic_surface`。已检查非空、有限坐标、合法索引、水密性、每条边恰有两个面、面片绕序、正总体积和退化面。未实现全局自相交和顶点流形验证，因此：
+`quality_check.scope` 当前为 `surface_with_vertex_links`。已检查非空、有限坐标、合法索引、水密性、每条边恰有两个面、顶点链接是否为单一闭环、面片绕序、正总体积和退化面。尚未实现全局自相交验证，因此：
 
 ```json
 {
   "passed": true,
-  "scope": "basic_surface",
-  "unchecked": ["self_intersection", "vertex_manifold"],
+  "scope": "surface_with_vertex_links",
+  "unchecked": ["self_intersection"],
+  "purpose": "preview",
+  "print_verified": false,
   "details": {
     "has_self_intersection": null,
-    "is_manifold": null,
+    "is_manifold": true,
+    "non_manifold_vertices": 0,
     "is_edge_manifold": true
   }
 }
@@ -87,3 +91,13 @@ outputs/liver_mesh_01/
 质量不合格或输入不合法抛出 `ValueError`；路径、覆盖或写出失败抛出 `OSError` 的子类；缺少可选依赖会报 `ImportError`。独立 CLI 处理运行期错误时返回退出码 2。Web 层负责映射状态码：输入/质检错误可用 400 或 422，依赖/磁盘故障应按服务故障处理，不应全部映射成用户输入错误。
 
 重建结果先在任务父目录内临时生成，成功后发布 STL、报告，最后写出清单。计算、质检或报告失败不发布新的成功文件；已经存在的文件不会覆盖。平台只应在函数成功返回后登记结果，不要扫描处理中目录来推断任务成功。这不是多进程任务锁或断电后的持久化事务；并发和异常进程清理由成员 3 管理。
+
+## 2026-11-04 整合扩展
+
+默认平滑为 0，显式次数仍按既有 Taubin 收缩/扩张对执行，并记录实际 pass 数。保持空腔壳的负体积，不将所有连通壳强行朝外。
+
+可将第二参数改为新目录：返回 `output_dir/manifest_path/manifest/lods`；STL 基础文件路径调用仍直接返回 manifest。两种形式调用同一重建实现。目录模式整目录发布；基础文件模式保留原文件名与清单最后发布规则。CLI 与网页均不覆盖旧成果。
+
+每档增加 `errors`：以原始体素体积为基准的相对体积误差，以及相对原始表面的有界双向最近顶点采样距离。默认 2% 是预算，不是所有模型均已实测达到的承诺。超预算在预览中警告，严格用途阻断；`purpose=print|solid` 也因自相交未检查而阻断。采样距离不是连续表面距离或严格 Hausdorff 距离。
+
+`raw_file` 保留平滑前表面；`processing` 和报告保留来源、空腔策略、参数和依赖。多组织分离复用同一入口，任一标签失败不发布整批结果。

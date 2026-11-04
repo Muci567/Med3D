@@ -1,0 +1,349 @@
+{
+  "date": "2026-11-04",
+  "branch": "fix/platform-integration",
+  "parents": [
+    "f42204f907424e6c24e9bc521c4e52e79a5c9bf5",
+    "be17803d5d815d7eb3f89c8004b6d556c35ecf2c"
+  ],
+  "backend": {
+    "tests": "325",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "1",
+    "time": "51.973"
+  },
+  "frontend_build": {
+    "status": "passed",
+    "warning": "existing bundles exceed 500 kB"
+  },
+  "browser": {
+    "status": "passed",
+    "case_id": "35032698-3362-496e-91eb-5946ac1e00d7",
+    "original_task_id": "abb46c56-3beb-4bce-8c05-16528d2a13b4",
+    "edited_task_id": "35cd66c3-fc90-4a53-a2e2-63f62cfa3c18",
+    "reconstruction_task_id": "752a9bb5-28c7-4b7c-95d3-03db75d8f830",
+    "centerline_task_id": "7e00c81b-e52b-400f-9425-a0845a21a102",
+    "tissues_task_id": "55ce676b-614d-4f81-b2d0-c543dd834001",
+    "restored_task_id": "2be899ec-13c1-40fc-9735-a6cf55a8b98a",
+    "optimized_tissue_ui_seconds": 9.878,
+    "inference_repeated": false,
+    "precision_claim": false,
+    "checks": [
+      "Prior browser run: real CT polygon dry-run changes 9 voxels; immutable saved edit preserves liver/right kidney; STL and screenshot Word export passed",
+      "Both kidneys separated through the UI with nested mask/STL/manifest downloads, registered provenance and unchanged source/model",
+      "Centerline RAS/mm branches render over matching source geometry; no independent clinical measurement claim",
+      "Exact original mask digest restored as a new version; model and analysis pointers invalidated; version tree and mobile layout pass"
+    ],
+    "page_errors": [],
+    "first_browser_attempt": "4-minute batch wait expired under concurrent test/WebGL load; task later succeeded; resumed with fresh optimized batch and sequential validation"
+  },
+  "final_demo": {
+    "status": "passed",
+    "case": {
+      "case_id": "35032698-3362-496e-91eb-5946ac1e00d7",
+      "created_at": "2026-11-04T02:21:37.811833+00:00",
+      "display_name": "MSD Task03 liver_0 · 已有肝肾 AI 结果",
+      "upload_type": "nifti",
+      "geometry": {
+        "shape": [
+          512,
+          512,
+          75
+        ],
+        "axis_order": "xyz",
+        "coordinate_system": "RAS",
+        "length_unit": "mm",
+        "spacing": [
+          0.703125,
+          0.703125,
+          5
+        ],
+        "origin": [
+          -186.39688110351562,
+          -179.296875,
+          -368
+        ],
+        "direction": [
+          [
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            1
+          ]
+        ],
+        "affine": [
+          [
+            0.703125,
+            0,
+            0,
+            -186.39688110351562
+          ],
+          [
+            0,
+            0.703125,
+            0,
+            -179.296875
+          ],
+          [
+            0,
+            0,
+            5,
+            -368
+          ],
+          [
+            0,
+            0,
+            0,
+            1
+          ]
+        ],
+        "kind": "image",
+        "modality": "CT",
+        "intensity_unit": "HU",
+        "history": [
+          {
+            "op": "read_nifti",
+            "params": {
+              "header_spatial_unit": "mm",
+              "assumed_mm": false,
+              "spatial_scale_to_mm": 1,
+              "modality_declared_by_caller": "CT"
+            }
+          }
+        ]
+      },
+      "segmentation_task_id": "2be899ec-13c1-40fc-9735-a6cf55a8b98a",
+      "reconstruction_task_id": "08075897-c570-423f-aa36-b264a38d7121",
+      "active_task_id": null,
+      "latest_task_id": "cfb756ac-2e30-4697-9330-127e4c4782b7",
+      "provenance": {
+        "kind": "public",
+        "name": "MSD Task03 liver_0 · 已有肝肾 AI 结果",
+        "url": "https://huggingface.co/datasets/Novel-BioMedAI/Medical_Segmentation_Decathlon/resolve/f2f9890b0576b5dbae03368dff005cc6e93c9512/Task03_Liver.tar",
+        "license": "CC-BY-SA-4.0",
+        "verification": "pinned_sha256",
+        "input_file_sha256": "ffc5bbc51875660f7e72a8b3b5391a8b256e3b83edffc7428041a54422d3fec7",
+        "citation": "Simpson et al. A large annotated medical image dataset for the development and evaluation of segmentation algorithms. arXiv:1902.09063 (2019).",
+        "inference_repeated": false,
+        "source_file_sha256": "f20f53c8d73ec6b6a7046d267736973bfcb74b236e8f7cc963b0d987df19c0c6",
+        "imported_run_id": "4a85cfff-d033-4e6a-81de-552e67a91158",
+        "inference_created_at": "2026-10-29T00:59:22.465946+00:00"
+      },
+      "centerline_task_id": "3d469fad-e0f3-49ab-8c4e-bf28ab57a65f",
+      "tissues_task_id": "cfb756ac-2e30-4697-9330-127e4c4782b7"
+    },
+    "page_errors": [],
+    "checks": [
+      "Restored real source reconstructed through UI",
+      "Fresh centerline and two-kidney batch attached to restored source",
+      "Tissue view accurately labels MID and hides unrelated LOD selector",
+      "Switch back restores current model LOD selection and screenshot report"
+    ],
+    "url": "http://127.0.0.1:5184/?case=35032698-3362-496e-91eb-5946ac1e00d7"
+  },
+  "real_case": {
+    "dataset": "MSD Task03 liver_0",
+    "license": "CC-BY-SA-4.0",
+    "original_inference_run_id": "4a85cfff-d033-4e6a-81de-552e67a91158",
+    "inference_repeated": false,
+    "source_file_sha256": "ffc5bbc51875660f7e72a8b3b5391a8b256e3b83edffc7428041a54422d3fec7",
+    "changed_voxels": 9,
+    "other_labels_voxelwise_unchanged": [
+      1,
+      3
+    ],
+    "exact_restore": true,
+    "screenshot_report_images": 1,
+    "final_screenshot_report_images": 1,
+    "tissue_stl_checks": [
+      {
+        "label_id": 2,
+        "lod": "high",
+        "faces": 54520,
+        "sha256": "fddfd158eed7abb7d0965cc6bc739f48249bbd5afa9077fade06a26ddaea25d9",
+        "relative_volume_error": 0.0011578541103820917
+      },
+      {
+        "label_id": 2,
+        "lod": "mid",
+        "faces": 54520,
+        "sha256": "fddfd158eed7abb7d0965cc6bc739f48249bbd5afa9077fade06a26ddaea25d9",
+        "relative_volume_error": 0.0011578541103820917
+      },
+      {
+        "label_id": 2,
+        "lod": "low",
+        "faces": 54520,
+        "sha256": "fddfd158eed7abb7d0965cc6bc739f48249bbd5afa9077fade06a26ddaea25d9",
+        "relative_volume_error": 0.0011578541103820917
+      },
+      {
+        "label_id": 3,
+        "lod": "high",
+        "faces": 54152,
+        "sha256": "d17860e3b2966041fb672c6fe83c06573cefb7b25987d4e3763e716d8cea585f",
+        "relative_volume_error": 0.0010568444008976264
+      },
+      {
+        "label_id": 3,
+        "lod": "mid",
+        "faces": 54152,
+        "sha256": "d17860e3b2966041fb672c6fe83c06573cefb7b25987d4e3763e716d8cea585f",
+        "relative_volume_error": 0.0010568444008976264
+      },
+      {
+        "label_id": 3,
+        "lod": "low",
+        "faces": 54152,
+        "sha256": "d17860e3b2966041fb672c6fe83c06573cefb7b25987d4e3763e716d8cea585f",
+        "relative_volume_error": 0.0010568444008976264
+      }
+    ]
+  },
+  "negative_runs": [
+    {
+      "stage": "first merged backend suite",
+      "result": "9 failed, 309 passed, 1 skipped",
+      "resolution": "migrated global HTTP tests; retained CLI manifest names; updated vertex manifold expectations"
+    },
+    {
+      "stage": "concurrent full suite and software WebGL",
+      "result": "1 polling timeout, 322 passed, 1 skipped; browser batch 240-second timeout",
+      "resolution": "batch eventually succeeded in 259.67 seconds; six affected tests passed independently; removed duplicate checks for identical geometry; full suite and browser validated sequentially"
+    },
+    {
+      "stage": "first resumed browser",
+      "result": "option click detached during task refresh; zero page script errors",
+      "resolution": "disable separated-tissue selector while busy and wait until UI refresh completes"
+    }
+  ],
+  "scope_limits": [
+    "No new inference/training or accuracy improvement claim",
+    "Self intersection remains unchecked; print/solid blocked",
+    "Complex bone and specialty AI need independent validation",
+    "Centerline is a voxel skeleton, graph length is not a single-vessel measurement",
+    "Only local single-process queue; no deployment"
+  ],
+  "code_sha256": {
+    "backend/__init__.py": "fc4c2ef4d8e562ce478247fcebddcc8a10f339d13643f97d26932da99da60caf",
+    "backend/__main__.py": "6c55ef1280e42d25ff94cb86965df0d3b0cc39aedce795afe5ccf9ca75122cbe",
+    "backend/ai_catalog.py": "1d11b0e5226f1af0b280f1f36cdaa8210e7d44be6c89db36c92d75a96223e439",
+    "backend/algorithms/__init__.py": "abadf73a4600e40f933e0095ffba255be94051f1191c6343f22bf357dc12c64a",
+    "backend/algorithms/centerline.py": "5813302b3db07b6a2e77c8b7bdc32ec7c77aa57daf24f7deb9c33a9b276ea147",
+    "backend/algorithms/geometry/centerline.py": "c5aa61dd902fef1eefe71140a63adefc403c1f040de29416eb732dcfbf6a4c67",
+    "backend/algorithms/geometry/measure.py": "2898815ffd89c41644b3beef46d8ce2ef6174a9aa8ef15512c69b4143259838d",
+    "backend/algorithms/geometry/polygon_edit.py": "890ddcbab0efd3364b04b82a6c0a2d09df4dded692c70ee5e982de0f46fc2318",
+    "backend/algorithms/mask_edit.py": "5b848cc29ebedb35786895aed907b2e135adc5c0a8b1bca52514ac10d6c5f9d2",
+    "backend/algorithms/metrics.py": "ef1c9826eed3cd8d241a33e9a5ee233ee8b0552d4fec644ed52816b396ce1a7a",
+    "backend/algorithms/preprocess.py": "ba62232476b533a140331f0cba8492bceafffef3243fa6fc95db2e6c8db81b8b",
+    "backend/algorithms/quality/mesh_check.py": "3e5565d9bbc61df52a1ab801e4660ce382981f16d8bea982bb074f3c2cf7957c",
+    "backend/algorithms/reconstruction/lod_generator.py": "bf84262e93b0e6d9e7026c10c0bfe3217b8f0dec575d092920f31b8fa38f5d5a",
+    "backend/algorithms/reconstruction/mesh_edit.py": "1440c6ae5859b64fc75844b08814bc53714404c46e806b89f0639a39c6755d42",
+    "backend/algorithms/reconstruction/multi_tissue.py": "39673d10cd66b96cbb5977d518820e9e4752d30a6b8c0bb666a11216b30961ba",
+    "backend/algorithms/reconstruction/pipeline.py": "fdad6c6242a9c66c5a82093dc96d81bc555083b2d043ee9ef1b580aa8d961b51",
+    "backend/algorithms/segmentation.py": "3dfb455124363205cacf8adeab5be068ce46ed2d91152fd66d6a12eb30e53220",
+    "backend/algorithms/segmentation_diagnostics.py": "c211b75fc7fd40331f34381a96b21f3716265ffd6c10484ced092c651bfd7d4b",
+    "backend/algorithms/volume.py": "390103ef36af19950df29af5474932c70b6fd485eca816bd15eb98c6b6bfb0a0",
+    "backend/app/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend/app/api/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend/app/api/v1/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "backend/app/api/v1/endpoints.py": "7cfd3ec905e22ba1bb5e689c99cffe11677ca771b736080d0118db87525293d2",
+    "backend/app/core/config.py": "22fa1f213cbe53f6b3ca82c335cf8455ec6df8b2037580db79d76407aac3f5b9",
+    "backend/app/main.py": "c3ced62f946abb82796d9d265ae31e7f77702f5712f434220ab4384a06c911e0",
+    "backend/app/schemas/volume.py": "7035f8e23e93b647200794cc5603e5eefdb1d49857fcc6f30fe6b326144bba1a",
+    "backend/app/services/import_service.py": "27bd34c686a2e287e8946d34d40429a1c2ad7edec588f4e233652224c0989ea7",
+    "backend/app/services/pipeline_service.py": "b915e6d580d8078e8d6dc2d486f29f993223afad8191b284a0ad9d832a3740cc",
+    "backend/app/services/report_service.py": "427ec768783cb2c8bbda49b631b7beafb9ba1d477a4155254535c0d9fe44f094",
+    "backend/app/tasks/manager.py": "284be64fd385c9c2e3997f24e81ccb0fc91b09a0671e73881acbf00e45c85822",
+    "backend/app/tasks/models.py": "8b63d7197d89ca4bc648c5041336a7845e237a899a33fdffa9845ff24d2533de",
+    "backend/batch.py": "b5f2e199836d775a84f5947f92c2aa95be77d9d2e1e5c357a354fe59483aa571",
+    "backend/centerline.py": "554536a08e2cc3920bd3049b89a1e36ea84e9a77206aca3148a653d98511f636",
+    "backend/cli.py": "5244422dc0a23bb16a843e113a66b25cef9891a1ab38e5ce544dc685de86b878",
+    "backend/cohort.py": "d02a5272e577f8185a3f76b01d0736edb61c3a0ce3440da8ccb473d6aba82f7b",
+    "backend/experiment_log.py": "2b7497040877c6a9a1bebe86c5923a894d89beff90fa0790918a244a6e568364",
+    "backend/io_formats/__init__.py": "5b5250f205be6ec410d07871b04435912f3fe3fbee1b69b8a7a8aecf47e1822d",
+    "backend/io_formats/dicom.py": "7d1200c355d6075356c8d72c4fb97f8a7e83b1ef0756d457849419e084162be7",
+    "backend/io_formats/images.py": "2f0d34ceedf012a850467843e277504c99cab517bf62a203ead1ad957e020f5d",
+    "backend/io_formats/mesh/manifest.py": "3e6e7af0da362604c2547c2ea8122576351ecadfc4495da4240db8234283b96c",
+    "backend/io_formats/mesh/mesh_io.py": "a0549b41c5eed20647bf0cefc8fbb9cce7aa87f9a25c2e63b8982ccbe946494a",
+    "backend/io_formats/reports/report_gen.py": "6fd49aef1dd65f37623fb0531bbb06ba508f5f3ce4cc7e46bc16c9a7ed9a5a61",
+    "backend/liver_refinement.py": "397efb6205d5542f77db43c9bf8f34fbf8b32d942fb428dd7cc1212f7debbbd3",
+    "backend/mask_edit.py": "4e0e8fc0a31be6a3c144683fca1ff562a92cd046f1c02497d64bbf7830dfe717",
+    "backend/model_adapters.py": "b17f0596bd599cde2dc6e850a050ee05e9c1578feec285fd4928dff48c63a1fb",
+    "backend/pipeline.py": "7eb480d906dbb420ae0f6ce4d421a885dff3e9571c08cfe0531daf43fc075b3e",
+    "backend/research_handoff.py": "a25e64cb5a0b1d2f0341cdd5d70c90981ea5f3a52e42ade8259b8b2ed19a2584",
+    "backend/specialty.py": "9da21623d1bdf807dbec0f56b2f479a425bf69422e2a0a6202c760b0701effd1",
+    "backend/tests/platform/test_edit_integration.py": "b99775c1554b39c35429bbc3101cf3f04770a4255b06a6486e73f3bc1597e17c",
+    "backend/tests/platform/test_merged_features.py": "48942a74c50a92749a4fd4f80917bd5c0356492f1944a60589a5ec63543946d9",
+    "backend/tests/platform/test_platform.py": "5c7bb936ec07fd544592ed787222801dad186a869f4ccaed4009c86f8479203e",
+    "backend/tests/reconstruction/test_api.py": "6a27086b0330df978a2b7568a0ff1d9350bd9a53ad7180206a60185025b6036c",
+    "backend/tests/reconstruction/test_delivery.py": "6ee6314d731240d8aae4081dacb3cd62d7c29f2dbca4218480737e572b991a3d",
+    "backend/tests/reconstruction/test_lod.py": "29a9f7b587a473e30954bfed6e7e59013b12953b355b5f9dd575dd1249353285",
+    "backend/tests/reconstruction/test_manifest.py": "dedd08f6938563d11acc9d639e5f4f1c920f8001b367eeddbfe940162fea2b52",
+    "backend/tests/reconstruction/test_measure.py": "9a4a941d2a59024c626a580cc6683e24c29b8637ba62eedcaf466b7042f5a281",
+    "backend/tests/reconstruction/test_reconstruction_pipeline.py": "64764fe7d3831091a65d454ef09ba7de0ce59dcfac836109e26f8d3b41aa372d",
+    "backend/tests/reconstruction/test_report.py": "797cf4b3a576ae6a2e7001fd307a542d3017fcd814fc84809b51d5b649c1f8ca",
+    "backend/tests/test_adaptation_sources.py": "028b4f183afaa9cd469a577594f030e0426d17b77cb2a912a9305c99ef07757a",
+    "backend/tests/test_algorithms.py": "a43c3aa39e83bf46666e6da4211cd60b94a3720e8e2cf037b619aa2faca47747",
+    "backend/tests/test_batch.py": "8ef40ceeeffecfa7f551a094f29ddc12cc33cd27b4a09fe651b2391ff045df10",
+    "backend/tests/test_bone_review.py": "e9e608fe5fddeb5f6794f43faa2c978528174a64a80c2799d1c00b390c304019",
+    "backend/tests/test_centerline.py": "1baf7f923c148802ca64ffec1f5e1764a8972bba94c4995e82db250e211b40b1",
+    "backend/tests/test_cohort.py": "9552b648d0df632939ab89aa25dc66c969efd1739d374f794572b1e4b8b24dc1",
+    "backend/tests/test_dicom.py": "8de28fc281aefc9841d92eef8157fbae50cf84975000996e34fb83657e92a4b9",
+    "backend/tests/test_editing_features.py": "afa7eba191bea0ae682fd0ea5781a95052a76ed9e2b71fd7be56044bc91c957c",
+    "backend/tests/test_liver_finetune.py": "513487e8202ff6bcd77f4fdb3673c07b83831bbc7d1c63a21f24a2f21ca067d7",
+    "backend/tests/test_liver_refinement.py": "8125f7a352a089a2be0e804d6ac6d5e9729eb14b567f5ddd826745f775ec915d",
+    "backend/tests/test_mask_edit.py": "becf1e1c6df875210116351132e4e4594cda7601946f77a86efe4eedb796b2cb",
+    "backend/tests/test_model_adapter.py": "a0c9c4f39162a7615522cd1dc2fe333af4a4fa14b38e328e2630b27c67409826",
+    "backend/tests/test_optimization_records.py": "72142cc0809d0ddc80cbff790921f1b5e1b64e7f424f0f7dbf2ebcbb2370131b",
+    "backend/tests/test_pipeline.py": "a13a7a364d99519f6f015b62877c06faab0e86ed0e7410bce1cfa66d6bd634c1",
+    "backend/tests/test_polygon_edit.py": "afcfc19a131a9692adeca3f01952f87f4f340278e35e7c85901e8b4743517d97",
+    "backend/tests/test_registered_ai.py": "be87abe999057776af2d008c61c8caef41e6a772d7e983e7c0071c1b318ad397",
+    "backend/tests/test_research_handoff.py": "2902df139e0850cc4acbd2f3087d0ffe94e9e296960c3da79c4bd22ec7ae5fd0",
+    "backend/tests/test_segmentation_diagnostics.py": "691d0510d7c1491a757273b7d833f6c66274f8da3f3e44433ec97e92b3e6177c",
+    "backend/tests/test_server_selection.py": "f1b249daa5de38a88e612842f80794f3021e8762d712b2dc4f9fbc2ff75af122",
+    "backend/tests/test_spatial.py": "b6a37993889d1b34d5ab404c8a1793490281d8635cd9bb704d90d6c4bef4abea",
+    "backend/tests/test_specialty.py": "580eb0076a585d69eea1d21ca8c93de335898f6a5bbffe52bd8199e2b162807a",
+    "backend/tests/test_specialty_download.py": "d717370250fd69dba6560231cb4f94370074942a75bc4064be55303d147dfc9e",
+    "backend/tests/test_specialty_execution.py": "6c9842f47db880e6b55e854418cc3298e29146e3a3f7b84d6392e33bb18f534f",
+    "backend/tests/test_validation_download.py": "c8fbd26103cde2f81664fec00a4f652e9c1d77526d2c2b75f25a64dcf17187f5",
+    "backend/tests/test_volume.py": "e557484734e8c2e0cb4451a8363645f446e22f353d1c8981c02f065ab4096f1d",
+    "frontend/src/api/client.js": "50292c13a6e51596f1ab025ab62560e4846be23d88c649da0f4e8026c780c64d",
+    "frontend/src/App.vue": "697f47c6e92e9cd4ca6036d52dfb735e9af6ea7562854a069267a3e08f77b3d6",
+    "frontend/src/components/MeshViewer.vue": "320147d77432a43e4b295823333801ae1cd6f4ebf15f4df927ccc95210179cd4",
+    "frontend/src/components/SliceEditor.vue": "9f0e8c144d7cb0a34d22941949caa368684bced58c586607733c72a9d39a2e74",
+    "frontend/src/main.js": "377b4fe04bab2c8fc181ac277342030d586d6bb4388b50efebfae6fd35889734"
+  },
+  "local_artifacts_sha256": {
+    "acceptance.cjs": "aa6c887d366b3b8534501b007dbcdf1011c12279260589f1d561297c3f516ce2",
+    "backend-final.xml": "11f03629d51747c29d8ea1d1007d45c7424fd1f8b236a7749e482f7f11543a5d",
+    "backend-first.xml": "b1c964adfefbc1e9e6a95fb73823205065d58841d949a4fef319a25a45edca07",
+    "backend-integration.xml": "f9499f5f292186b0093f62ec74ecd3e2579997b0629064845c05c15c36c07c68",
+    "backend-recheck.xml": "d04429ba174b4913143cf70bb4f96a187459295dd163fa37f7fd5142ca905f9d",
+    "backend-serial.xml": "09e4219097ff5c23f89a6540ff08fbaefc4d4734677c8956d2f420cfa2f0d280",
+    "demo-ready.png": "990d1db2f72d1316ff7fd0082376ebd435231dbdb181b1f61ba5f8702d5df46c",
+    "draft.png": "044bb3b64dca92f2e9856d0393f3208918092cb5ee3d92604dae7354c4794430",
+    "edited-reconstructed.png": "cd27195d0e2e19c2fd661a6d603e307a736c7d273891e8e0f2e6b6eca6a50441",
+    "failure.png": "d5aae1796aef8e778faf154b5c215540fc4ee6dedf1aea0ec32038c617b21de9",
+    "final-screenshot-report.docx": "e1e727fa5bfa8b2d1e26b480684fad1b46d12e999b476b0eaa22e06d5d7231a4",
+    "final-tissue-view.png": "c36aa638beb6d1a97fd3f0cf441ca08f4e0d0f7f9e5bb56176c636ecfde2359c",
+    "mobile-restored.png": "2bf83b55bb561650426c43016f9e34e6a88c40907bb1ad48f171a9895ed3a5d9",
+    "model_report.docx": "0bb6ff05908a804e5abf6010d13c2dc89f5611d45011004962655f2b30defcc2",
+    "ready.cjs": "93561c8124a3e85214acee5ee3e031e0e6e784f84977ac463b36d09fc7f4993a",
+    "restored-version-tree.png": "14014cd182a9f3ca706ced3d3d1f20fa94e1e10386b118fc1bbe2851f1dbdc92",
+    "resume-failure.png": "4a3aff134677aef5c555246625b82c4a67d9242d39eabeb0fee9bd822436642c",
+    "resume.cjs": "996f0aaed4a30ec789ebf0a1c55a931a924e37f042968bb7a8038aa71686d01e",
+    "screenshot-report.docx": "f5f5c3918a71e0e043723f66d46424049b1e9076eb357c896bc6ad5301350398",
+    "three-column-analysis.png": "bf4bb5abefffc53bb72c15b0c5b2df2ad30d9420c6184a93b56baa0e73a1e87d",
+    "vite.cjs": "d3d6e57af7aeba5e5db9cfcec18b4b63288b1e78054099b5d46968b1ed48e8f8"
+  }
+}

@@ -123,6 +123,11 @@ def _polygon(volume, data, *, vertices_ras_mm, label_id, slice_axis, mode="add",
     def cross(a, b):
         return float(a[0] * b[1] - a[1] * b[0])
 
+    for i, current in enumerate(vertices):
+        previous, following = vertices[i - 1], vertices[(i + 1) % len(vertices)]
+        if abs(cross(previous - current, following - current)) < 1e-8 and np.dot(previous - current, following - current) > 0:
+            raise ValueError("Adjacent polygon edges overlap.")
+
     edges = list(zip(vertices, np.roll(vertices, -1, axis=0)))
     area = abs(sum(cross(a, b) for a, b in edges)) / 2
     if area < 1e-8:
@@ -181,9 +186,10 @@ def apply_mask_edits(labels, operations):
         if not isinstance(name, str):
             raise ValueError("Edit op must be brush, erase, fill or polygon.")
         common = {"label_id", "slice_axis", "overwrite", "max_volume_mm3"}
-        special = {"fill": {"seed_ras_mm"}, "polygon": {"vertices_ras_mm", "mode"}}
+        special = {"fill": {"seed_ras_mm"}, "polygon": {"vertices_ras_mm", "mode"},
+                   "components": {"keep_components", "min_volume_mm3"}}
         allowed = common | special.get(name, {"points_ras_mm", "radius_mm"})
-        if name not in {"brush", "erase", "fill", "polygon"} or parameters.keys() - allowed:
+        if name not in {"brush", "erase", "fill", "polygon", "components"} or parameters.keys() - allowed:
             raise ValueError("Unknown edit operation or parameters.")
         label_id = parameters.get("label_id")
         if type(label_id) is not int or not 1 <= label_id <= 255:
@@ -198,7 +204,15 @@ def apply_mask_edits(labels, operations):
                                     or not np.isfinite(maximum) or maximum <= 0):
             raise ValueError("max_volume_mm3 must be finite and positive.")
         before = data.copy()
-        if name == "polygon":
+        if name == "components":
+            from backend.algorithms.segmentation import separate_components
+            # Separate only the selected label; keep anatomical IDs and other tissues.
+            current = ImageVolume(data, labels.affine, labels.modality, "label", "label")
+            selected = separate_components(current, organ_type="muscles", label_ids=[label_id],
+                                           keep_components=parameters.get("keep_components"),
+                                           min_volume_mm3=parameters.get("min_volume_mm3", 0))
+            data[(data == label_id) & (selected.data == 0)] = 0
+        elif name == "polygon":
             if not {"vertices_ras_mm", "slice_axis"} <= parameters.keys():
                 raise ValueError("Polygon requires vertices_ras_mm and slice_axis.")
             _polygon(labels, data, **parameters)

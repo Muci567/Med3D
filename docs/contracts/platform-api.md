@@ -21,7 +21,7 @@
 {"method":"threshold","lower":300,"upper":3000,"label_id":1,"label_name":"bone"}
 ```
 
-或 `{"method":"liver-ai","device":"cpu"}`；多器官使用 `{"method":"organs-ai","ai_targets":["liver","kidney_left","kidney_right"],"device":"cpu"}`。注册七目标为肝脏、左右肾、左右髋骨、左右股骨，固定标签 1..7；省略 `ai_targets` 默认左右肾，显式空列表或未知/重复目标为 422。区域增长使用 `method=region-grow`、有限阈值和至少一个 `seeds_ras_mm` 三元组。通用后处理为 `keep_components`（null 保留全部）和 `fill_holes`，多器官 AI 拒绝统一删域/填洞。AI 不接受阈值和种子，不做静默算法替换。请求字段严格校验，未知算法或多余字段为 422。
+或 `{"method":"liver-ai","device":"cpu"}`；多器官使用 `{"method":"organs-ai","ai_targets":["liver","kidney_left","kidney_right"],"device":"cpu"}`。已扩展为 58 个注册目标，原肝脏、左右肾、左右髋骨、左右股骨标签 1..7 保持兼容，完整字典读取 `/capabilities`；注册不代表每个部位已通过独立精度验证。省略 `ai_targets` 默认左右肾，显式空列表或未知/重复目标为 422。区域增长使用 `method=region-grow`、有限阈值和至少一个 `seeds_ras_mm` 三元组。通用后处理为 `keep_components`（null 保留全部）和 `fill_holes`，多器官 AI 拒绝统一删域/填洞。AI 不接受阈值和种子，不做静默算法替换。请求字段严格校验，未知算法或多余字段为 422。
 
 `POST /cases/{case_id}/reconstruct`：JSON 请求，例如：
 
@@ -31,7 +31,7 @@
 
 只接受当前成功的分割/修正结果；`source_task_id` 可省略，但网页始终传入以拒绝过期操作。`label_id` 可省略，默认主标签；空标签或未注册标签返回 409。调用成员二 `run_reconstruction`，保留完整 affine。`low_faces <= mid_faces`，平台面数上限允许 100..2000000。无分割、源版本过期或同病例已有活动任务返回 409。
 
-创建任务成功返回 202 和任务对象。重新分割/编辑失败保留原成功掩膜和模型，成功后切换掩膜并解除旧模型当前关联；创建重建立即解除旧重建当前关联。历史任务和文件保留。运行输出在独立任务目录，允许失败重试且不覆盖已发布文件。
+创建任务成功返回 202 和任务对象。重新分割/编辑失败保留原成功掩膜和模型，成功后切换掩膜并解除旧模型当前关联；重建成功后才替换旧模型，失败保留原模型。历史任务和文件保留。运行输出在独立任务目录，允许失败重试且不覆盖已发布文件。重建默认平滑为 0。
 
 ## 掩膜编辑与版本
 
@@ -61,10 +61,22 @@
 
 `GET /tasks/{task_id}` 返回 `task_id`、`case_id`、`kind`、`status`、`parameters`、`source_task_id`、创建/开始/结束时间、`error` 和 `result`。
 
-状态只有 `PENDING → RUNNING → SUCCESS|FAILED`，`kind` 为 `segmentation/reconstruction/mask-edit`。任务取消尚未实现。中断进程重启后活动任务为 `FAILED`，错误码 `WORKER_RESTARTED`。算法输入失败为 `INVALID_INPUT`，表面质量失败为 `MESH_QUALITY_FAILED`，缺包/权重错误为 `MODEL_NOT_AVAILABLE`，其他服务故障为 `SERVICE_ERROR`；完整说明在 `error.message`。算法运行错误通过任务对象返回，不将失败伪装成 HTTP 创建任务失败。
+状态只有 `PENDING → RUNNING → SUCCESS|FAILED`，`kind` 为 `segmentation/reconstruction/mask-edit/centerline/tissues/mesh-edit`。任务取消尚未实现。中断进程重启后活动任务为 `FAILED`，错误码 `WORKER_RESTARTED`。算法输入失败为 `INVALID_INPUT`，表面质量失败为 `MESH_QUALITY_FAILED`，缺包/权重错误为 `MODEL_NOT_AVAILABLE`，其他服务故障为 `SERVICE_ERROR`；完整说明在 `error.message`。算法运行错误通过任务对象返回，不将失败伪装成 HTTP 创建任务失败。
 
 成功分割 `result` 含 `method`、`target`（标签、体素数、mm³/mL）、`geometry`、`model`、`preview_z`、`files`、`downloads`。`preview_z` 是目标截面最大的源网格 Z 层，方便默认看到掩膜；模型字段保存成员一提供的适配器、权重哈希和版本。成功重建含 `manifest`（成员二 v1.1 字段）、`files`、`downloads`。
 
 `downloads` 为 `文件名 → /api/tasks/{task_id}/files/{文件名}`，前端直接使用。`GET /tasks/{task_id}/files/{filename}` 只允许成功任务登记的文件，非成功任务为 409，未知文件/任务为 404。STL/JSON/Word 路径从清单解析，不拼接共享全局 `model_mid.stl`。`quality_check.details` 中 null 和 `unchecked` 必须显示为未检查，禁止写死“法向/流形/自相交全部通过”。
 
 上传类型、几何或内容错误为 422，上传内容超过 2 GiB 为 413；未知病例为 404。旧的无病例全局 `/upload`、`/segment`、`/download_stl` 等原型路由已由本契约替代，Vue 已同步迁移。
+
+## 2026-11-04 多组织、中心线和模型编辑整合
+
+- `POST /cases/{case_id}/tissues`：`source_task_id` 必填，`label_ids` 可选（默认当前非空语义标签），返回 202。将已有标签分别保存为独立 NIfTI、三档 STL、原始表面、报告及质检清单，不改变源掩膜或原模型。整批成功后设置 `tissues_task_id`，结果含 `manifest/files/downloads`。不通过连通域数量推断解剖名称。
+- `POST /cases/{case_id}/centerline`：`source_task_id/label_id` 必填，`keep_components` 可选正整数，返回 202。结果 `analysis` 含 RAS/mm 点、26 邻域图、有序分支、端点、分叉点、图总长与距离估计半径。研究标记和标签范围透传到 JSON，不宣称临床管径验证。
+- 掩膜编辑支持 `op=components`，参数为原标签编号、可选 `keep_components/min_volume_mm3`，以 26 邻域按体积排序筛选。保留原标签和其他组织；经相同 dry-run、改变体积上限、版本记录和恢复链路。该操作作用于整个三维标签。网页使用明确数量，不使用“肺叶 5 个、肋骨 24 个”等数量预设来冒充器官识别。
+- `GET /tasks/{task_id}/topology`：成功重建/模型编辑的默认档顶点与面，保持 RAS/mm，可用于局部模型索引选择。
+- `POST /cases/{case_id}/mesh-edits`：`source_task_id/source_model_task_id` 均必填；`vertex_indices/translation_ras_mm` 或 `face_indices/remove_faces`、可选 `merge_tolerance`。提交202，另存模型并重新质检、STL 读回，失败保留原模型。坐标合并按小数位量化近似，不是严格欧氏距离焊接。成功模型只有经过读回的 MID，不伪造其他 LOD；清单和报告说明掩膜未变，不能当成分割修正。截图报告接受当前成功的编辑模型。
+
+三种分析/编辑均校验当前病例来源、串行计算、过期版本409和失败成果不可下载。更新掩膜后解除旧 `centerline_task_id/tissues_task_id`，历史文件保留。下载 `files/{filename:path}` 允许登记的组织子路径，仍严格要求清单白名单。HTTP 成功响应沿用病例任务契约，不混入全局状态的 `code/message/data` 包装。
+
+版本树只读展示依赖关系，恢复另存；不提供可能误删被引用版本的删除入口。旧主分支的全局 `/multi-organ`、`/centerline`、`/mask/polygon`、`/mesh/edit` 原型接口已统一为以上病例接口，测试和网页同步迁移。

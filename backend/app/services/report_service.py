@@ -35,7 +35,10 @@ def screenshot_report(task, encoded):
         trace = report_trace(manifest)
         trace.update({"源分割任务": task["source_task_id"], "重建任务": task["task_id"],
                       "截图说明": "浏览器当前模型视图，仅用于结果展示"})
+        if manifest.get("mask_unchanged"):
+            trace["表面编辑说明"] = "仅修改三维表面，掩膜未改变；当前网格不等同于原分割边界。"
         generate_report(case_info, str(report), screenshot_path=str(picture),
-                        volume_data=volumes, measurements={"表面积": f"{manifest['area_mm2']:.2f} mm²"},
+                        volume_data=volumes, measurements={"表面积": f"{manifest['area_mm2']:.2f} mm²",
+                            "误差统计": {k: v.get("errors", {"status": "not_recorded"}) for k, v in manifest["lods"].items()}},
                         quality_report=manifest["quality_check"], trace_info=trace)
         return report.read_bytes()

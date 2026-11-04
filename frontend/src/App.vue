@@ -58,6 +58,12 @@
           <el-input-number v-model="smoothing" :min="0" :max="100" :disabled="busy" aria-label="平滑迭代次数" />
           <el-button type="primary" class="action-btn" @click="startReconstruction" :disabled="!selectedTarget?.voxel_count || busy || uploading || pending.length > 0" :loading="activeTask?.kind === 'reconstruction' && busy">生成三维模型</el-button>
           <p class="hint">模型保留源影像 RAS/mm 坐标，生成 high、mid、low 三档 STL 和 Word 报告。</p>
+          <label>多组织与中心线</label>
+          <el-select v-if="segmentation" v-model="tissueLabels" multiple aria-label="待分离组织" :disabled="busy || pending.length > 0"><el-option v-for="target in targets.filter(t => t.voxel_count)" :key="target.label_id" :value="target.label_id" :label="organName(target.name)" /></el-select>
+          <el-button class="action-btn" @click="startAnalysis('tissues')" :disabled="!tissueLabels.length || busy || pending.length > 0">分离已有组织并重建</el-button>
+          <el-button class="action-btn" @click="startAnalysis('centerline')" :disabled="!selectedTarget?.voxel_count || busy || pending.length > 0">提取当前标签中心线</el-button>
+          <p class="hint">组织分离使用当前已有标签，不自动识别新器官。中心线为三维体素骨架，适用于管状结构观察，不作为临床测量。</p>
+          <details v-if="segmentation"><summary>连通域筛选（高级）</summary><label>保留当前标签前 N 个连通域</label><el-input-number v-model="componentKeep" :min="1" :max="255" :disabled="busy" aria-label="保留连通域数量" /><label>最小体积（mm³）</label><el-input-number v-model="componentMin" :min="0" :disabled="busy" aria-label="连通域最小体积" /><el-button class="action-btn" @click="queueComponents" :disabled="busy || pending.length > 0">加入修正草稿</el-button><p class="hint">按 26 邻域与体积筛选当前标签，保护其他标签；会删除未保留的小结构，骨组织请谨慎。先检查改变体素数，再保存为新版本，可恢复。</p></details>
         </el-card>
         <el-card shadow="never" class="custom-card">
           <template #header><div class="card-header">体积与任务状态</div></template>
@@ -94,6 +100,7 @@
             <p v-else-if="previewLoading" role="status">正在加载当前版本切片…</p>
             <p v-if="segmentation" class="hint">修正仅作用于当前 Z 层，默认保护其他标签。彩色轮廓是未保存示意；保存前自动检查整批修正，成功后更新掩膜和体积，旧模型与报告失效。填充需点击封闭背景。检查或保存失败时保留草稿，可删除错误笔划后重试。</p>
             <div v-if="versions.length" class="history-controls"><el-select v-model="restoreId" aria-label="掩膜历史版本" :disabled="busy || pending.length > 0"><el-option v-for="version in versions" :key="version.task_id" :value="version.task_id" :label="`${version.task_id === currentCase.segmentation_task_id ? '当前 · ' : ''}${version.method} · ${version.task_id.slice(0, 8)}`" /></el-select><el-button @click="restoreVersion" :disabled="!restoreId || restoreId === currentCase.segmentation_task_id || busy || pending.length > 0">恢复为新版本</el-button></div>
+            <details v-if="versions.length" class="version-tree"><summary>查看掩膜版本树（{{ versions.length }}）</summary><el-tree :data="versionTree" node-key="id" default-expand-all :props="{ label: 'label', children: 'children' }" /><p class="hint">恢复会另存为新版本。历史成果保留，避免误删仍被模型或报告引用的版本。</p></details>
             <p v-if="previewFailed" class="error-text">切片加载失败，请刷新病例状态或检查后端服务。</p>
             <p class="hint">显示源网格 Z 层；斜向影像未重采样为标准轴位。红色叠加使用同一网格。</p>
             <div v-if="segmentation" class="download-row"><a :href="segmentation.downloads['mask.nii.gz']" download>下载掩膜</a><a :href="segmentation.downloads['run.json']" download>分割记录</a><a :href="segmentation.downloads['label.json']" download>标签字典</a></div>
@@ -104,25 +111,32 @@
           <el-alert v-if="qualityFailure" title="表面质量检查未通过，正式模型未生成" description="当前分割表面存在异常连接或其他网格质量问题。下方仅供观察；STL 和报告导出仍被阻止。请检查分割掩膜及重建算法。" type="warning" show-icon :closable="false" />
           <p v-if="surfaceLoading" role="status">正在生成三维观察预览…</p>
           <p v-if="surfaceError" class="error-text">{{ surfaceError }} <el-button size="small" @click="loadSurfacePreview(activeTask, generation)">重试预览</el-button></p>
-          <el-empty v-if="!reconstruction && !surface && !surfaceLoading" :description="staleCase ? '病例版本已变化，请刷新病例状态' : qualityFailure ? '重建未通过质检，当前没有可显示的观察预览' : busy ? '正在处理，请等待任务完成' : '完成分割后，点击生成三维模型'" />
-          <template v-if="reconstruction || surface">
+          <el-empty v-if="!reconstruction && !surface && !surfaceLoading && !tissues && !centerline" :description="staleCase ? '病例版本已变化，请刷新病例状态' : qualityFailure ? '重建未通过质检，当前没有可显示的观察预览' : busy ? '正在处理，请等待任务完成' : '完成分割后，点击生成三维模型'" />
+          <template v-if="reconstruction || surface || tissues || centerline">
+            <template v-if="tissues"><label>分离组织预览</label><el-select v-model="tissueChoice" aria-label="分离组织预览" :disabled="busy"><el-option label="当前标签模型 / 中心线" value="" /><el-option v-for="t in tissues.manifest.tissues" :key="t.label_id" :value="t.label_id" :label="`${organName(t.name)} · ${(t.volume_mm3 / 1000).toFixed(2)} mL`" /></el-select><div class="download-row"><a :href="tissues.downloads['tissues.json']" download>组织分离清单</a><template v-if="chosenTissue"><a :href="tissues.downloads[chosenTissue.mask]" download>组织掩膜</a><a :href="tissues.downloads[chosenTissue.model]" download>组织 STL</a><a :href="tissues.downloads[chosenTissue.manifest]" download>组织质检清单</a></template></div></template>
+            <template v-if="centerline"><el-checkbox v-model="showCenterline">叠加当前标签中心线</el-checkbox><p class="hint">{{ centerline.analysis.voxel_count.toLocaleString() }} 个骨架点 · 图总长 {{ centerline.analysis.total_graph_length_mm.toFixed(2) }} mm（所有分支之和，不是单根血管长度）。半径为距离估计；各向异性与分叉簇会影响结果。</p><div class="download-row"><a :href="centerline.downloads['centerline.json']" download>中心线与分支记录</a></div></template>
             <div class="render-controls">
-              <el-select v-if="reconstruction" v-model="lod" aria-label="模型细节等级"><el-option v-for="(_, level) in manifest.lods" :key="level" :value="level" :label="level.toUpperCase()" /></el-select>
-              <el-tag v-else type="warning">仅供观察 · 未通过质检</el-tag>
+              <el-select v-if="reconstruction && !chosenTissue" v-model="lod" aria-label="模型细节等级"><el-option v-for="(_, level) in manifest.lods" :key="level" :value="level" :label="level.toUpperCase()" /></el-select>
+              <el-tag v-else-if="chosenTissue" type="info">独立组织 · MID · 已通过所列检查</el-tag>
+              <el-tag v-else-if="surface" type="warning">仅供观察 · 未通过质检</el-tag>
+              <el-tag v-else type="info">中心线图 · RAS / mm</el-tag>
               <span>透明度</span><el-slider v-model="opacity" :min="0.1" :max="1" :step="0.1" aria-label="模型透明度" /><el-switch v-model="wireframe" active-text="线框" aria-label="线框" />
             </div>
-            <MeshViewer ref="meshViewer" :src="meshUrl" :surface="surface" :opacity="opacity" :wireframe="wireframe" />
-            <p v-if="surface" class="hint">{{ surface.coordinate_system }} / {{ surface.unit }} · {{ surface.n_faces.toLocaleString() }} 面。保留所有分割结构，未删除碎片或修改原始掩膜。基础检查不包含全局自相交和顶点流形检查。</p>
-            <template v-if="reconstruction">
+            <MeshViewer ref="meshViewer" :src="displayMeshUrl" :surface="chosenTissue ? null : surface" :centerline="displayCenterline" :opacity="opacity" :wireframe="wireframe" />
+            <p v-if="surface" class="hint">{{ surface.coordinate_system }} / {{ surface.unit }} · {{ surface.n_faces.toLocaleString() }} 面。保留所有分割结构，未删除碎片或修改原始掩膜。全局自相交未检查，正式导出受质检约束。</p>
+            <template v-if="reconstruction && !chosenTissue">
+            <el-alert v-if="manifest.mask_unchanged" title="当前为编辑后的三维表面，分割掩膜未改变" type="warning" :closable="false" />
             <div class="quality-panel">
               <el-tag :type="lodQuality?.details.is_watertight ? 'success' : 'danger'">水密性：{{ lodQuality?.details.is_watertight ? '通过' : '未通过' }}</el-tag>
               <el-tag :type="lodQuality?.details.is_winding_consistent ? 'success' : 'danger'">面片绕序：{{ lodQuality?.details.is_winding_consistent ? '一致' : '不一致' }}</el-tag>
               <el-tag type="info">{{ manifest.coordinate_system }} / {{ manifest.unit }} · {{ manifest.lods[lod].n_faces.toLocaleString() }} 面</el-tag>
             </div>
-            <p class="hint">质检范围：基础表面检查。未检查：{{ lodQuality?.unchecked?.map(item => ({ self_intersection: '全局自相交', vertex_manifold: '顶点流形' }[item] || item)).join('、') }}。</p>
+            <p class="hint">质检范围：{{ lodQuality?.scope === 'surface_with_vertex_links' ? '边与顶点流形、封闭性和绕序' : '历史版本的基础表面检查，以该清单为准' }}。未检查：{{ lodQuality?.unchecked?.map(item => ({ self_intersection: '全局自相交', vertex_manifold: '顶点流形' }[item] || item)).join('、') }}。尚未验证打印用途。</p>
+            <p v-if="manifest.lods[lod].errors" class="hint">当前档网格相对体积误差 {{ (manifest.lods[lod].errors.relative_volume_error * 100).toFixed(2) }}%；{{ manifest.lods[lod].errors.volume_within_budget ? '在 2% 预算内' : '超过 2% 预算，仅供预览并需人工检查' }}。表面距离为采样顶点近似，不能视为严格 Hausdorff 验收。</p>
             <p class="hint">High 网格体积 {{ (manifest.volume_mm3 / 1000).toFixed(2) }} mL；分割体素体积 {{ selectedTarget.volume_ml.toFixed(2) }} mL。表面插值与平滑可能产生差异。</p>
             <div class="download-row"><a :href="meshUrl" download>下载 {{ lod.toUpperCase() }} STL</a><a :href="reconstruction.downloads['model_manifest.json']" download>模型清单</a><a :href="reconstruction.downloads[manifest.report_file]" download>Word 报告</a></div>
             <el-button class="capture-report" @click="downloadScreenshotReport" :loading="reporting" :disabled="busy || pending.length > 0">下载含当前三维截图的报告</el-button>
+            <details class="mesh-edit-controls"><summary>局部模型编辑（高级）</summary><p class="hint">使用当前模型拓扑索引。仅修改三维表面，不改变影像和掩膜；编辑后重新质检，失败时保留原模型。合并精度按坐标小数位取整近似，不代表欧氏距离焊接。</p><div class="download-row"><a :href="`/api/tasks/${currentCase.reconstruction_task_id}/topology`" target="_blank" rel="noopener">查看顶点与面索引</a></div><label>顶点索引（JSON 数组）</label><el-input v-model="meshVertices" aria-label="模型编辑顶点索引" placeholder="[0,1,2]" :disabled="busy" /><label>位移（RAS mm，JSON 数组）</label><el-input v-model="meshTranslation" aria-label="模型编辑位移" placeholder="[0,0,0]" :disabled="busy" /><label>删除的面索引（JSON 数组，可选）</label><el-input v-model="meshFaces" aria-label="模型编辑面索引" placeholder="[]" :disabled="busy" /><el-button @click="startMeshEdit" :disabled="busy || pending.length > 0">编辑模型并另存新版本</el-button></details>
             </template>
           </template>
         </el-card>
@@ -144,7 +158,7 @@ const uploadType = ref('nifti'), modality = ref('CT'), seriesUid = ref(''), uplo
 const sourceKind = ref('unverified'), sourceName = ref(''), sourceUrl = ref(''), sourceLicense = ref('')
 const aiTargets = ref(['kidney_left', 'kidney_right']), selectedLabel = ref(1)
 const method = ref('threshold'), lower = ref(300), upper = ref(3000), seedsText = ref('[]')
-const fillHoles = ref(false), keepComponents = ref(null), smoothing = ref(10), originalParameters = ref({})
+const fillHoles = ref(false), keepComponents = ref(null), smoothing = ref(0), originalParameters = ref({})
 const largestOnly = computed({ get: () => keepComponents.value === 1, set: value => { keepComponents.value = value ? 1 : null } })
 const segmentation = ref(null), reconstruction = ref(null), activeTask = ref(null), submitting = ref(false), loadingCase = ref(false)
 const surface = shallowRef(null), surfaceLoading = ref(false), surfaceError = ref('')
@@ -154,6 +168,22 @@ const opacity = ref(1), wireframe = ref(false), lod = ref('mid'), logs = ref([])
 const pending = ref([]), redo = ref([]), editTool = ref('inspect'), editRadius = ref(3), autoRebuild = ref(true)
 const editValidation = ref(null)
 const versions = ref([]), restoreId = ref(''), meshViewer = ref(null), reporting = ref(false)
+const tissues = shallowRef(null), centerline = shallowRef(null), tissueChoice = ref(''), showCenterline = ref(true)
+const tissueLabels = ref([]), componentKeep = ref(1), componentMin = ref(0)
+const meshVertices = ref('[]'), meshTranslation = ref('[0,0,0]'), meshFaces = ref('[]')
+const versionTree = computed(() => {
+  const nodes = new Map(versions.value.map(v => [v.task_id, { id: v.task_id, label: `${v.task_id === currentCase.value?.segmentation_task_id ? '当前 · ' : ''}${v.method} · ${v.task_id.slice(0, 8)}`, children: [] }]))
+  const roots = []
+  for (const v of [...versions.value].reverse()) {
+    const parent = nodes.get(v.source_task_id)
+    if (parent && v.source_task_id !== v.task_id) parent.children.push(nodes.get(v.task_id))
+    else roots.push(nodes.get(v.task_id))
+  }
+  return roots
+})
+const chosenTissue = computed(() => tissues.value?.manifest.tissues.find(t => t.label_id === tissueChoice.value))
+const displayMeshUrl = computed(() => chosenTissue.value ? tissues.value.downloads[chosenTissue.value.model] : meshUrl.value || '')
+const displayCenterline = computed(() => showCenterline.value && centerline.value?.analysis.label_id === (chosenTissue.value?.label_id || selectedLabel.value) ? centerline.value.analysis : null)
 let rebuildAfterEdit = null
 let timer, generation = 0, mounted = true
 const busy = computed(() => staleCase.value || submitting.value || loadingCase.value || ['PENDING', 'RUNNING'].includes(activeTask.value?.status))
@@ -166,9 +196,9 @@ const targetGroups = computed(() => {
   const labels = { organ: '器官', lung: '肺叶', airway: '气道', vessel: '血管', muscle: '肌肉', bone: '骨骼' }
   return Object.entries(labels).map(([category, label]) => ({ category, label, targets: (capabilities.value.ai_targets || []).filter(target => target.category === category) })).filter(group => group.targets.length)
 })
-const strokeName = operation => operation.op === 'polygon' ? (operation.mode === 'erase' ? '圈选擦除' : '圈选补画') : ({ brush: '画笔补画', erase: '擦除目标', fill: '填充封闭区域' }[operation.op] || operation.op)
+const strokeName = operation => operation.op === 'polygon' ? (operation.mode === 'erase' ? '圈选擦除' : '圈选补画') : ({ brush: '画笔补画', erase: '擦除目标', fill: '填充封闭区域', components: '当前标签连通域筛选（整个三维掩膜）' }[operation.op] || operation.op)
 const sourceSummary = computed(() => !currentCase.value ? '尚未载入影像' : ({ public: '公开来源 · 上传者登记', synthetic: '合成测试 · 上传者登记' }[currentCase.value.provenance?.kind] || '影像来源待核实'))
-const taskName = task => ({ segmentation: '分割', reconstruction: '重建', 'mask-edit': '修正' }[task.kind] || task.kind)
+const taskName = task => ({ segmentation: '分割', reconstruction: '重建', 'mask-edit': '修正', 'mesh-edit': '模型编辑', centerline: '中心线', tissues: '组织分离' }[task.kind] || task.kind)
 const maxZ = computed(() => Math.max((currentCase.value?.geometry.shape[2] || 1) - 1, 0))
 const manifest = computed(() => reconstruction.value?.manifest)
 const lodQuality = computed(() => manifest.value?.lods[lod.value]?.quality_check)
@@ -188,6 +218,7 @@ function clearSurface() { surface.value = null; surfaceError.value = ''; surface
 function markCaseStale() {
   staleCase.value = true
   reconstruction.value = null
+  tissues.value = null; centerline.value = null; tissueChoice.value = ''
   clearSurface()
   rebuildAfterEdit = null
 }
@@ -257,11 +288,12 @@ async function loadCase(caseId) {
   clearTimeout(timer)
   segmentation.value = null
   reconstruction.value = null
+  tissues.value = null; centerline.value = null; tissueChoice.value = ''
   clearSurface()
   activeTask.value = null
   try {
     const item = (await api.get(`/cases/${caseId}`)).data
-    const taskIds = [item.segmentation_task_id, item.reconstruction_task_id, item.active_task_id, item.latest_task_id]
+    const taskIds = [item.segmentation_task_id, item.reconstruction_task_id, item.active_task_id, item.latest_task_id, item.tissues_task_id, item.centerline_task_id]
     const [tasks, history] = await Promise.all([
       Promise.all(taskIds.map(id => id ? api.get(`/tasks/${id}`).then(r => r.data) : null)),
       api.get(`/cases/${caseId}/versions`).then(result => result.data.versions),
@@ -271,6 +303,8 @@ async function loadCase(caseId) {
     currentCase.value = item
     staleCase.value = false
     segmentation.value = tasks[0]?.result || null
+    tissues.value = tasks[4]?.source_task_id === item.segmentation_task_id ? tasks[4].result : null
+    centerline.value = tasks[5]?.source_task_id === item.segmentation_task_id ? tasks[5].result : null
     versions.value = history
     restoreId.value = item.segmentation_task_id || ''
     if (changed || !targets.value.some(target => target.label_id === selectedLabel.value)) selectedLabel.value = tasks[1]?.result?.manifest.label_id || segmentation.value?.target.label_id || 1
@@ -278,6 +312,8 @@ async function loadCase(caseId) {
     activeTask.value = tasks[2] || tasks[3] || tasks[1] || tasks[0]
     if (reconstruction.value) lod.value = reconstruction.value.manifest.default_lod
     if (changed || previousSegmentation !== item.segmentation_task_id) {
+      tissueLabels.value = targets.value.filter(t => t.voxel_count).map(t => t.label_id)
+      meshVertices.value = '[]'; meshTranslation.value = '[0,0,0]'; meshFaces.value = '[]'
       restoreParameters(tasks[0]?.result?.segmentation_parameters || (tasks[0]?.kind === 'segmentation' ? tasks[0].parameters : null))
       currentZ.value = segmentation.value?.preview_z_by_label?.[selectedLabel.value] ?? segmentation.value?.preview_z ?? Math.floor((item.geometry.shape[2] - 1) / 2)
     }
@@ -384,6 +420,47 @@ async function startReconstruction() {
     pollTask(task.task_id, token)
   } catch (error) { fail(error) }
   finally { submitting.value = false }
+}
+
+async function startAnalysis(kind) {
+  const caseId = currentCase.value.case_id, token = generation
+  submitting.value = true
+  try {
+    const parameters = { source_task_id: currentCase.value.segmentation_task_id }
+    if (kind === 'centerline') parameters.label_id = selectedLabel.value
+    else parameters.label_ids = tissueLabels.value
+    const task = (await api.post(`/cases/${caseId}/${kind}`, parameters)).data
+    if (token !== generation) return
+    activeTask.value = task
+    addLog(`${taskName(task)}已进入队列，保留源掩膜与已有模型`)
+    pollTask(task.task_id, token)
+  } catch (error) {
+    if (error.response?.status === 409) await checkCaseVersionAfterConflict(caseId, token)
+    fail(error)
+  } finally { submitting.value = false }
+}
+
+function queueComponents() {
+  queueStroke({ pointsUV: [], operation: { op: 'components', label_id: selectedLabel.value,
+    keep_components: componentKeep.value, min_volume_mm3: componentMin.value, max_volume_mm3: 1000000 } })
+}
+
+async function startMeshEdit() {
+  const caseId = currentCase.value.case_id, token = generation
+  submitting.value = true
+  try {
+    const faces = JSON.parse(meshFaces.value)
+    const parameters = { source_task_id: currentCase.value.segmentation_task_id, source_model_task_id: currentCase.value.reconstruction_task_id,
+      vertex_indices: JSON.parse(meshVertices.value), translation_ras_mm: JSON.parse(meshTranslation.value), face_indices: faces, remove_faces: Boolean(faces.length) }
+    const task = (await api.post(`/cases/${caseId}/mesh-edits`, parameters)).data
+    if (token !== generation) return
+    activeTask.value = task
+    addLog('模型编辑另存新版本；源掩膜保留，失败则保留原模型')
+    pollTask(task.task_id, token)
+  } catch (error) {
+    if (error.response?.status === 409) await checkCaseVersionAfterConflict(caseId, token)
+    fail(error)
+  } finally { submitting.value = false }
 }
 
 function queueStroke(stroke) {
@@ -513,7 +590,7 @@ onBeforeUnmount(() => { mounted = false; ++generation; clearTimeout(timer); wind
 :root { --el-color-primary: #4c9ac9; --el-color-success: #398c79; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; color: #2c3e50; background: #f5f7f9; }
 * { box-sizing: border-box; }
 body { margin: 0; }
-.app-container { padding: 24px 32px; max-width: 1700px; margin: 0 auto; min-height: 100vh; }
+.app-container { padding: 20px 24px; max-width: 2100px; margin: 0 auto; min-height: 100vh; }
 header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid #dce5ec; margin-bottom: 24px; }
 .logo { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
 .header-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
@@ -524,7 +601,13 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .capture-report { margin-top: 16px; }
 .logo h1 { font-size: 24px; margin: 0; }
 .badge { font-size: 12px; border-radius: 20px; color: white; background: #4c9ac9; padding: 5px 12px; }
-.workspace-grid { display: grid; grid-template-columns: minmax(290px, 360px) minmax(0, 1fr); gap: 24px; }
+.workspace-grid { display: grid; grid-template-columns: minmax(270px, 310px) minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.workspace-grid > aside { grid-column: 1; grid-row: 1; }
+.workspace-grid > main { display: contents; }
+.workspace-grid > main > .custom-card:first-child { grid-column: 2; grid-row: 1; }
+.workspace-grid > main > .custom-card:last-child { grid-column: 3; grid-row: 1; }
+.version-tree { margin-top: 12px; font-size: 13px; }
+.version-tree .el-tree { margin-top: 10px; overflow-x: auto; background: transparent; }
 aside, main { min-width: 0; }
 .custom-card { border-radius: 8px; margin-bottom: 20px; }
 .card-header { font-size: 15px; font-weight: 600; border-left: 4px solid #4c9ac9; padding-left: 10px; }
@@ -558,5 +641,6 @@ time { color: #8091a2; }
 .dark-mode .hint, .dark-mode .stat-box span { color: #a8bbcd; }
 .dark-mode .upload-control { background: #223344; color: #b4d4e7; }
 .dark-mode .download-row a, .dark-mode .stat-box strong { color: #8fc4e5; }
-@media (max-width: 850px) { .app-container { padding: 16px; } .workspace-grid { grid-template-columns: 1fr; gap: 0; } header { align-items: flex-start; flex-direction: column; } .logo h1 { font-size: 21px; } }
+@media (max-width: 1250px) { .workspace-grid { grid-template-columns: minmax(270px, 310px) minmax(0, 1fr); } .workspace-grid > main { display: block; } }
+@media (max-width: 850px) { .app-container { padding: 16px; } .workspace-grid { display: block; } header { align-items: flex-start; flex-direction: column; } .logo h1 { font-size: 21px; } }
 </style>

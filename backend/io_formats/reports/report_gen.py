@@ -68,7 +68,8 @@ def generate_report(
         # 水密性与流形性
         doc.add_paragraph(f"水密性 (Watertight): {'是' if details.get('is_watertight') else '否'}")
         doc.add_paragraph(f"边面关联检查: {'通过' if details.get('is_edge_manifold') else '未通过'}")
-        doc.add_paragraph("顶点流形检查: 未检查")
+        vertex_count = details.get("non_manifold_vertices")
+        doc.add_paragraph("顶点流形检查: " + ("未检查" if vertex_count is None else "通过" if vertex_count == 0 else f"异常顶点 {vertex_count}"))
         winding = details.get('is_winding_consistent')
         doc.add_paragraph(f"面片绕序一致性: {'未检查' if winding is None else '一致' if winding else '不一致'}")
 
@@ -85,6 +86,10 @@ def generate_report(
             doc.add_paragraph("具体问题列表：")
             for issue in issues:
                 doc.add_paragraph(f"- {issue}")
+        doc.add_paragraph(f"适用用途: {quality_report.get('purpose', '未知')}")
+        doc.add_paragraph("打印用途验证: " + ("已完成" if quality_report.get("print_verified") else "未完成"))
+        for warning in quality_report.get("warnings", []):
+            doc.add_paragraph(f"检查限制: {warning}")
     else:
         doc.add_paragraph("（暂无质量检查数据）")
 

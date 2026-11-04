@@ -14,7 +14,7 @@ from PIL import Image
 
 from backend.algorithms.volume import assert_same_grid
 from backend.algorithms.reconstruction.pipeline import surface_preview
-from backend.app.schemas.volume import MaskEditRequest, MaskEditValidationRequest, ReconstructionRequest, ScreenshotReportRequest, SegmentationRequest
+from backend.app.schemas.volume import CenterlineRequest, TissueRequest, MeshEditRequest, MaskEditRequest, MaskEditValidationRequest, ReconstructionRequest, ScreenshotReportRequest, SegmentationRequest
 from backend.app.services.report_service import screenshot_report
 from backend.app.tasks.manager import utc_now
 from backend.io_formats.images import read_image, write_image
@@ -151,6 +151,34 @@ def reconstruct(request: Request, case_id: str, parameters: ReconstructionReques
     return submit(request, case_id, "reconstruction", parameters.model_dump(mode="json", exclude_none=True))
 
 
+@router.post("/cases/{case_id}/centerline", status_code=202)
+def centerline(request: Request, case_id: str, parameters: CenterlineRequest):
+    return submit(request, case_id, "centerline", parameters.model_dump(mode="json", exclude_none=True))
+
+
+@router.post("/cases/{case_id}/tissues", status_code=202)
+def tissues(request: Request, case_id: str, parameters: TissueRequest):
+    return submit(request, case_id, "tissues", parameters.model_dump(mode="json", exclude_none=True))
+
+
+@router.post("/cases/{case_id}/mesh-edits", status_code=202)
+def mesh_edit(request: Request, case_id: str, parameters: MeshEditRequest):
+    return submit(request, case_id, "mesh-edit", parameters.model_dump(mode="json", exclude_none=True))
+
+
+@router.get("/tasks/{task_id}/topology")
+def mesh_topology(request: Request, task_id: str):
+    import trimesh
+    task = task_or_404(request, task_id)
+    if task["kind"] not in {"reconstruction", "mesh-edit"} or task["status"] != "SUCCESS":
+        raise HTTPException(409, "仅成功模型可读取拓扑。")
+    manifest = task["result"]["manifest"]
+    path = manager(request).task_dir(task_id) / "result" / manifest["lods"][manifest["default_lod"]]["file"]
+    mesh = trimesh.load_mesh(path, process=True)
+    return {"model_task_id": task_id, "source_task_id": task["source_task_id"], "coordinate_system": "RAS", "unit": "mm",
+            "vertices_ras_mm": mesh.vertices.tolist(), "faces": mesh.faces.tolist()}
+
+
 @router.get("/cases/{case_id}/versions")
 def mask_versions(request: Request, case_id: str):
     case_or_404(request, case_id)
@@ -196,7 +224,7 @@ def captured_report(request: Request, task_id: str, parameters: ScreenshotReport
     with store.lock:
         task = task_or_404(request, task_id)
         case = case_or_404(request, task["case_id"])
-        if (task["kind"] != "reconstruction" or task["status"] != "SUCCESS"
+        if (task["kind"] not in {"reconstruction", "mesh-edit"} or task["status"] != "SUCCESS"
                 or case.get("reconstruction_task_id") != task_id
                 or case.get("segmentation_task_id") != task["source_task_id"]
                 or case.get("active_task_id")):
@@ -215,7 +243,7 @@ def get_task(request: Request, task_id: str):
     return task_or_404(request, task_id)
 
 
-@router.get("/tasks/{task_id}/files/{filename}")
+@router.get("/tasks/{task_id}/files/{filename:path}")
 def download(request: Request, task_id: str, filename: str):
     task = task_or_404(request, task_id)
     if task["status"] != "SUCCESS":

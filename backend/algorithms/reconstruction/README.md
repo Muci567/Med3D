@@ -1,6 +1,6 @@
 # 三维重建
 
-负责人：成员 2。当前仅为目录占位。
+负责人：成员 2。已实现统一入口 `pipeline.run_reconstruction` 和全量 High / 独立简化 Mid、Low。运行、空间约定、错误策略及待验收项见 [联调指南](../../../docs/reconstruction-guide.md)。
 
 在此实现标签掩膜到独立组织网格、平滑与简化。复用 `backend.algorithms.volume.ImageVolume` 的空间契约，将完整 affine 应用于顶点，输出 RAS 毫米坐标。计算代码独立于数据库、Web 和文件写出。
 

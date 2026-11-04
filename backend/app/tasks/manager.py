@@ -12,7 +12,7 @@ from pathlib import Path
 from threading import RLock
 from uuid import uuid4
 
-from backend.app.services.pipeline_service import edit_case, reconstruct_case, segment_case
+from backend.app.services.pipeline_service import analyze_case, edit_case, edit_model_case, reconstruct_case, segment_case
 from backend.algorithms.reconstruction.pipeline import MeshQualityError
 
 logger = logging.getLogger(__name__)
@@ -113,22 +113,39 @@ class TaskManager:
 
     def submit(self, case_id, kind, parameters):
         with self.lock:
+            if kind not in {"segmentation", "mask-edit", "reconstruction", "centerline", "tissues", "mesh-edit"}:
+                raise ValueError("未知任务类型。")
             case = self.cases[case_id]
             if case.get("active_task_id"):
                 raise ValueError("该病例已有进行中的任务，请等待完成。")
-            source_task_id = case.get("segmentation_task_id") if kind in {"reconstruction", "mask-edit"} else None
-            if kind in {"reconstruction", "mask-edit"} and not source_task_id:
+            source_task_id = case.get("segmentation_task_id") if kind != "segmentation" else None
+            if kind != "segmentation" and not source_task_id:
                 raise ValueError("请先完成分割，再创建三维重建任务。")
             if parameters.get("source_task_id") and parameters["source_task_id"] != source_task_id:
                 raise ValueError("分割版本已变化，请刷新病例后重试。")
+            if kind == "mesh-edit":
+                model_id = parameters["source_model_task_id"]
+                model = self.tasks.get(model_id)
+                if (model_id != case.get("reconstruction_task_id") or not model or model["status"] != "SUCCESS"
+                        or model["case_id"] != case_id or model["source_task_id"] != source_task_id):
+                    raise ValueError("模型版本已变化或不属于当前分割，请刷新病例后重试。")
             target_label_id = None
             if source_task_id:
                 source = self.tasks[source_task_id]
                 targets = source["result"].get("targets", [source["result"]["target"]])
                 target_label_id = parameters.get("label_id") or source["result"]["target"]["label_id"]
                 selected = next((target for target in targets if target["label_id"] == target_label_id), None)
-                if kind == "reconstruction" and (selected is None or not selected["voxel_count"]):
+                if kind == "mesh-edit":
+                    target_label_id = model["result"]["manifest"]["label_id"]
+                if kind in {"reconstruction", "centerline"} and (selected is None or not selected["voxel_count"]):
                     raise ValueError("所选标签为空或未注册，不能重建。")
+                if kind == "tissues":
+                    present = {t["label_id"] for t in targets if t["voxel_count"]}
+                    ids = parameters.get("label_ids")
+                    if ids is None:
+                        parameters = {**parameters, "label_ids": sorted(present)}
+                    if not parameters["label_ids"] or not set(parameters["label_ids"]).issubset(present):
+                        raise ValueError("所选组织标签为空或未注册。")
                 if kind == "mask-edit":
                     if any(operation["label_id"] not in {target["label_id"] for target in targets}
                            for operation in parameters.get("operations", [])):
@@ -153,8 +170,6 @@ class TaskManager:
             self.tasks[task_id] = task
             case["active_task_id"] = task_id
             case["latest_task_id"] = task_id
-            if kind == "reconstruction":
-                case["reconstruction_task_id"] = None
             self._save_case(case)
             self.executor.submit(self._run, task_id)
             return deepcopy(task)
@@ -179,6 +194,19 @@ class TaskManager:
                     task["parameters"],
                     restore_dir=self.task_dir(restore_id) / "result" if restore_id else None,
                 )
+            elif task["kind"] == "mesh-edit":
+                parent = self.get_task(task["parameters"]["source_model_task_id"])
+                result = edit_model_case(self.task_dir(parent["task_id"]) / "result", output,
+                                         task["parameters"], parent=parent, task_id=task_id)
+            elif task["kind"] in {"centerline", "tissues"}:
+                source_task = self.get_task(task["source_task_id"])
+                result = analyze_case(self.task_dir(task["source_task_id"]) / "result", output,
+                                      task["kind"], task["parameters"], case_id=task["case_id"], source_result=source_task["result"],
+                                      case_info={"anon_code": task["case_id"], "modality": case["geometry"]["modality"],
+                                                 "provenance": case.get("provenance", {}),
+                                                 "mask_volume_sha256": source_task["result"].get("mask_volume_sha256"),
+                                                 "manually_edited": source_task["result"].get("manually_edited", False),
+                                                 "research_model": source_task["result"].get("model") if source_task["result"].get("research_only") else None})
             else:
                 source_task = self.get_task(task["source_task_id"])
                 label_id = task["target_label_id"]
@@ -202,10 +230,12 @@ class TaskManager:
             with self.lock:
                 task.update(status="SUCCESS", result=result, finished_at=utc_now())
                 self._save_task(task)
-                pointer = "segmentation" if task["kind"] == "mask-edit" else task["kind"]
+                pointer = {"mask-edit": "segmentation", "mesh-edit": "reconstruction"}.get(task["kind"], task["kind"])
                 self.cases[task["case_id"]][f"{pointer}_task_id"] = task_id
                 if task["kind"] in {"mask-edit", "segmentation"}:
                     self.cases[task["case_id"]]["reconstruction_task_id"] = None
+                    self.cases[task["case_id"]]["centerline_task_id"] = None
+                    self.cases[task["case_id"]]["tissues_task_id"] = None
         except Exception as exc:
             logger.exception("Task %s failed", task_id)
             code = "INVALID_INPUT" if isinstance(exc, ValueError) else "SERVICE_ERROR"

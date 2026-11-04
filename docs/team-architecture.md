@@ -85,6 +85,8 @@ Med3D/
 
 ## 成员 2 三维重建与输出
 
+当前已提供统一重建与发布入口，平台适配器已接入；接口和质量限制见 [重建联调指南](reconstruction-guide.md)。预览基础检查不代表完成真实病例、打印或第三方软件验收。
+
 主要维护 `backend/algorithms/reconstruction/`、`quality/`、`geometry/`，以及 `backend/io_formats/mesh/`、`reports/` 和 `backend/tests/reconstruction/`。
 
 具体职责：

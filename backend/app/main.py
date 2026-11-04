@@ -21,6 +21,10 @@ def create_app(workspace=None, model_cache=None):
     def health():
         return {"status": "ok", "execution": "single_process_local_queue"}
 
+    @application.get("/")
+    def root_health():
+        return {"status": "ok", "service": "MedRecon", "api": "/docs"}
+
     return application
 
 
