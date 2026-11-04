@@ -229,16 +229,10 @@ def test_component_http_fallback_creates_child_version(tmp_path, monkeypatch):
                       "mask": {"id": "parent", "path": str(source), "provenance": {"kind": "synthetic"}}})
     with TestClient(app) as client:
         response = client.post("/api/multi-organ", json={"mask_version": "parent", "organ_type": "血管"})
-        assert response.status_code == 200, response.text
-        payload = response.json()
-        assert payload["code"] == 0 and payload["message"] == "ok"
-        child = payload["data"]["state"]["mask"]
-        assert child["id"] != "parent"
-        current = endpoints.load_state()["mask"]
-        assert current["parent_id"] == "parent"
-        saved = read_image(current["path"], kind="label")
-        assert np.count_nonzero(saved.data) == 125
+        # Semantic organ identification is intentionally not implemented.  The
+        # endpoint must fail explicitly and leave the parent version intact.
+        assert response.status_code == 501, response.text
+        assert endpoints.load_state()["mask"]["id"] == "parent"
         assert np.array_equal(read_image(source, kind="label").data, data)
-        assert (versions / child["id"] / "operation.json").is_file()
-        assert client.get(payload["data"]["models"][0]["mask_url"]).status_code == 200
-        assert client.post("/api/multi-organ", json={"mask_version": "parent", "organ_type": "ribs"}).status_code == 409
+        assert not list(versions.iterdir())
+        assert client.post("/api/multi-organ", json={"mask_version": "parent", "organ_type": "ribs"}).status_code == 501

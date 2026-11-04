@@ -1,6 +1,30 @@
 # backend/io_formats/mesh/mesh_io.py
 import trimesh
 from pathlib import Path
+import numpy as np
+
+SUPPORTED_IMPORT_FORMATS = {".stl", ".obj", ".ply"}
+
+
+def import_mesh(filepath: Path, *, coordinate_system="RAS", unit="mm") -> trimesh.Trimesh:
+    """Import a surface mesh with explicit metadata; never infer CAD units."""
+    path = Path(filepath)
+    if path.suffix.lower() not in SUPPORTED_IMPORT_FORMATS:
+        if path.suffix.lower() in {".step", ".stp", ".iges", ".igs"}:
+            raise ValueError("STEP/IGES 导入尚未实现，不能通过修改后缀伪造 CAD 支持")
+        raise ValueError(f"不支持的网格格式: {path.suffix or '<无扩展名>'}")
+    if coordinate_system != "RAS" or unit != "mm":
+        raise ValueError("当前网格接口只接受已声明的 RAS/mm 坐标")
+    try:
+        mesh = trimesh.load_mesh(path, process=False, force="mesh")
+    except Exception as exc:
+        raise ValueError(f"无法读取网格: {path.name}") from exc
+    if not isinstance(mesh, trimesh.Trimesh) or not len(mesh.vertices) or not len(mesh.faces):
+        raise ValueError("输入文件不包含有效三角网格")
+    if not np.isfinite(mesh.vertices).all() or np.any(mesh.faces < 0) or np.any(mesh.faces >= len(mesh.vertices)):
+        raise ValueError("输入网格包含非法顶点或面索引")
+    mesh.metadata.update({"coordinate_system": coordinate_system, "unit": unit, "source_file": path.name})
+    return mesh
 
 def export_stl(mesh: trimesh.Trimesh, filepath: Path, binary: bool = True) -> None:
     """

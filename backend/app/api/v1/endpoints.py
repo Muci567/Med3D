@@ -279,6 +279,8 @@ class CenterlineRequest(BaseModel):
 
 class CenterlinePathRequest(CenterlineRequest):
     structure_type: Literal["airway", "vessels", "bile_duct", "ureter"] = "vessels"
+    seed_point_ras_mm: list[float] | None = Field(default=None, min_length=3, max_length=3)
+    target_point_ras_mm: list[float] | None = Field(default=None, min_length=3, max_length=3)
 
 
 class SolidExportRequest(BaseModel):
@@ -288,12 +290,38 @@ class SolidExportRequest(BaseModel):
 
 @router.post("/centerline/path")
 def centerline_path(req: CenterlinePathRequest):
-    """接口预留：尚未生成路径，不写入版本，也不伪造下载地址。"""
+    """Generate and publish an ordered centerline path for the current mask."""
+    from backend.algorithms.geometry.centerline import save_centerline_csv
+    from backend.algorithms.geometry.path_reconstruction import reconstruct_path
     with LOCK:
-        mask = require(load_state(), "mask")
+        state = load_state()
+        mask = require(state, "mask")
         if req.mask_version != mask["id"]:
             raise HTTPException(409, "掩膜版本已变化")
-        return ok({})
+        result = reconstruct_path(
+            read_image(mask["path"], kind="label"), label_id=req.label_id,
+            structure_type=req.structure_type, keep_components=req.keep_components,
+            seed_point_ras_mm=req.seed_point_ras_mm,
+            target_point_ras_mm=req.target_point_ras_mm)
+        result["source_version"] = mask["id"]
+        version, directory = new_version()
+        try:
+            (directory / "centerline_path.json").write_text(
+                json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+            save_centerline_csv(result, directory / "centerline_path.csv")
+            state["centerline_path"] = {
+                "id": version, "path": str(directory / "centerline_path.json"),
+                "mask_id": mask["id"],
+                "url": f"/api/artifacts/{version}/centerline_path.json",
+                "csv_url": f"/api/artifacts/{version}/centerline_path.csv",
+            }
+            commit(state)
+        except Exception:
+            shutil.rmtree(directory)
+            raise
+        return ok({"version": version, "mask_version": mask["id"],
+                   "url": state["centerline_path"]["url"],
+                   "csv_url": state["centerline_path"]["csv_url"], "result": result})
 
 
 @router.post("/export/step")
@@ -973,6 +1001,8 @@ def download_artifact(
         or filename not in {
             "model_mid.stl",
             "centerline.json",
+            "centerline_path.json",
+            "centerline_path.csv",
             "mask.nii.gz",
             "label.json",
             "operation.json",

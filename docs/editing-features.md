@@ -10,6 +10,16 @@
 
 `POST /api/centerline` 接受 `mask_version`、`label_id` 和可选正整数 `keep_components`（按原掩膜连通分量大小保留）。使用 Lee 三维骨架，输出物理点、26 邻域边、边长、端点、分叉点、节点度数、有序分支和孤立节点。闭环分支包含重复起点；各分支边长之和等于图总长。`radii_mm` 是使用体素间距计算的到背景体素中心的距离估计，不是临床管腔半径。各向异性仍影响骨架形状，分叉节点可能成簇，图总长不应解释为单根血管长度。
 
+## 路径重建
+
+`POST /api/centerline/path` 接受 `mask_version`、`label_id`、`structure_type`（`airway`、`vessels`、`bile_duct`、`ureter`）和可选的 `seed_point_ras_mm` / `target_point_ras_mm`。算法在中心线图上将 RAS/mm 种子映射到最近节点，用 Dijkstra 求最短路径；未提供种子时选择端点之间最长的主干近似。返回 `ordered_path`、`path_edges`、`length_mm`、`radius_mm`、分支和端点，并发布 `centerline_path.json` 与 `centerline_path.csv`。路径只在当前掩膜版本下有效，版本变化返回 409。
+
+该功能是体素骨架图路径规划，不是亚体素临床管腔中心线；半径是距离变换估计，闭环或孤立节点没有天然起终点，真实病例仍需人工确认。
+
+## 网格检查与修复
+
+`backend.algorithms.quality.mesh_check.check_mesh_quality` 只负责检查；`repair.repair_mesh` 是显式修复接口，记录修复前后质量报告和每个动作。可选操作包括顶点合并、退化/重复面清理、法向修复和请求式孔洞填补。不会自动删除连通组件，也不会伪造自相交修复；请求 `remove_self_intersections=True` 或 `merge_components=True` 会拒绝执行。修复后必须重新检查并由调用方决定是否发布。
+
 ## 多边形编辑
 
 切换圈选模式后点击切片添加顶点，拖动顶点调整；可撤销末顶点或清空。提交时自动闭合。填充只写入背景，擦除只移除目标标签，不覆盖其他组织。切片或掩膜版本变化时清空顶点，掩膜变化时清空旧分析结果。
