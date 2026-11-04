@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import inspect
 import threading
 import uuid
 from dataclasses import replace
@@ -16,7 +17,7 @@ from pathlib import Path
 from typing import Literal
 
 import numpy as np
-from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
@@ -46,6 +47,30 @@ STATE_FILE = WORKSPACE / "platform_state.json"
 # 本地单进程联调锁。
 # 生产多 worker 应改用数据库事务或分布式锁。
 LOCK = threading.RLock()
+TASKS = {}
+TASK_LOCK = threading.RLock()
+
+
+def create_task(kind):
+    task_id = uuid.uuid4().hex
+    with TASK_LOCK:
+        TASKS[task_id] = {"task_id": task_id, "kind": kind,
+                          "status": "PENDING", "message": "任务已排队"}
+    return task_id
+
+
+def update_task(task_id, **values):
+    with TASK_LOCK:
+        if task_id in TASKS:
+            TASKS[task_id].update(values)
+
+
+def task_view(task_id):
+    with TASK_LOCK:
+        task = TASKS.get(task_id)
+        if task is None:
+            raise HTTPException(404, "任务不存在或已过期")
+        return copy.deepcopy(task)
 
 
 def ok(data=None):
@@ -286,24 +311,127 @@ class SolidExportRequest(BaseModel):
     format: Literal["step", "igs"] = "step"
 
 
+class SegmentRequest(BaseModel):
+    algorithm: Literal["nnunet", "threshold", "region"] = "nnunet"
+    lower: float | None = Field(default=None, allow_inf_nan=False)
+    upper: float | None = Field(default=None, allow_inf_nan=False)
+    seeds_ras_mm: list[list[float]] = Field(default_factory=list, max_length=10000)
+
+
+def _run_segment_task(task_id, request):
+    update_task(task_id, status="RUNNING", message="正在执行分割")
+    try:
+        with LOCK:
+            state = load_state()
+            source = require(state, "input")
+            version, directory = new_version()
+            target = directory / "mask.nii.gz"
+        parameters = inspect.signature(run_auto_segmentation).parameters
+        kwargs = {"algorithm": request.algorithm}
+        for name in ("lower", "upper", "seeds_ras_mm"):
+            if name in parameters:
+                kwargs[name] = getattr(request, name)
+        if request.algorithm == "region" and not all(
+            name in parameters for name in ("lower", "upper", "seeds_ras_mm")
+        ):
+            raise HTTPException(400, "当前区域生长服务未暴露 lower/upper/seeds_ras_mm 参数，未发布掩膜")
+        run_auto_segmentation(source["path"], str(target), **kwargs)
+        labels = read_image(target, kind="label")
+        if not np.any(labels.data):
+            raise ValueError("分割结果为空，已保留旧掩膜")
+        with LOCK:
+            state = load_state()
+            state["mask"] = {
+                "id": version, "path": str(target), "input_id": source["id"],
+                "provenance": source["provenance"], "algorithm": request.algorithm,
+                "lower": request.lower, "upper": request.upper,
+                "seeds_ras_mm": request.seeds_ras_mm,
+                "implementation": "现有服务：nnunet=Otsu；threshold=HU>300；region=区域生长",
+            }
+            commit(state)
+            result = public_state(state)
+        update_task(task_id, status="SUCCESS", message="分割完成", result=result)
+    except Exception as exc:
+        update_task(task_id, status="FAILURE", message=str(exc), error=str(exc))
+
+
+def _run_reconstruct_task(task_id, label_id):
+    update_task(task_id, status="RUNNING", message="正在生成三维模型")
+    try:
+        with LOCK:
+            state = load_state()
+            mask = require(state, "mask")
+            version, directory = new_version()
+        import trimesh
+        result = build_3d_model(mask["path"], str(directory), label_id=label_id,
+                                source_version=mask["id"], return_result=True)
+        target = Path(result["lods"]["mid"])
+        if not target.is_file():
+            raise ValueError("重建服务未在指定版本目录生成 model_mid.stl")
+        mesh = trimesh.load(str(target), force="mesh")
+        if len(mesh.faces) == 0 or not np.isfinite(mesh.vertices).all():
+            raise ValueError("重建服务返回无效网格")
+        manifest = result["manifest"]
+        entry = {"id": version, "path": str(target), "mask_id": mask["id"],
+                 "provenance": mask["provenance"], "faces": int(len(mesh.faces)),
+                 "is_watertight": bool(mesh.is_watertight),
+                 "coordinate_system": manifest["coordinate_system"], "unit": manifest["unit"],
+                 "label_id": label_id, "manifest_path": result["manifest_path"],
+                 "quality_check": manifest["lods"]["mid"]["quality_check"],
+                 "warning": "预览检查通过不代表打印已验证；详见清单中的检查限制和误差统计"}
+        with LOCK:
+            state = load_state()
+            state["mesh"] = entry
+            commit(state)
+            public = public_state(state)
+        update_task(task_id, status="SUCCESS", message="三维重建完成", result=public)
+    except Exception as exc:
+        update_task(task_id, status="FAILURE", message=str(exc), error=str(exc))
+
+
+@router.get("/tasks/{task_id}")
+def get_task(task_id: str):
+    return ok(task_view(task_id))
+
+
 @router.post("/centerline/path")
 def centerline_path(req: CenterlinePathRequest):
-    """接口预留：尚未生成路径，不写入版本，也不伪造下载地址。"""
+    from backend.algorithms.geometry.centerline import extract_centerline, save_centerline
     with LOCK:
-        mask = require(load_state(), "mask")
-        if req.mask_version != mask["id"]:
-            raise HTTPException(409, "掩膜版本已变化")
-        return ok({})
+        state = load_state(); mask = require(state, "mask")
+        if req.mask_version != mask["id"]: raise HTTPException(409, "掩膜版本已变化")
+        result = extract_centerline(read_image(mask["path"], kind="label"), label_id=req.label_id,
+                                    keep_components=req.keep_components)
+        result["structure_type"] = req.structure_type; result["source_version"] = mask["id"]
+        version, directory = new_version()
+        try:
+            save_centerline(result, directory / "centerline_path.json")
+            state["centerline"] = {"id": version, "path": str(directory / "centerline_path.json"),
+                "mask_id": mask["id"], "url": f"/api/artifacts/{version}/centerline_path.json"}
+            commit(state)
+        except Exception:
+            shutil.rmtree(directory); raise
+        return ok({"version": version, "mask_version": mask["id"],
+                   "url": state["centerline"]["url"], "result": result})
 
 
 @router.post("/export/step")
 def export_step(req: SolidExportRequest):
-    """STEP/IGS 实体拟合尚未接入；占位响应不表示导出成功。"""
+    """调用可选 CAD 适配器；没有适配器时明确失败，绝不伪造 STEP。"""
     with LOCK:
         mesh = require(load_state(), "mesh")
         if req.mesh_version != mesh["id"]:
             raise HTTPException(409, "模型版本已变化")
-        return ok({})
+        try:
+            from backend.io_formats.cad import export_solid
+        except ImportError:
+            raise HTTPException(400, "CAD STEP/IGS 适配器未安装，未生成伪造文件")
+        version, directory = new_version()
+        target = directory / f"model.{req.format}"
+        export_solid(mesh["path"], target, format=req.format)
+        if not target.is_file() or target.stat().st_size == 0:
+            shutil.rmtree(directory); raise ValueError("CAD 适配器未生成有效文件")
+        return FileResponse(target, filename=target.name, media_type="application/octet-stream")
 
 
 class MeshEditRequest(BaseModel):
@@ -444,54 +572,12 @@ def upload_files(
 
 
 @router.post("/segment")
-def segment(
-    algorithm: Literal[
-        "nnunet",
-        "threshold",
-        "region",
-    ] = "nnunet",
-):
+def segment(request: SegmentRequest, background_tasks: BackgroundTasks):
     with LOCK:
-        state = load_state()
-        source = require(state, "input")
-
-        version, directory = new_version()
-        target = directory / "mask.nii.gz"
-
-        # 仅调用现有服务，不在接口层复制或新增 AI 算法。
-        run_auto_segmentation(
-            source["path"],
-            str(target),
-            algorithm=algorithm,
-        )
-
-        labels = read_image(
-            target,
-            kind="label",
-        )
-
-        if not np.any(labels.data):
-            raise ValueError(
-                "分割结果为空，已保留旧掩膜"
-            )
-
-        state["mask"] = {
-            "id": version,
-            "path": str(target),
-            "input_id": source["id"],
-            "provenance": source["provenance"],
-            "algorithm": algorithm,
-            "implementation": (
-                "现有服务：nnunet=Otsu；"
-                "threshold=HU>300；"
-                "region=阈值占位"
-            ),
-        }
-
-        # 不删除旧 mesh；前端通过 mesh_stale 显示过期提示。
-        commit(state)
-
-        return ok(public_state(state))
+        require(load_state(), "input")
+    task_id = create_task("segment")
+    background_tasks.add_task(_run_segment_task, task_id, request)
+    return ok({"task_id": task_id, "status": "PENDING", "message": "任务已排队"})
 
 
 @router.get("/volume")
@@ -671,68 +757,13 @@ def get_preview(z: int = Query(-1), hidden_labels: str = Query(""), v: str | Non
 
 
 @router.post("/reconstruct")
-def reconstruct(label_id: int = Query(1, ge=1, le=255)):
-    import trimesh
-
+def reconstruct(background_tasks: BackgroundTasks,
+                 label_id: int = Query(1, ge=1, le=255)):
     with LOCK:
-        state = load_state()
-        mask = require(state, "mask")
-
-        version, directory = new_version()
-
-        # 不实现底层网格提取、光顺、简化或格式转换。
-        # 现有服务必须写入独立版本目录，不能覆盖旧模型。
-        result = build_3d_model(
-            mask["path"], str(directory), label_id=label_id,
-            source_version=mask["id"], return_result=True,
-        )
-        generated = Path(result["lods"]["mid"]).resolve()
-
-        target = directory / "model_mid.stl"
-
-        if (
-            generated != target.resolve()
-            or not target.is_file()
-        ):
-            raise ValueError(
-                "重建服务未在指定版本目录生成 model_mid.stl"
-            )
-
-        mesh = trimesh.load(
-            str(target),
-            force="mesh",
-        )
-
-        if (
-            len(mesh.faces) == 0
-            or not np.isfinite(mesh.vertices).all()
-        ):
-            raise ValueError(
-                "重建服务返回无效网格"
-            )
-
-        manifest = result["manifest"]
-        entry = {
-            "id": version,
-            "path": str(target),
-            "mask_id": mask["id"],
-            "provenance": mask["provenance"],
-            "faces": int(len(mesh.faces)),
-            "is_watertight": bool(mesh.is_watertight),
-            "coordinate_system": manifest["coordinate_system"],
-            "unit": manifest["unit"],
-            "label_id": label_id,
-            "manifest_path": result["manifest_path"],
-            "quality_check": manifest["lods"]["mid"]["quality_check"],
-            "warning": "预览检查通过不代表打印已验证；详见清单中的检查限制和误差统计",
-        }
-
-        state["mesh"] = entry
-
-        # STL 与清单均成功后，才发布新模型。
-        commit(state)
-
-        return ok(public_state(state))
+        require(load_state(), "mask")
+    task_id = create_task("reconstruct")
+    background_tasks.add_task(_run_reconstruct_task, task_id, label_id)
+    return ok({"task_id": task_id, "status": "PENDING", "message": "任务已排队"})
 
 
 @router.post("/multi-organ")
@@ -798,9 +829,9 @@ def multi_organ(req: TissueRequest):
             label_ids = list(req.label_ids) if req.label_ids is not None else sorted(set(semantic_ids))
             if not label_ids:
                 if not req.allow_components:
-                    raise HTTPException(501, "当前掩膜缺少该组织的语义标签；请指定已有 Label ID。器官识别、真实肺叶分离、Couinaud 分段及 MR 前列腺模型尚未接入，原掩膜保持不变。")
+                    raise HTTPException(400, "当前掩膜缺少该组织的语义标签，请指定已有 Label ID 或启用连通域分离")
                 if organ not in {"lung_lobes", "vessels", "muscles", "ribs"}:
-                    raise HTTPException(501, "该组织没有可用的连通域适配；请指定已有 Label ID，原掩膜保持不变。")
+                    raise HTTPException(400, "该组织没有可用的连通域适配，请指定已有 Label ID")
                 selected_volume = separate_components(
                     volume, organ_type=organ, label_ids=req.label_ids,
                     keep_components=req.keep_components, min_volume_mm3=req.min_volume_mm3)
@@ -973,6 +1004,7 @@ def download_artifact(
         or filename not in {
             "model_mid.stl",
             "centerline.json",
+            "centerline_path.json",
             "mask.nii.gz",
             "label.json",
             "operation.json",

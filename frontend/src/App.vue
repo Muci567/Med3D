@@ -102,6 +102,7 @@
               label="半自动 · 固定阈值 > 300（CT HU 需确认）"
               value="threshold"
             />
+            <el-option label="交互式 · 区域生长" value="region" />
             <el-option
               label="AI · 模型尚未接入"
               value="ai"
@@ -111,6 +112,15 @@
 
           </el-form-item>
           </el-form>
+
+          <template v-if="algorithm === 'region'">
+            <div class="edit-controls">
+              <el-input-number v-model="regionLower" :disabled="busy" />
+              <el-input-number v-model="regionUpper" :disabled="busy" />
+            </div>
+            <p>2D 切片点击可添加 RAS 种子点：{{ seedPoints.length }} 个</p>
+            <el-button :disabled="busy || !seedPoints.length" @click="seedPoints = []">清空种子点</el-button>
+          </template>
 
           <div class="actions">
             <el-button
@@ -196,7 +206,7 @@
             <el-button :disabled="!meshGenerated" @click="download(manifestUrl, 'manifest.json')">下载质检清单</el-button>
           </div>
           <el-form label-position="top" class="panel-form">
-            <el-form-item label="实体目标格式（接口预留）">
+            <el-form-item label="实体目标格式">
               <el-select v-model="solidFormat" :disabled="busy">
                 <el-option label="STEP (.step)" value="step" />
                 <el-option label="IGES (.igs)" value="igs" />
@@ -350,12 +360,9 @@
             <el-table-column label="组织 / Label" min-width="120"><template #default="{ row }">{{ row.name }} / {{ row.label_id }}</template></el-table-column>
             <el-table-column label="体积 (mL)" width="100"><template #default="{ row }">{{ (Number(row.volume_mm3) / 1000).toFixed(3) }}</template></el-table-column>
           </el-table>
-          <p class="muted">各标签使用独立 3D 视窗（不是同场景叠加）；取消勾选不删除组织。2D 同步隐藏标签。</p>
+          <p class="muted">模型树在同一 3D 场景叠加显示；可独立调整颜色、透明度和显隐。取消勾选不删除组织。</p>
           <div class="tissue-previews">
-            <div v-for="tissue in visibleTissues" :key="tissue.url" class="tissue-preview">
-              <div>{{ tissue.name }} · Label {{ tissue.label_id }}</div>
-              <MeshViewer :src="`${API}${tissue.url}`" :opacity="opacity" :wireframe="wireframe" @error="showError" />
-            </div>
+            <MeshViewer v-if="visibleTissues.length" :models="visibleTissues.map(modelForViewer)" :centerline="centerlineResult" @error="showError" />
           </div>
         </el-card>
         <el-card class="mesh-card" shadow="never">
@@ -400,7 +407,7 @@
             <MeshViewer
               :key="meshKey"
               ref="meshViewerRef"
-              :src="meshUrl"
+              :models="mainModels"
               :opacity="opacity"
               :wireframe="wireframe"
               @error="showError"
@@ -452,7 +459,7 @@
                 下载 STL（演示）
               </el-button>
 
-              <el-button :disabled="busy" @click="requestSolidExport">导出实体(STEP/IGS) · 接口预留</el-button>
+              <el-button :disabled="busy" @click="requestSolidExport">导出实体(STEP/IGS)</el-button>
 
               <el-button
                 @click="download(manifestUrl, 'manifest.json')"
@@ -542,6 +549,9 @@ const isDark = ref(false)
 const uploadType = ref('nifti')
 const dataSource = ref('unknown')
 const algorithm = ref('nnunet')
+const regionLower = ref(-500)
+const regionUpper = ref(500)
+const seedPoints = ref([])
 const targetLabel = ref(1)
 const organType = ref('lung_lobes')
 const allowComponents = ref(false)
@@ -578,6 +588,8 @@ const disciplineHint = computed(() => {
   return '提取已有语义标签或人工指定 Label ID；真实肺叶分离、Couinaud 分段与左右肾自动识别尚未接入。'
 })
 const visibleTissues = computed(() => tissueModels.value.filter((item) => labelVisibility[item.label_id] !== false))
+const modelForViewer = (item) => ({ id: `tissue-${item.label_id}`, name: item.name, src: `${API}${item.url}`, color: item.color || '#88aacc', opacity: Number(item.opacity ?? opacity.value), visible: true })
+const mainModels = computed(() => state.value.mesh ? [{ id: state.value.mesh.id, name: '主模型', src: meshUrl.value, color: '#88aacc', opacity: opacity.value, visible: true }] : [])
 watch(organType, (value) => { algorithm.value = value === 'bone' ? 'threshold' : 'nnunet' })
 const tissueLabelIds = ref('')
 const structureType = ref('vessels')
@@ -873,17 +885,12 @@ async function handleFileUpload(event) {
 const startSegment = () => run(
   'segment',
   async () => {
-    const response = await api.post(
-      '/segment',
-      null,
-      {
-        params: {
-          algorithm: algorithm.value,
-        },
-      },
-    )
-
-    applyState(result(response))
+    const response = await api.post('/segment', { algorithm: algorithm.value,
+      lower: algorithm.value === 'region' ? regionLower.value : null,
+      upper: algorithm.value === 'region' ? regionUpper.value : null,
+      seeds_ras_mm: algorithm.value === 'region' ? seedPoints.value : [] })
+    const task = await waitForTask(result(response).task_id, 'segment')
+    applyState(task.result)
 
     addLog(
       '分割成功，已切换掩膜版本',
@@ -891,6 +898,16 @@ const startSegment = () => run(
     )
   },
 )
+
+async function waitForTask(taskId, label) {
+  for (;;) {
+    const data = result(await api.get(`/tasks/${taskId}`))
+    addLog(`${label} 任务状态：${data.status}`, data.status === 'FAILURE' ? 'danger' : 'primary')
+    if (data.status === 'SUCCESS') return data
+    if (data.status === 'FAILURE') throw new Error(data.message || `${label} 任务失败`)
+    await new Promise((resolve) => setTimeout(resolve, 800))
+  }
+}
 
 const fetchVolume = () => run(
   'volume',
@@ -955,6 +972,13 @@ function startVertexDrag(event, index) {
 function pickSlicePoint(event) {
   if (busy.value) return
   const [x, y] = sliceCoordinates(event, event.currentTarget.getBoundingClientRect())
+  if (algorithm.value === 'region') {
+    const affine = state.value.mask?.metadata?.affine
+    if (affine) {
+      seedPoints.value.push(['x', 'y', 'z'].map((_, row) => Number((affine[row][3] + affine[row][0] * x + affine[row][1] * y + affine[row][2] * currentZ.value).toFixed(3))))
+    }
+    return
+  }
   if (polygonMode.value) {
     if (polygonPoints.value.some(([px, py]) => px === x && py === y)) return
     if (polygonPoints.value.length >= 1000) return
@@ -995,11 +1019,9 @@ const doEdit = (action) => run(
 const build3D = () => run(
   'reconstruct',
   async () => {
-    applyState(
-      result(
-        await api.post(`/reconstruct?label_id=${targetLabel.value}`),
-      ),
-    )
+    const data = result(await api.post(`/reconstruct?label_id=${targetLabel.value}`))
+    const task = await waitForTask(data.task_id, 'reconstruct')
+    applyState(task.result)
 
     addLog(
       '模型版本已更新，meshKey 强制刷新',
@@ -1053,21 +1075,22 @@ const submitPolygon = (action) => run('edit', async () => {
 })
 
 const rebuildCenterlinePath = () => run('path', async () => {
-  result(await api.post('/centerline/path', {
+  const data = result(await api.post('/centerline/path', {
     mask_version: state.value.mask?.id || '', label_id: targetLabel.value,
     keep_components: largestComponent.value ? 1 : null,
     structure_type: structureType.value,
   }))
-  ElMessage.info('路径重建接口已预留，算法尚未接入；没有生成新路径或文件')
-  addLog('路径重建：接口预留，未生成成果；现有版本保持不变', 'warning')
+  centerlineResult.value = data.result
+  centerlineUrl.value = data.url
+  addLog(`路径重建完成：${data.result.edges?.length || 0} 条边`, 'success')
 })
 
 const requestSolidExport = () => run('solid', async () => {
-  result(await api.post('/export/step', {
+  const response = await api.post('/export/step', {
     mesh_version: state.value.mesh?.id || '', format: solidFormat.value,
-  }))
-  ElMessage.info('STEP/IGS 实体拟合尚未接入，没有生成下载文件')
-  addLog(`${solidFormat.value.toUpperCase()} 导出：接口预留，未生成文件`, 'warning')
+  }, { responseType: 'blob' })
+  const blob = new Blob([response.data]); const url = URL.createObjectURL(blob); const link = document.createElement('a'); link.href = url; link.download = `model.${solidFormat.value}`; link.click(); URL.revokeObjectURL(url)
+  addLog(`${solidFormat.value.toUpperCase()} 文件已下载`, 'success')
 })
 
 const fetchTopology = () => run('placeholder', async () => {
