@@ -21,7 +21,7 @@
 {"method":"threshold","lower":300,"upper":3000,"label_id":1,"label_name":"bone"}
 ```
 
-或 `{"method":"liver-ai","device":"cpu"}`；多器官使用 `{"method":"organs-ai","ai_targets":["liver","kidney_left","kidney_right"],"device":"cpu"}`。已扩展为 58 个注册目标，原肝脏、左右肾、左右髋骨、左右股骨标签 1..7 保持兼容，完整字典读取 `/capabilities`；注册不代表每个部位已通过独立精度验证。省略 `ai_targets` 默认左右肾，显式空列表或未知/重复目标为 422。区域增长使用 `method=region-grow`、有限阈值和至少一个 `seeds_ras_mm` 三元组。通用后处理为 `keep_components`（null 保留全部）和 `fill_holes`，多器官 AI 拒绝统一删域/填洞。AI 不接受阈值和种子，不做静默算法替换。请求字段严格校验，未知算法或多余字段为 422。
+或 `{"method":"liver-ai","device":"cpu"}`；多器官使用 `{"method":"organs-ai","ai_targets":["liver","kidney_left","kidney_right"],"device":"cpu"}`。已扩展为 58 个注册目标，原肝脏、左右肾、左右髋骨、左右股骨标签 1..7 保持兼容，完整字典读取 `/capabilities`；注册不代表每个部位已通过独立精度验证。省略 `ai_targets` 默认左右肾，显式空列表或未知/重复目标为 422。区域增长使用 `method=region-grow`、有限阈值和至少一个 `seeds_ras_mm` 三元组，并可传 `exclude_seeds_ras_mm`、`connectivity`（1/2/3 对应 6/18/26 邻域）和有限正数 `max_volume_mm3`。这些参数会原样写入任务参数与 `run.json`，坐标始终是源影像 RAS/mm；阈值分割和 AI 拒绝区域增长参数。通用后处理为 `keep_components`（null 保留全部）和 `fill_holes`，多器官 AI 拒绝统一删域/填洞。AI 不接受阈值和种子，不做静默算法替换。请求字段严格校验，未知算法或多余字段为 422。
 
 `POST /cases/{case_id}/reconstruct`：JSON 请求，例如：
 

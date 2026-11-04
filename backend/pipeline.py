@@ -39,15 +39,21 @@ def git_revision():
 
 
 def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="threshold", lower=None,
-                     upper=None, seeds_ras_mm=(), label_id=1, label_name="target", spacing=None,
+                     upper=None, seeds_ras_mm=(), exclude_seeds_ras_mm=(), connectivity=1,
+                     label_id=1, label_name="target", spacing=None,
                      orient=False, denoise=None, keep_components=None, fill_holes=False,
                      min_volume_mm3=0, max_volume_mm3=None, series_uid=None, roi_path=None,
                      model_cache="models/totalsegmentator", device="cpu", fast=True, ai_targets=None):
     output = Path(output_dir)
     if output.exists():
         raise FileExistsError(f"Output already exists; choose a new run directory: {output}")
-    if method == "threshold" and (seeds_ras_mm or max_volume_mm3 is not None):
-        raise ValueError("Seeds and maximum grown volume apply only to region-grow.")
+    if method == "threshold" and (seeds_ras_mm or exclude_seeds_ras_mm
+                                   or connectivity != 1 or max_volume_mm3 is not None):
+        raise ValueError("Region-growing parameters apply only to region-grow.")
+    if method != "region-grow" and (exclude_seeds_ras_mm or connectivity != 1):
+        raise ValueError("Exclusion seeds and connectivity apply only to region-grow.")
+    if connectivity not in (1, 2, 3):
+        raise ValueError("Connectivity must be 1, 2 or 3 (6,18,26 neighbours).")
     if ai_targets is not None and method != "organs-ai":
         raise ValueError("ai_targets applies only to organs-ai.")
     selected = None
@@ -81,17 +87,20 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
             mask = threshold(processed, lower=lower, upper=upper, label_id=label_id, roi=roi)
         else:
             mask = region_grow(processed, lower=lower, upper=upper, seeds_ras_mm=seeds_ras_mm,
+                               exclude_seeds_ras_mm=exclude_seeds_ras_mm, connectivity=connectivity,
                                label_id=label_id, max_volume_mm3=max_volume_mm3, roi=roi)
     elif method == "liver-ai":
-        if roi is not None or lower is not None or upper is not None or label_id != 1 or seeds_ras_mm:
-            raise ValueError("Liver AI uses fixed project label 1 and does not accept threshold/seed/ROI options.")
+        if (roi is not None or lower is not None or upper is not None or label_id != 1
+                or seeds_ras_mm or exclude_seeds_ras_mm or connectivity != 1):
+            raise ValueError("Liver AI uses fixed project label 1 and does not accept threshold/region-grow/ROI options.")
         from backend.model_adapters import liver_ai
         mask, model = liver_ai(processed, cache_dir=model_cache, device=device, fast=fast)
         label_id, label_name = 1, "liver"
         definitions = {"1": {"name": "liver", **{key: value for key, value in AI_TARGETS["liver"].items() if key != "label_id"}}}
     elif method == "organs-ai":
-        if roi is not None or lower is not None or upper is not None or label_id != 1 or seeds_ras_mm:
-            raise ValueError("Registered AI uses fixed label IDs and does not accept threshold/seed/ROI options.")
+        if (roi is not None or lower is not None or upper is not None or label_id != 1
+                or seeds_ras_mm or exclude_seeds_ras_mm or connectivity != 1):
+            raise ValueError("Registered AI uses fixed label IDs and does not accept threshold/region-grow/ROI options.")
         if keep_components is not None or fill_holes:
             raise ValueError("Multi-label AI preserves all components; apply reviewed per-label postprocessing separately.")
         from backend.model_adapters import organs_ai
@@ -133,6 +142,19 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
         "dependencies": {p: version(p) for p in ["med3d-imaging", "numpy", "scipy", "nibabel", "SimpleITK", "pydicom"]},
         "accuracy_validation": "not performed; requires independent human-annotated held-out cases",
         "quality": quality,
+        "segmentation_parameters": {
+            "method": method, "lower": lower, "upper": upper,
+            "seeds_ras_mm": [list(point) for point in seeds_ras_mm],
+            "exclude_seeds_ras_mm": [list(point) for point in exclude_seeds_ras_mm],
+            "connectivity": connectivity, "max_volume_mm3": max_volume_mm3,
+            "label_id": label_id, "label_name": label_name,
+            "keep_components": keep_components, "fill_holes": fill_holes,
+            "min_volume_mm3": min_volume_mm3, "roi_applied": roi is not None,
+            "spacing": list(spacing) if spacing is not None else None,
+            "orient": orient, "denoise": denoise, "series_uid": series_uid,
+            "device": device, "fast": fast,
+            "ai_targets": list(ai_targets) if ai_targets is not None else None,
+        },
         "files": ["mask.nii.gz", "preprocessed.nii.gz", "label.json", "quality.json", "run.json"],
         "file_sha256": {name: sha256_file(output / name)
                         for name in ["mask.nii.gz", "label.json", "quality.json"]},

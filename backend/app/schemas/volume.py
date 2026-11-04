@@ -12,6 +12,9 @@ class SegmentationRequest(BaseModel):
     lower: float | None = None
     upper: float | None = None
     seeds_ras_mm: list[tuple[float, float, float]] = Field(default_factory=list)
+    exclude_seeds_ras_mm: list[tuple[float, float, float]] = Field(default_factory=list)
+    connectivity: int = Field(default=1, ge=1, le=3, strict=True)
+    max_volume_mm3: float | None = Field(default=None, gt=0, strict=True)
     label_id: int = Field(default=1, ge=1, le=255, strict=True)
     label_name: str = Field(default="target", min_length=1, max_length=80)
     device: Literal["cpu", "gpu", "mps"] = "cpu"
@@ -23,8 +26,10 @@ class SegmentationRequest(BaseModel):
         if not self.label_name.strip():
             raise ValueError("标签名称不能为空。")
         if self.method in {"liver-ai", "organs-ai"}:
-            if self.lower is not None or self.upper is not None or self.seeds_ras_mm or self.label_id != 1:
-                raise ValueError("AI 使用固定标签，不接受阈值和种子。")
+            if (self.lower is not None or self.upper is not None or self.seeds_ras_mm
+                    or self.exclude_seeds_ras_mm or self.connectivity != 1
+                    or self.max_volume_mm3 is not None or self.label_id != 1):
+                raise ValueError("AI 使用固定标签，不接受阈值、区域增长参数和种子。")
             if self.method == "organs-ai":
                 from backend.model_adapters import validate_ai_targets
                 self.ai_targets = validate_ai_targets(self.ai_targets if self.ai_targets is not None else ["kidney_left", "kidney_right"])
@@ -35,8 +40,10 @@ class SegmentationRequest(BaseModel):
                 raise ValueError("请提供有限的阈值下限和上限，且下限不大于上限。")
             if self.method == "region-grow" and not self.seeds_ras_mm:
                 raise ValueError("区域增长需要至少一个 RAS 毫米坐标种子。")
-            if self.method == "threshold" and self.seeds_ras_mm:
-                raise ValueError("阈值分割不接受区域增长种子。")
+            if self.method == "threshold" and (
+                    self.seeds_ras_mm or self.exclude_seeds_ras_mm
+                    or self.connectivity != 1 or self.max_volume_mm3 is not None):
+                raise ValueError("阈值分割不接受区域增长参数。")
         if self.method != "organs-ai" and self.ai_targets is not None:
             raise ValueError("ai_targets 仅适用于多器官 AI。")
         return self

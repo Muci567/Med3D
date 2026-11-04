@@ -245,11 +245,34 @@ def test_region_grow_uses_world_coordinate_seed(client):
     assert task["status"] == "SUCCESS" and task["result"]["target"]["voxel_count"] == 900
 
 
+def test_region_grow_http_contract_records_all_world_parameters(client):
+    case, affine = upload(client)
+    point = (affine @ [8, 8, 8, 1])[:3].tolist()
+    parameters = {
+        "method": "region-grow", "lower": 300, "upper": 800,
+        "seeds_ras_mm": [point], "exclude_seeds_ras_mm": [],
+        "connectivity": 3, "max_volume_mm3": 10000,
+    }
+    task = wait_task(client, client.post(f"/api/cases/{case['case_id']}/segment", json=parameters))
+    assert task["status"] == "SUCCESS", task
+    assert {key: task["parameters"][key] for key in parameters} == parameters
+    run = client.get(task["result"]["downloads"]["run.json"])
+    assert run.status_code == 200
+    recorded = run.json()["segmentation_parameters"]
+    assert recorded["exclude_seeds_ras_mm"] == []
+    assert recorded["connectivity"] == 3
+    assert recorded["max_volume_mm3"] == 10000
+
+
 @pytest.mark.parametrize("parameters", [
     {"method": "nnunet"}, {"method": "threshold"},
     {"method": "threshold", "lower": 10, "upper": -1},
     {"method": "region-grow", "lower": 0, "upper": 1},
     {"method": "liver-ai", "lower": 1}, {"method": "liver-ai", "label_id": 2},
+    {"method": "threshold", "lower": 0, "upper": 1, "connectivity": 2},
+    {"method": "threshold", "lower": 0, "upper": 1, "max_volume_mm3": 10},
+    {"method": "liver-ai", "exclude_seeds_ras_mm": [[0, 0, 0]]},
+    {"method": "region-grow", "lower": 0, "upper": 1, "connectivity": 4},
 ])
 def test_invalid_segmentation_parameters_rejected(client, parameters):
     case, _ = upload(client)
