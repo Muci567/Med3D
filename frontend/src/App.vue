@@ -73,7 +73,24 @@
         </el-collapse-item>
 
         <el-collapse-item name="02">
-          <template #title><span class="section-number">02</span> 分割引擎</template>
+          <template #title><span class="section-number">02</span> 分割参数 · 多学科</template>
+          <el-form label-position="top" class="panel-form">
+            <el-form-item label="多学科目标组织">
+              <el-select v-model="organType" :disabled="busy">
+                <el-option-group v-for="group in disciplineGroups" :key="group.name" :label="group.name">
+                  <el-option v-for="item in group.items" :key="item.value" :label="item.label" :value="item.value" />
+                </el-option-group>
+              </el-select>
+            </el-form-item>
+            <el-form-item label="已有 Label ID（可选，例如 1,2）">
+              <el-input v-model="tissueLabelIds" :disabled="busy" placeholder="须人工确认标签身份，不会自动识别器官" />
+            </el-form-item>
+          </el-form>
+          <p class="muted">{{ disciplineHint }}</p>
+          <el-checkbox v-model="allowComponents" :disabled="busy">显式启用几何连通域筛选（可能减少前景）</el-checkbox>
+          <p v-if="allowComponents" class="muted">仅肺 / 肋骨 / 肌肉 / 血管支持此适配。数量预设不是解剖识别；将创建子掩膜版本，父版本仍保留。</p>
+          <el-button class="full-width" :disabled="busy || !maskReady" :loading="loading.tissues" @click="runTissues">多组织分离 · 提取独立标签</el-button>
+          <p class="muted">默认仅创建独立模型，不切换当前掩膜。未匹配返回 501，不清空成果。</p>
           <el-form label-position="top" class="panel-form">
           <el-form-item label="自动 / 半自动算法">
           <el-select v-model="algorithm" :disabled="busy">
@@ -113,7 +130,9 @@
             </el-button>
           </div>
 
-          <el-divider content-position="left">手动分割</el-divider>
+        </el-collapse-item>
+        <el-collapse-item name="manual">
+          <template #title><span class="section-number">03</span> 手动编辑工具</template>
           <el-form label-position="top" class="panel-form">
             <el-form-item label="手动编辑工具">
               <el-radio-group v-model="polygonMode" :disabled="busy">
@@ -122,40 +141,16 @@
               </el-radio-group>
             </el-form-item>
           </el-form>
-          <small>在右侧切片选点，绘制 / 擦除 / 填充。球形画笔使用标签 1，多边形使用目标标签；每次提交生成新版本。</small>
+          <el-form label-position="top" class="panel-form">
+            <el-form-item label="多边形目标 Label ID">
+              <el-input-number v-model="targetLabel" :min="1" :max="255" :precision="0" :disabled="busy" />
+            </el-form-item>
+          </el-form>
+          <small>在中间切片选点，使用下方坐标和蒙版编辑控件。球形画笔使用标签 1，多边形使用目标标签；每次提交生成新版本。</small>
         </el-collapse-item>
 
         <el-collapse-item name="03">
-          <template #title><span class="section-number">03</span> 进阶功能</template>
-          <el-form label-position="top" class="panel-form">
-          <el-form-item label="多组织分离">
-          <el-select v-model="organType" :disabled="busy">
-            <el-option label="肺叶" value="lung_lobes" />
-            <el-option label="血管" value="vessels" />
-            <el-option label="肌肉" value="muscles" />
-            <el-option label="肋骨" value="ribs" />
-            <el-option label="骨" value="bone" />
-            <el-option label="软骨" value="cartilage" />
-            <el-option label="神经" value="nerves" />
-            <el-option label="肿瘤" value="tumor" />
-          </el-select>
-          </el-form-item>
-          <el-form-item label="显式组织标签（可选，例如 1,2）">
-            <el-input v-model="tissueLabelIds" placeholder="无语义字典时可指定已有标签" :disabled="busy" />
-          </el-form-item>
-          </el-form>
-
-          <div class="actions">
-            <el-button
-              :loading="loading.tissues"
-              @click="runTissues"
-            >
-              多组织分离
-            </el-button>
-
-          </div>
-
-          <small>优先分离语义标签。骨 / 软骨 / 神经 / 肿瘤需语义字典或显式标签；其他类型可使用几何连通域筛选。连通域不是器官识别。</small>
+          <template #title><span class="section-number">04</span> 路径与高级功能</template>
           <el-divider content-position="left">管状结构与路径</el-divider>
           <el-form label-position="top" class="panel-form">
             <el-form-item label="目标结构（路径接口参数）">
@@ -193,7 +188,7 @@
         </el-collapse-item>
 
         <el-collapse-item name="04">
-          <template #title><span class="section-number">04</span> 导出与状态</template>
+          <template #title><span class="section-number">05</span> 导出与版本状态</template>
           <div class="actions export-grid">
             <el-button :disabled="!meshGenerated" @click="download(meshUrl, 'model_mid.stl')">下载面网格 STL</el-button>
             <el-button :disabled="!meshGenerated || busy" :loading="loading.solid" @click="requestSolidExport">导出实体(STEP/IGS)</el-button>
@@ -345,6 +340,24 @@
       </section>
 
       <section class="mesh-column" aria-label="三维模型查看">
+        <el-card class="label-card" shadow="never">
+          <template #header>标签（Label）列表 <span class="header-meta">显隐仅影响预览，不修改掩膜</span></template>
+          <el-table :data="tissueModels" size="small" border max-height="180" empty-text="尚无独立标签；请完成多组织分离">
+            <el-table-column label="显示" width="58">
+              <template #default="{ row }"><el-checkbox :model-value="labelVisibility[row.label_id] !== false" :aria-label="`显示标签 ${row.label_id}`" @change="labelVisibility[row.label_id] = $event" /></template>
+            </el-table-column>
+            <el-table-column label="颜色" width="55"><template #default="{ row }"><span class="label-color" :style="{ background: row.color || '#88aacc' }" /></template></el-table-column>
+            <el-table-column label="组织 / Label" min-width="120"><template #default="{ row }">{{ row.name }} / {{ row.label_id }}</template></el-table-column>
+            <el-table-column label="体积 (mL)" width="100"><template #default="{ row }">{{ (Number(row.volume_mm3) / 1000).toFixed(3) }}</template></el-table-column>
+          </el-table>
+          <p class="muted">各标签使用独立 3D 视窗（不是同场景叠加）；取消勾选不删除组织。2D 同步隐藏标签。</p>
+          <div class="tissue-previews">
+            <div v-for="tissue in visibleTissues" :key="tissue.url" class="tissue-preview">
+              <div>{{ tissue.name }} · Label {{ tissue.label_id }}</div>
+              <MeshViewer :src="`${API}${tissue.url}`" :opacity="opacity" :wireframe="wireframe" @error="showError" />
+            </div>
+          </div>
+        </el-card>
         <el-card class="mesh-card" shadow="never">
           <template #header>
             3D WebGL 查看 <span class="header-meta">独立交互视窗</span>
@@ -531,6 +544,41 @@ const dataSource = ref('unknown')
 const algorithm = ref('nnunet')
 const targetLabel = ref(1)
 const organType = ref('lung_lobes')
+const allowComponents = ref(false)
+const labelVisibility = reactive({})
+const disciplineGroups = [
+  { name: '骨科 / 运动系统', items: [
+    { value: 'bone', label: '骨 / 关节组织（阈值分割）' },
+    { value: 'cartilage', label: '软骨（独立显示）' },
+    { value: 'muscles', label: '肌肉（独立显示）' },
+  ] },
+  { name: '胸部 / 呼吸系统', items: [
+    { value: 'lung_lobes', label: '肺（肺叶分离）' },
+    { value: 'ribs', label: '肋骨（独立显示）' },
+  ] },
+  { name: '腹部 / 肝胆', items: [
+    { value: 'liver', label: '肝脏（含 Couinaud 分段）' },
+    { value: 'liver_couinaud', label: 'Couinaud 肝段（已有标签提取）' },
+  ] },
+  { name: '泌尿 / 生殖系统', items: [
+    { value: 'kidneys', label: '肾脏（左右侧分离）' },
+    { value: 'kidney_left', label: '左肾（已有标签提取）' },
+    { value: 'kidney_right', label: '右肾（已有标签提取）' },
+    { value: 'prostate', label: '前列腺（MR 工作流）' },
+  ] },
+  { name: '血管 / 神经 / 肿瘤', items: [
+    { value: 'vessels', label: '血管（独立显示）' },
+    { value: 'nerves', label: '神经（独立显示）' },
+    { value: 'tumor', label: '肿瘤（独立显示）' },
+  ] },
+]
+const disciplineHint = computed(() => {
+  if (organType.value === 'bone') return '骨阈值使用现有固定 >300 服务，须确认 CT HU；阈值结果不代表关节或骨语义识别。'
+  if (organType.value === 'prostate') return 'MR 可导入和手工编辑；MR 前列腺自动模型尚未接入，不可使用 CT HU 阈值。'
+  return '提取已有语义标签或人工指定 Label ID；真实肺叶分离、Couinaud 分段与左右肾自动识别尚未接入。'
+})
+const visibleTissues = computed(() => tissueModels.value.filter((item) => labelVisibility[item.label_id] !== false))
+watch(organType, (value) => { algorithm.value = value === 'bone' ? 'threshold' : 'nnunet' })
 const tissueLabelIds = ref('')
 const structureType = ref('vessels')
 const solidFormat = ref('step')
@@ -610,6 +658,7 @@ const previewUrl = computed(
     `${API}/api/preview`
       + `?z=${currentZ.value}`
       + `&v=${state.value.mask?.id || ''}`
+      + `&hidden_labels=${tissueModels.value.filter((item) => labelVisibility[item.label_id] === false).map((item) => item.label_id).join(',')}`
   ),
 )
 
@@ -727,6 +776,7 @@ function applyState(next) {
   state.value = next
 
   if (oldMask !== next.mask?.id) {
+    Object.keys(labelVisibility).forEach((key) => delete labelVisibility[key])
     polygonPoints.value = []
     tissueModels.value = []
     centerlineResult.value = null
@@ -969,12 +1019,14 @@ const runTissues = () => run(
     const data = result(await api.post('/multi-organ', {
       mask_version: state.value.mask?.id || '', organ_type: organType.value,
       label_ids: labelIds,
+      allow_components: allowComponents.value,
     }))
     applyState(data.state)
     tissueModels.value = data.models
+    Object.keys(labelVisibility).forEach((key) => delete labelVisibility[key])
     const labels = data.models.map((model) => model.label_id)
     if (!labels.includes(targetLabel.value)) targetLabel.value = labels[0] || 1
-    addLog(`已分离 ${data.models.length} 个标签，保存新掩膜版本，旧成果仍保留；${data.manifest.warning || '不是自动 AI 分割'}`, 'success')
+    addLog(`已提取 ${data.models.length} 个独立标签；默认不改变当前掩膜。${data.manifest.warning || '已有标签提取，不是自动 AI 分割'}`, 'success')
   },
 )
 
@@ -1430,4 +1482,57 @@ p {
     padding: 12px;
   }
 }
+/* 医疗工作站：统一硬边框、紧凑网格和等高影像窗口。 */
+:root { color-scheme: light; }
+body { background: #ced7e0; }
+#app { width: 100%; max-width: none; margin: 0; text-align: left; }
+.app-container {
+  --el-border-radius-base: 0px;
+  --el-border-radius-small: 0px;
+  --el-border-color: #aebdca;
+  --el-color-primary: #24557b;
+  padding: 6px;
+  gap: 6px;
+  background: #d6dee6;
+}
+.app-container > header { min-height: 42px; padding: 6px 12px; background: #193a57; color: #fff; }
+.app-container h1 { color: #fff; font-size: 17px; }
+.app-container > header .el-switch__label { color: #e4edf5; }
+.layout { gap: 6px; grid-template-columns: 290px minmax(0, 1fr) minmax(0, 1fr); }
+.layout > section { scrollbar-gutter: auto; }
+.control-panel, .layout .el-card, .status-footer { border: 1px solid #aebdca; border-radius: 0; box-shadow: none; }
+.layout .el-card { margin-bottom: 6px; }
+.column-title, .layout .el-card__header { min-height: 36px; padding: 8px 10px; background: #e6edf3; border-bottom: 1px solid #aebdca; color: #193a57; }
+.console-collapse { --el-collapse-header-height: 36px; }
+.console-collapse > .el-collapse-item > div > .el-collapse-item__header { padding: 0 10px; background: #e6edf3; border-bottom: 1px solid #b7c4d0; }
+.console-collapse .el-collapse-item__content { padding: 10px; }
+.layout .el-card__body { padding: 10px; }
+.layout .el-button, .layout .el-input__wrapper, .layout .el-select__wrapper,
+.layout .el-radio-button__inner, .app-container .el-alert, .app-container .el-tag { border-radius: 0; }
+.slice-stage { --slice-limit: clamp(240px, 42vh, 560px); height: var(--slice-limit); min-height: 240px; padding: 0; background: #0d1721; border: 1px solid #536779; }
+.slice-card .slice { margin: auto; }
+.mesh-card .mesh-viewer { height: clamp(240px, 42vh, 560px); min-height: 240px; border-radius: 0; border: 1px solid #536779; }
+.mesh-card .viewer-wrapper { margin-top: 6px; }
+.label-card { order: 2; }
+.mesh-column { display: flex; flex-direction: column; }
+.mesh-card { order: 0; flex: 0 0 auto; }
+.centerline-card { order: 1; flex: 0 0 auto; }
+.label-card { flex: 0 0 auto; }
+.label-color { display: inline-block; width: 18px; height: 18px; border: 1px solid #66798a; vertical-align: middle; }
+.label-card .el-checkbox { margin: 0; height: 24px; }
+.tissue-previews { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.tissue-preview { border: 1px solid #aebdca; min-width: 0; background: #e6edf3; }
+.tissue-preview > div:first-child { padding: 6px; font-size: 12px; }
+.tissue-preview .viewer-wrapper { margin: 0; }
+.tissue-preview .mesh-viewer { height: 190px; min-height: 190px; border-radius: 0; }
+.status-footer { padding: 0 10px; }
+.dark-mode { background: #14212d; }
+.dark-mode .tissue-preview { background: #202e3b; border-color: #536779; }
+@media (max-width: 1100px) { .layout { grid-template-columns: 245px minmax(0, 1fr) minmax(0, 1fr); } }
+@media (max-width: 820px) {
+  .layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .layout > .control-panel { grid-column: 1 / -1; }
+  .tissue-previews { grid-template-columns: 1fr; }
+}
+@media (max-width: 560px) { .layout { grid-template-columns: 1fr; } }
 </style>

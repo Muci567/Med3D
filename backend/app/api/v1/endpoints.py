@@ -166,7 +166,7 @@ def public_state(state):
     result["mask_from_previous_input"] = bool(
         mask
         and source
-        and mask["input_id"] != source["id"]
+        and mask.get("input_id") != source["id"]
     )
 
     result["mesh_stale"] = bool(
@@ -262,7 +262,11 @@ class TissueRequest(BaseModel):
     mask_version: str
     label_ids: list[int] | None = Field(default=None, min_length=1, max_length=255)
     organ_type: Literal["lung_lobes", "vessels", "muscles", "ribs", "bone", "cartilage", "nerves", "tumor",
-                        "肺叶", "血管", "肌肉", "肋骨", "骨", "软骨", "神经", "肿瘤"] | None = None
+                        "liver", "liver_couinaud", "kidneys", "kidney_left", "kidney_right", "prostate",
+                        "肺叶", "血管", "肌肉", "肋骨", "骨", "软骨", "神经", "肿瘤", "肝脏", "Couinaud肝段",
+                        "肾脏", "左肾", "右肾", "前列腺"] | None = None
+    # 默认仅提取已有标签；不得因器官数量预设静默丢弃前景。
+    allow_components: bool = False
     keep_components: int | None = Field(default=None, ge=1, le=255, strict=True)
     min_volume_mm3: float = Field(default=0, ge=0, allow_inf_nan=False)
 
@@ -603,7 +607,7 @@ def edit_mask(req: EditRequest):
 
 
 @router.get("/preview")
-def get_preview(z: int = Query(-1)):
+def get_preview(z: int = Query(-1), hidden_labels: str = Query(""), v: str | None = Query(None)):
     from matplotlib.colors import hsv_to_rgb
     from matplotlib.image import imsave
 
@@ -612,6 +616,15 @@ def get_preview(z: int = Query(-1)):
             load_state(),
             "mask",
         )
+
+        if v is not None and v != mask["id"]:
+            raise HTTPException(409, "切片掩膜版本已变化，请刷新状态")
+        hidden = []
+        if hidden_labels:
+            parts = hidden_labels.split(",")
+            if len(parts) > 255 or any(not p.isdigit() or not 1 <= int(p) <= 255 for p in parts):
+                raise HTTPException(400, "隐藏标签必须是 1–255 的整数列表")
+            hidden = [int(p) for p in parts]
 
         volume = read_image(
             mask["path"],
@@ -640,6 +653,7 @@ def get_preview(z: int = Query(-1)):
         palette = hsv_to_rgb(hsv)
         palette[0] = 0
         palette[1] = 1
+        palette[hidden] = 0
         pixels = palette[volume.data[:, :, index].T.astype(np.uint8)]
         # 横轴 x、纵轴 y 向上，与前端点击换算保持一致。
         imsave(
@@ -736,8 +750,12 @@ def multi_organ(req: TissueRequest):
         component_mode = False
         label_path = Path(mask["path"]).with_name("label.json")
         if req.organ_type is not None:
-            aliases = {"肺叶": "lung_lobes", "血管": "vessels", "肌肉": "muscles", "肋骨": "ribs",
-                       "骨": "bone", "软骨": "cartilage", "神经": "nerves", "肿瘤": "tumor"}
+            aliases = {
+                "肺叶": "lung_lobes", "血管": "vessels", "肌肉": "muscles", "肋骨": "ribs",
+                "骨": "bone", "软骨": "cartilage", "神经": "nerves", "肿瘤": "tumor",
+                "肝脏": "liver", "Couinaud肝段": "liver_couinaud", "肾脏": "kidneys",
+                "左肾": "kidney_left", "右肾": "kidney_right", "前列腺": "prostate",
+            }
             organ = aliases.get(req.organ_type, req.organ_type)
             tokens = {
                 "lung_lobes": ("lung_lobe", "lung_upper_lobe", "lung_middle_lobe", "lung_lower_lobe", "肺叶", "肺上叶", "肺中叶", "肺下叶"),
@@ -748,6 +766,12 @@ def multi_organ(req: TissueRequest):
                 "cartilage": ("cartilage", "软骨"),
                 "nerves": ("nerve", "神经"),
                 "tumor": ("tumor", "tumour", "neoplasm", "肿瘤"),
+                "liver": ("liver", "肝脏", "肝段"),
+                "liver_couinaud": ("couinaud", "liver_segment", "肝段"),
+                "kidneys": ("kidney", "肾脏", "左肾", "右肾"),
+                "kidney_left": ("kidney_left", "left_kidney", "左肾"),
+                "kidney_right": ("kidney_right", "right_kidney", "右肾"),
+                "prostate": ("prostate", "前列腺"),
             }
             labels = json.loads(label_path.read_text(encoding="utf-8")).get("labels", {}) if label_path.is_file() else {}
             semantic_ids = []
@@ -758,47 +782,46 @@ def multi_organ(req: TissueRequest):
                 category = value.get("organ_type", value.get("category"))
                 # 明确类别优先，避免“软骨”因包含“骨”而被误归入骨组织。
                 category = aliases.get(str(category), str(category)) if category is not None else None
-                matched = category == organ if category in tokens else any(token in name for token in tokens[organ])
+                category_matches = (
+                    category == organ
+                    or (organ == "kidneys" and category in {"kidney_left", "kidney_right"})
+                    or (organ == "liver" and category == "liver_couinaud")
+                )
+                name_matches = any(token in name for token in tokens[organ])
+                matched = category_matches or name_matches
                 if organ == "bone" and ("cartilage" in name or "软骨" in name):
                     matched = False
                 if matched:
                     if str(key).isdigit() and 1 <= int(key) <= 255:
                         semantic_ids.append(int(key))
-            label_ids = sorted(set(semantic_ids))
-            if req.label_ids is not None:
-                label_ids = [i for i in label_ids if i in req.label_ids]
+            # 显式 ID 是人工确认的已有标签，不按器官名称重新编号或猜测身份。
+            label_ids = list(req.label_ids) if req.label_ids is not None else sorted(set(semantic_ids))
             if not label_ids:
-                # 新组织不能凭连通域猜测解剖身份；必须有语义字典或显式标签选择。
-                if organ in {"bone", "cartilage", "nerves", "tumor"} and req.label_ids is None:
-                    raise ValueError("该组织需要 label.json 中的语义标签，或显式指定 label_ids；连通域筛选不能识别骨、软骨、神经或肿瘤")
+                if not req.allow_components:
+                    raise HTTPException(501, "当前掩膜缺少该组织的语义标签；请指定已有 Label ID。器官识别、真实肺叶分离、Couinaud 分段及 MR 前列腺模型尚未接入，原掩膜保持不变。")
+                if organ not in {"lung_lobes", "vessels", "muscles", "ribs"}:
+                    raise HTTPException(501, "该组织没有可用的连通域适配；请指定已有 Label ID，原掩膜保持不变。")
                 selected_volume = separate_components(
-                    volume, organ_type=organ if organ in {"lung_lobes", "vessels", "muscles", "ribs"} else "muscles", label_ids=req.label_ids,
+                    volume, organ_type=organ, label_ids=req.label_ids,
                     keep_components=req.keep_components, min_volume_mm3=req.min_volume_mm3)
-                if organ in {"bone", "cartilage", "nerves", "tumor"}:
-                    history = copy.deepcopy(selected_volume.history)
-                    history[-1]["params"]["organ_type"] = organ
-                    selected_volume = replace(selected_volume, history=history)
                 component_mode = True
                 label_ids = [int(i) for i in np.unique(selected_volume.data) if i]
             present = set(np.unique(selected_volume.data if component_mode else volume.data))
+            if any(type(i) is not int or not 1 <= i <= 255 for i in label_ids) or len(set(label_ids)) != len(label_ids):
+                raise ValueError("Label ID 必须是 1–255 的不重复整数")
+            if any(i not in present for i in label_ids):
+                raise ValueError("指定标签在当前掩膜中不存在；未发布任何新成果")
             label_ids = [i for i in label_ids if i in present]
             if not label_ids:
                 raise ValueError("选定组织在当前掩膜中为空")
         version, directory = new_version()
         try:
-            if req.organ_type is not None:
-                if selected_volume is None:
-                    selected = np.where(np.isin(volume.data, label_ids), volume.data, 0).astype(np.uint8)
-                    selected_volume = replace(volume, data=selected)
+            if component_mode:
                 target = directory / "mask.nii.gz"
                 write_image(selected_volume, target)
-                if component_mode:
-                    dictionary = {"labels": {str(i): {"name": f"连通域 {i}", "category": "connected_component"} for i in label_ids}}
-                    (directory / "label.json").write_text(json.dumps(dictionary, ensure_ascii=False, indent=2), encoding="utf-8")
-                elif label_path.is_file():
-                    shutil.copy2(label_path, directory / "label.json")
-                operation = {**(selected_volume.history[-1] if component_mode else {
-                    "op": "separate_existing_labels", "params": {"organ_type": req.organ_type, "label_ids": label_ids}}),
+                dictionary = {"labels": {str(i): {"name": f"连通域 {i}", "category": "connected_component"} for i in label_ids}}
+                (directory / "label.json").write_text(json.dumps(dictionary, ensure_ascii=False, indent=2), encoding="utf-8")
+                operation = {**selected_volume.history[-1],
                     "parent_id": mask["id"], "version": version}
                 (directory / "operation.json").write_text(json.dumps(operation, ensure_ascii=False, indent=2), encoding="utf-8")
                 # 重建使用新掩膜；先在本次版本内部暂存，绝不改写父版本。
@@ -815,7 +838,9 @@ def multi_organ(req: TissueRequest):
             else:
                 manifest = reconstruct_tissues(mask["path"], directory, label_ids=label_ids,
                                                source_version=mask["id"])
-            models = [{**t, "url": f"/api/tissues/{version}/{t['label_id']}/model_mid.stl",
+            from matplotlib.colors import hsv_to_rgb, to_hex
+            models = [{**t, "color": "#ffffff" if t["label_id"] == 1 else to_hex(hsv_to_rgb([(t["label_id"] * 0.618033988749895) % 1, 0.7, 0.95])),
+                       "url": f"/api/tissues/{version}/{t['label_id']}/model_mid.stl",
                        "mask_url": f"/api/tissues/{version}/{t['label_id']}/mask.nii.gz",
                        "manifest_url": f"/api/tissues/{version}/{t['label_id']}/model_manifest.json"}
                       for t in manifest["tissues"]]
@@ -829,10 +854,7 @@ def multi_organ(req: TissueRequest):
             raise
         return ok({"version": version, "manifest": manifest, "state": response_state,
                    "url": f"/api/artifacts/{version}/tissues.json",
-                   "models": [{**t, "url": f"/api/tissues/{version}/{t['label_id']}/model_mid.stl",
-                               "mask_url": f"/api/tissues/{version}/{t['label_id']}/mask.nii.gz",
-                               "manifest_url": f"/api/tissues/{version}/{t['label_id']}/model_manifest.json"}
-                              for t in manifest["tissues"]]})
+                   "models": models})
 
 
 @router.post("/centerline")
