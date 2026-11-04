@@ -304,6 +304,8 @@ class CenterlineRequest(BaseModel):
 
 class CenterlinePathRequest(CenterlineRequest):
     structure_type: Literal["airway", "vessels", "bile_duct", "ureter"] = "vessels"
+    seed_point_ras_mm: list[float] | None = Field(default=None, min_length=3, max_length=3)
+    target_point_ras_mm: list[float] | None = Field(default=None, min_length=3, max_length=3)
 
 
 class SolidExportRequest(BaseModel):

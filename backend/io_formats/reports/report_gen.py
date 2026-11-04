@@ -73,6 +73,7 @@ def generate_report(
             doc.add_paragraph("自相交检测: 未检查（未知，不能认定无自相交）")
         else:
             doc.add_paragraph(f"自相交检测: {'未发现' if not self_intersect else '发现异常'}")
+            doc.add_paragraph("专业打印/CAD 自相交验收: 未检查（几何检查结果不能替代第三方验收）")
             
         # 报告问题列表（如果有）
         issues = quality_report.get("issues", [])

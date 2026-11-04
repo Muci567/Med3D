@@ -2,6 +2,6 @@
 
 负责人：成员 2。已实现二进制/ASCII STL 写出、OBJ/PLY 写出及 V1.1 重建清单；STL 主交付链含读回核验。后续工程格式尚未实现。见 [联调指南](../../../docs/reconstruction-guide.md)。
 
-在此实现 STL/OBJ 等网格文件读写，后续增加经验证的体网格与 STEP/IGS 适配。与影像读写的 `images.py`、`dicom.py` 分开维护。
+在此实现 STL/OBJ/PLY 导入及 STL/OBJ/PLY 写出，导入时强制声明 RAS/mm 并校验顶点和面索引。STEP/IGES 与体网格仍未实现，接口会明确拒绝，不能通过修改后缀冒充格式适配。与影像读写的 `images.py`、`dicom.py` 分开维护。
 
 导出记录需包含组织标签、源掩膜版本、RAS 坐标系、毫米单位及质量状态。STL 的单位另写入模型清单。格式转换以第三方读回结果验收。

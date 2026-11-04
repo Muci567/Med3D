@@ -106,3 +106,16 @@ def save_centerline(result, path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     return path
+
+
+def save_centerline_csv(result, path: Path):
+    """Save an ordered path when available, otherwise the centerline nodes."""
+    import csv
+    path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
+    points = result.get("ordered_path") or result.get("points_ras_mm", [])
+    radii = result.get("radius_mm") or result.get("radii_mm", [])
+    with path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.writer(stream); writer.writerow(["index", "x_mm", "y_mm", "z_mm", "radius_mm"])
+        for index, point in enumerate(points):
+            writer.writerow([index, *point, radii[index] if index < len(radii) else ""])
+    return path

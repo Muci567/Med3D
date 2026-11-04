@@ -2,6 +2,7 @@
 from collections import defaultdict
 
 import numpy as np
+from backend.algorithms.quality.self_intersection import find_self_intersections
 
 
 def _nonmanifold_vertices(faces, vertex_count):
@@ -74,11 +75,18 @@ def check_mesh_quality(mesh, *, purpose="preview", min_extent_mm=None):
         for c in components]
     if min_extent_mm is not None and np.any(mesh.extents < np.asarray(min_extent_mm)):
         issues.append("尺寸低于调用方配置的组织阈值")
-    details["has_self_intersection"] = "not_checked"
-    report["checks"]["self_intersection"] = {
-        "status": "not_checked", "reason": "未配置经过验证的精确自相交后端", "method": None}
-    warnings.append("自相交未检查；不能据此认定可打印或可生成 CAD 实体")
+    self_intersection = find_self_intersections(mesh)
+    report["checks"]["self_intersection"] = self_intersection
+    details["has_self_intersection"] = self_intersection["intersections"] > 0 if self_intersection["status"] == "checked" else "unknown"
+    if self_intersection["status"] == "inconclusive":
+        warnings.append("自相交检查达到安全上限，结果未知")
+        if purpose != "preview": issues.append("严格用途要求完成自相交验证")
+    elif self_intersection["intersections"]:
+        issues.append("存在非相邻三角面自相交")
     if purpose != "preview":
-        issues.append("严格用途要求自相交验证，当前未完成")
+        # Exact intersection checking is not equivalent to professional STL
+        # repair, printability or CAD-solid validation.
+        issues.append("严格用途的自相交检查仍需要专业修复和第三方读回验收")
+        warnings.append("专业打印/CAD 自相交验收未完成；当前结果仅为几何三角面对检查")
     report["passed"] = not issues
     return report
