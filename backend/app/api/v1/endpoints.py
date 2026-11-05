@@ -284,6 +284,61 @@ def failed_surface_preview(request: Request, task_id: str):
     return result
 
 
+@router.get("/cases/{case_id}/mpr")
+def mpr_preview(
+    request: Request, case_id: str,
+    plane: Literal["axial", "coronal", "sagittal"] = Query("axial"),
+    index: int | None = Query(None, ge=0),
+    overlay: bool = True, window_center: float = Query(40, allow_inf_nan=False),
+    window_width: float = Query(400, gt=0, allow_inf_nan=False),
+    label_id: int | None = Query(None, ge=1, le=255),
+    run: str | None = Query(None, max_length=36),
+):
+    """Render a physical-axis MPR preview from the current source grid."""
+    case = case_or_404(request, case_id)
+    if run is not None and run != (case.get("segmentation_task_id") or ""):
+        raise HTTPException(409, "病例分割版本已变化，请刷新病例后再查看或编辑。")
+    store = manager(request)
+    volume = read_image(store.case_dir(case_id) / "source.nii.gz", modality=case["geometry"]["modality"])
+    axis = {"sagittal": 0, "coronal": 1, "axial": 2}[plane]
+    axis_size = volume.data.shape[axis]
+    selected_index = axis_size // 2 if index is None else index
+    if selected_index >= axis_size:
+        raise HTTPException(422, "MPR 层号超出源影像范围。")
+    if plane == "axial":
+        plane_data = volume.data[:, :, selected_index].T[::-1]
+        width_mm, height_mm = volume.data.shape[0] * volume.spacing[0], volume.data.shape[1] * volume.spacing[1]
+    elif plane == "coronal":
+        plane_data = volume.data[:, selected_index, :].T[::-1]
+        width_mm, height_mm = volume.data.shape[0] * volume.spacing[0], volume.data.shape[2] * volume.spacing[2]
+    else:
+        plane_data = volume.data[selected_index, :, :].T[::-1]
+        width_mm, height_mm = volume.data.shape[1] * volume.spacing[1], volume.data.shape[2] * volume.spacing[2]
+    gray = np.clip((plane_data - (window_center - window_width / 2)) / window_width, 0, 1)
+    rgb = np.repeat((gray * 255).astype(np.uint8)[:, :, None], 3, axis=2)
+    if overlay and case.get("segmentation_task_id"):
+        task = store.get_task(case["segmentation_task_id"])
+        targets = task["result"].get("targets", [task["result"]["target"]])
+        selected_id = label_id or task["result"]["target"]["label_id"]
+        if selected_id not in {target["label_id"] for target in targets}:
+            raise HTTPException(422, "该标签不在当前分割字典中。")
+        mask = read_image(store.task_dir(task["task_id"]) / "result/mask.nii.gz", kind="label")
+        assert_same_grid(volume, mask)
+        if plane == "axial":
+            selected = mask.data[:, :, selected_index].T[::-1] == selected_id
+        elif plane == "coronal":
+            selected = mask.data[:, selected_index, :].T[::-1] == selected_id
+        else:
+            selected = mask.data[selected_index, :, :].T[::-1] == selected_id
+        rgb[selected] = (0.6 * rgb[selected] + 0.4 * np.array([220, 65, 65])).astype(np.uint8)
+    image = Image.fromarray(rgb)
+    scale = min(768 / max(width_mm, 1), 768 / max(height_mm, 1), 1)
+    image = image.resize((max(1, round(width_mm * scale)), max(1, round(height_mm * scale))))
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    return Response(buffer.getvalue(), media_type="image/png", headers={"Cache-Control": "no-store"})
+
+
 @router.get("/cases/{case_id}/preview")
 def preview(
     request: Request, case_id: str, z: int = Query(0, ge=0),

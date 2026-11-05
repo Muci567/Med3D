@@ -10,6 +10,7 @@
 - `GET /cases`：`{"cases": [...]}`，按创建时间倒序。
 - `GET /cases/{case_id}`：病例、源几何与当前/最近任务引用。
 - `GET /cases/{case_id}/preview`：`z` 为源网格索引，0 起；`overlay` 默认 true，`window_center=40`、`window_width=400`，可选 `label_id` 指定当前字典中的目标。网页始终传 `run=当前掩膜任务 UUID`；无掩膜时传空字符串。该值与当前指针不一致时返回 409，禁止旧页面获得新掩膜的叠加图；省略 `run` 的旧客户端仍读取当前版本。返回 PNG，保持源 X/Y 物理纵横比；叠加掩膜时检查相同网格。超出实际 Z 范围为 422。
+- `GET /cases/{case_id}/mpr`：`plane=axial|coronal|sagittal`，`index` 为对应源轴索引（省略时取中间层），其余窗口、叠加、标签和 `run` 参数与普通预览一致。返回按源 affine/spacing 保持物理纵横比的 PNG，用于四视窗中的冠状面和矢状面阅片；超出对应轴范围为 422。
 
 病例响应含 `case_id`、`display_name`、`created_at`、`geometry`、`active_task_id`、`latest_task_id`、`segmentation_task_id`、`reconstruction_task_id`。`geometry` 使用 `ImageVolume.metadata()` 的 xyz/RAS/mm、affine、spacing 和 shape。DICOM 不从上传表单覆盖源模态，不在响应导出患者姓名/ID。
 
