@@ -2,19 +2,25 @@
   <div class="app-container" :class="{ 'dark-mode': isDark }">
     <header class="ribbon-shell">
       <div class="ribbon-title"><div class="logo"><h1>MedRecon</h1><span class="badge">医学影像三维重建工作台</span></div><span class="ribbon-case">{{ sourceSummary }}</span></div>
-      <div class="ribbon-bar" role="toolbar" aria-label="工作台功能区">
-        <div class="ribbon-group"><button class="ribbon-button" @click="openImport">▣<span>导入影像</span></button><button class="ribbon-button" @click="openPanel('project'); addLog('当前病例空间与来源信息已记录')">▤<span>病例信息</span></button><small>工程</small></div>
-        <div class="ribbon-group"><button class="ribbon-button" @click="startSegmentation" :disabled="!currentCase || busy">✦<span>开始分割</span></button><button class="ribbon-button" @click="startReconstruction" :disabled="!selectedTarget?.voxel_count || busy">◈<span>生成模型</span></button><small>AI 建模</small></div>
-        <div class="ribbon-group"><button class="ribbon-button" @click="setEditTool('brush')" :disabled="!segmentation">✎<span>画笔修正</span></button><button class="ribbon-button" @click="setEditTool('polygon-add')" :disabled="!segmentation">⌁<span>圈选修正</span></button><small>交互编辑</small></div>
-        <div class="ribbon-group"><button class="ribbon-button" @click="setRailTool('slice')">▦<span>切片视图</span></button><button class="ribbon-button" @click="setRailTool('model')">◉<span>三维视图</span></button><button class="ribbon-button" @click="isDark = !isDark">☼<span>视图设置</span></button><small>视图</small></div>
-      </div>
+      <nav class="ribbon-bar" aria-label="工作流程">
+        <button v-for="item in workflowItems" :key="item.id" class="ribbon-button" :class="{ selected: panelOpen && activePanel === item.id }" :aria-pressed="panelOpen && activePanel === item.id" :disabled="item.requiresMask && !segmentation" @click="openPanel(item.id)"><span class="step-number">{{ item.step }}</span><span>{{ item.label }}</span></button>
+        <button class="ribbon-button layout-button" @click="focusedView = null; panelOpen = false"><span>▦</span><span>四视图</span></button>
+      </nav>
       <div class="header-tools"><el-tag :type="currentCase?.provenance?.kind === 'synthetic' ? 'warning' : 'info'">{{ currentCase ? '病例已载入' : '等待导入' }}</el-tag><el-switch v-model="isDark" active-text="暗色模式" aria-label="阅片暗黑模式" /></div>
     </header>
+    <div v-if="currentCase" class="case-bar">
+      <span>{{ currentCase.display_name }}</span>
+      <span>{{ selectedTarget ? organName(selectedTarget.name) : '尚未分割' }}</span>
+      <span v-if="segmentation?.research_only" class="research-notice">实验候选 · 需人工确认</span>
+      <span v-if="segmentation?.manually_edited">手动修正版本</span>
+      <span v-if="pending.length">{{ pending.length }} 笔修正未保存</span>
+    </div>
     <el-alert v-if="connectionError" :title="connectionError" type="error" show-icon :closable="false" />
     <el-alert v-if="staleCase" title="病例分割版本已变化，请刷新病例后再继续" description="旧模型已隐藏；未保存笔划尚未提交，刷新病例会清除这些笔划。" type="warning" show-icon :closable="false" />
     <div class="workspace-grid" :class="{ 'empty-workspace': !currentCase, 'inspector-hidden': !panelOpen }">
       <aside v-if="panelOpen">
-        <div class="inspector-head"><strong>属性面板</strong><el-button text size="small" @click="panelOpen = false">收起</el-button></div>
+        <div class="inspector-head"><strong>{{ workflowItems.find(item => item.id === activePanel)?.label || '任务状态' }}</strong><el-button text size="small" @click="panelOpen = false">收起</el-button></div>
+        <div v-if="segmentation && activePanel !== 'project'" class="inspector-target">          <template v-if="segmentation"><label>当前观察、编辑和重建的标签</label><el-select v-model="selectedLabel" aria-label="目标标签" :disabled="busy || pending.length > 0" @change="changeTarget"><el-option v-for="target in targets" :key="target.label_id" :value="target.label_id" :label="`${organName(target.name)} · ${target.volume_ml.toFixed(2)} mL${target.voxel_count ? '' : '（空）'}`" /></el-select></template></div>
         <el-card v-if="activePanel === 'project'" shadow="never" class="custom-card">
           <template #header><div class="card-header">影像导入与病例</div></template>
           <label class="field-label">已有病例</label>
@@ -22,7 +28,7 @@
             <el-option v-for="item in cases" :key="item.case_id" :value="item.case_id" :label="caseLabel(item)" />
           </el-select>
           <p v-if="currentCase" class="hint case-geometry">{{ currentCase.geometry.shape.join(' × ') }} 体素<br />体素间距 {{ currentCase.geometry.spacing.map(v => v.toFixed(2)).join(' × ') }} mm</p>
-          <details class="settings-section" :open="!currentCase">
+          <details class="settings-section" open>
           <summary>导入新影像</summary>
           <div class="form-row">
             <div><label>上传格式</label><el-select v-model="uploadType"><el-option label="NIfTI 文件" value="nifti" /><el-option label="DICOM 文件夹" value="dicom" /></el-select></div>
@@ -47,8 +53,8 @@
           </details>
         </el-card>
         <el-card v-if="activePanel === 'ai'" shadow="never" class="custom-card">
-          <template #header><div class="card-header">分割与重建</div></template>
-          <details class="settings-section" :open="!segmentation">
+          <template #header><div class="card-header">分割设置</div></template>
+          <details class="settings-section" open>
           <summary>{{ segmentation ? '重新分割与算法设置' : '分割算法与参数' }}</summary>
           <label class="field-label">分割方法</label>
           <el-select v-model="method" :disabled="busy">
@@ -76,24 +82,8 @@
           <p v-if="!isAi && keepComponents > 1" class="hint">沿用原参数：保留前 {{ keepComponents }} 个连通域。</p>
           <el-button type="success" class="action-btn" @click="startSegmentation" :disabled="!currentCase || busy || uploading || pending.length > 0" :loading="activeTask?.kind === 'segmentation' && busy">开始分割</el-button>
           </details>
-          <template v-if="segmentation"><label>当前观察、编辑和重建的标签</label><el-select v-model="selectedLabel" aria-label="目标标签" :disabled="busy || pending.length > 0" @change="changeTarget"><el-option v-for="target in targets" :key="target.label_id" :value="target.label_id" :label="`${organName(target.name)} · ${target.volume_ml.toFixed(2)} mL${target.voxel_count ? '' : '（空）'}`" /></el-select></template>
-          <details class="settings-section">
-          <summary>重建参数 · {{ smoothing === 0 ? '保留原始表面' : `平滑 ${smoothing} 次` }}</summary>
-          <label>Taubin 平滑迭代次数（0 关闭）</label>
-          <el-input-number v-model="smoothing" :min="0" :max="100" :disabled="busy" aria-label="平滑迭代次数" />
-          <p class="hint">平滑仅调整重建表面，不会提高分割精度。导出保留源影像 RAS/mm 坐标。</p>
-          </details>
-          <el-button type="primary" class="action-btn" @click="startReconstruction" :disabled="!selectedTarget?.voxel_count || busy || uploading || pending.length > 0" :loading="activeTask?.kind === 'reconstruction' && busy">生成三维模型</el-button>
-          <p class="hint">生成三档 STL 模型及 Word 报告。</p>
-          <details class="settings-section">
-          <summary>多组织分离与中心线</summary>
-          <label>待分离组织</label>
-          <el-select v-if="segmentation" v-model="tissueLabels" multiple aria-label="待分离组织" :disabled="busy || pending.length > 0"><el-option v-for="target in targets.filter(t => t.voxel_count)" :key="target.label_id" :value="target.label_id" :label="organName(target.name)" /></el-select>
-          <el-button class="action-btn" @click="startAnalysis('tissues')" :disabled="!tissueLabels.length || busy || pending.length > 0">分离已有组织并重建</el-button>
-          <el-button class="action-btn" @click="startAnalysis('centerline')" :disabled="!selectedTarget?.voxel_count || busy || pending.length > 0">提取当前标签中心线</el-button>
-          <p class="hint">组织分离使用当前已有标签，不自动识别新器官。中心线为三维体素骨架，适用于管状结构观察，不作为临床测量。</p>
-          </details>
-          <details v-if="segmentation" class="settings-section"><summary>连通域筛选（高级）</summary><label>保留当前标签前 N 个连通域</label><el-input-number v-model="componentKeep" :min="1" :max="255" :disabled="busy" aria-label="保留连通域数量" /><label>最小体积（mm³）</label><el-input-number v-model="componentMin" :min="0" :disabled="busy" aria-label="连通域最小体积" /><el-button class="action-btn" @click="queueComponents" :disabled="busy || pending.length > 0">加入修正草稿</el-button><p class="hint">按 26 邻域与体积筛选当前标签，保护其他标签；会删除未保留的小结构，骨组织请谨慎。先检查改变体素数，再保存为新版本，可恢复。</p></details>
+
+
         </el-card>
         <el-card v-if="activePanel === 'status'" shadow="never" class="custom-card">
           <template #header><div class="card-header">体积与任务状态</div></template>
@@ -101,21 +91,23 @@
           <p v-if="activeTask" role="status">{{ taskName(activeTask) }}任务：<el-tag :type="activeTask.status === 'FAILED' ? 'danger' : activeTask.status === 'SUCCESS' ? 'success' : 'warning'">{{ activeTask.status }}</el-tag></p>
           <el-tag v-if="segmentation?.manually_edited" type="warning">手动修正版本</el-tag>
           <el-alert v-if="activeTask?.error" :title="taskErrorMessage(activeTask)" type="error" :closable="false" />
+          <el-button v-if="surfaceError && qualityFailure" size="small" @click="loadSurfacePreview(activeTask, generation)">重试三维观察预览</el-button>
           <el-button v-if="currentCase" size="small" :disabled="submitting || loadingCase || (pending.length > 0 && !staleCase)" @click="loadCase(currentCase.case_id)">刷新病例状态</el-button>
           <details v-if="logs.length" class="settings-section"><summary>操作记录（{{ logs.length }}）</summary><div class="log-container"><p v-for="(log, index) in logs" :key="index"><time>{{ log.time }}</time> {{ log.message }}</p></div></details>
         </el-card>
-      </aside>
-      <main class="viewport-main">
-        <div class="view-grid" :class="{ 'has-focus': focusedView }">
-        <section class="view-tile" :class="viewTileClass('axial')" aria-label="轴向切片视图">
-        <el-card shadow="never" class="custom-card">
-          <template #header><div class="card-header view-card-header"><span>二维切片与分割修正</span><span class="view-actions"><button type="button" title="放大视窗" @click.stop="toggleViewFocus('axial')">＋</button><button type="button" title="收起视窗" @click.stop="toggleViewCollapsed('axial')">−</button><button type="button" title="左右翻转" @click.stop="toggleViewFlip('axial')">⇋</button></span></div></template>
-          <el-empty v-if="!currentCase" description="上传影像或选择已有病例后开始" />
-          <template v-else>
-            <div class="slice-toolbar"><span>Z 层 {{ currentZ }} / {{ maxZ }}</span><el-checkbox v-model="showOverlay" :disabled="!segmentation">显示分割叠加</el-checkbox></div>
-            <el-slider v-model="currentZ" :min="0" :max="maxZ" :disabled="pending.length > 0 || busy" aria-label="Z 层切片" />
-            <div class="form-row window-controls"><div><label>窗位</label><el-input-number v-model="windowCenter" aria-label="窗位" /></div><div><label>窗宽</label><el-input-number v-model="windowWidth" :min="1" aria-label="窗宽" /></div></div>
-            <div v-if="segmentation" class="edit-toolbar">
+
+        <el-card v-if="activePanel === 'view'" shadow="never" class="custom-card">
+          <template #header><div class="card-header">阅片设置</div></template>
+                      <div class="form-row window-controls"><div><label>窗位</label><el-input-number v-model="windowCenter" aria-label="窗位" /></div><div><label>窗宽</label><el-input-number v-model="windowWidth" :min="1" aria-label="窗宽" /></div></div>
+
+          <el-checkbox v-model="showOverlay" :disabled="!segmentation">显示分割叠加</el-checkbox>
+          <p class="hint">三个切片窗口共用窗宽、窗位和叠加设置。图像始终按物理比例完整显示。</p>
+          <p class="hint">当前按源网格 X / Y / Z 切片。斜向扫描未经标准解剖面重采样。</p>
+        </el-card>
+        <el-card v-if="activePanel === 'edit'" shadow="never" class="custom-card">
+          <template #header><div class="card-header">掩膜修正 · 源 Z 层</div></template>
+          <p v-if="viewFlipped.axial" class="hint">Z 层已镜像，请先取消镜像再修正。</p>
+                      <div v-if="segmentation" class="edit-toolbar">
               <el-select v-model="editTool" aria-label="修正工具" :disabled="busy"><el-option label="观察 / 滚动" value="inspect" /><el-option label="画笔补画" value="brush" /><el-option label="擦除目标" value="erase" /><el-option label="填充封闭区域" value="fill" /><el-option label="圈选补画" value="polygon-add" /><el-option label="圈选擦除" value="polygon-erase" /></el-select>
               <label v-if="['brush', 'erase'].includes(editTool)">半径（mm）<el-input-number v-model="editRadius" :min="0.5" :max="30" :step="0.5" :disabled="busy" aria-label="画笔半径" /></label>
               <el-button @click="undoStroke" :disabled="!pending.length || busy">撤销笔划</el-button><el-button @click="redoStroke" :disabled="!redo.length || busy">重做</el-button>
@@ -128,47 +120,25 @@
             <p v-if="editTool.startsWith('polygon-')" class="hint">按住鼠标沿边界圈选，松开后自动闭合；至少经过三个不同体素。轮廓不可交叉，圈选不使用画笔半径。</p>
             <el-alert v-if="editValidation" :title="editValidation.message" :type="editValidation.valid ? 'success' : 'error'" :closable="false" show-icon />
             <ol v-if="pending.length" class="draft-list" aria-label="未保存修正列表"><li v-for="(stroke, index) in pending" :key="index" :class="{ 'error-text': editValidation?.operationIndex === index }">{{ strokeName(stroke.operation) }}<span v-if="editValidation?.counts"> · 改变 {{ editValidation.counts[index] }} 体素</span> <el-button size="small" :disabled="busy" @click="removeStroke(index)" :aria-label="`删除第 ${index + 1} 笔修正`">删除此笔</el-button></li></ol>
-            <div class="slice-view-body" :class="{ 'flip-content': viewFlipped.axial }"><SliceEditor v-if="previewImageUrl" :key="currentCase.case_id" :src="previewImageUrl" :geometry="currentCase.geometry" :z="currentZ" :label-id="selectedLabel" :tool="editTool" :radius="editRadius" :pending="pending" :disabled="!segmentation || busy || !showOverlay || previewLoading || previewFailed || viewFlipped.axial" @stroke="queueStroke" @invalid-stroke="message => ElMessage.warning(message)" @error="previewFailed = true; previewLoading = false" @load="previewFailed = false; previewLoading = false" /></div>
-            <p v-if="viewFlipped.axial" class="hint">当前视窗已左右翻转，翻转状态下暂停画笔编辑，恢复后可继续操作。</p>
-            <p v-else-if="previewLoading" role="status">正在加载当前版本切片…</p>
-            <details v-if="segmentation" class="settings-section"><summary>修正操作说明</summary><p class="hint">修正仅作用于当前 Z 层，默认保护其他标签。彩色轮廓是未保存示意；保存前自动检查整批修正，成功后更新掩膜和体积，旧模型与报告失效。填充需点击封闭背景。检查或保存失败时保留草稿，可删除错误笔划后重试。</p></details>
+
+                    <details v-if="segmentation" class="settings-section"><summary>连通域筛选（高级）</summary><label>保留当前标签前 N 个连通域</label><el-input-number v-model="componentKeep" :min="1" :max="255" :disabled="busy" aria-label="保留连通域数量" /><label>最小体积（mm³）</label><el-input-number v-model="componentMin" :min="0" :disabled="busy" aria-label="连通域最小体积" /><el-button class="action-btn" @click="queueComponents" :disabled="busy || pending.length > 0">加入修正草稿</el-button><p class="hint">按 26 邻域与体积筛选当前标签，保护其他标签；会删除未保留的小结构，骨组织请谨慎。先检查改变体素数，再保存为新版本，可恢复。</p></details>
+                      <details v-if="segmentation" class="settings-section"><summary>修正操作说明</summary><p class="hint">修正仅作用于当前 Z 层，默认保护其他标签。彩色轮廓是未保存示意；保存前自动检查整批修正，成功后更新掩膜和体积，旧模型与报告失效。填充需点击封闭背景。检查或保存失败时保留草稿，可删除错误笔划后重试。</p></details>
             <div v-if="versions.length" class="history-controls"><el-select v-model="restoreId" aria-label="掩膜历史版本" :disabled="busy || pending.length > 0"><el-option v-for="version in versions" :key="version.task_id" :value="version.task_id" :label="`${version.task_id === currentCase.segmentation_task_id ? '当前 · ' : ''}${version.method} · ${version.task_id.slice(0, 8)}`" /></el-select><el-button @click="restoreVersion" :disabled="!restoreId || restoreId === currentCase.segmentation_task_id || busy || pending.length > 0">恢复为新版本</el-button></div>
             <details v-if="versions.length" class="version-tree"><summary>查看掩膜版本树（{{ versions.length }}）</summary><el-tree :data="versionTree" node-key="id" default-expand-all :props="{ label: 'label', children: 'children' }" /><p class="hint">恢复会另存为新版本。历史成果保留，避免误删仍被模型或报告引用的版本。</p></details>
-            <p v-if="previewFailed" class="error-text">切片加载失败，请刷新病例状态或检查后端服务。</p>
-            <p class="hint">显示源网格 Z 层；斜向影像未重采样为标准轴位。红色叠加使用同一网格。</p>
-            <div v-if="segmentation" class="download-row"><a :href="segmentation.downloads['mask.nii.gz']" download>下载掩膜</a><a :href="segmentation.downloads['run.json']" download>分割记录</a><a :href="segmentation.downloads['label.json']" download>标签字典</a></div>
-          </template>
+
         </el-card>
-        </section>
-        <section class="view-tile view-placeholder view-placeholder-coronal" :class="viewTileClass('coronal')" aria-label="冠状面视图">
-          <div class="view-label"><strong>冠状面</strong><span>Coronal</span><span class="view-actions"><button type="button" title="放大视窗" @click.stop="toggleViewFocus('coronal')">＋</button><button type="button" title="收起视窗" @click.stop="toggleViewCollapsed('coronal')">−</button><button type="button" title="左右翻转" @click.stop="toggleViewFlip('coronal')">⇋</button></span></div>
-          <div class="view-tile-body">
-          <div class="mpr-toolbar"><span>Y 层 {{ currentY }} / {{ Math.max((currentCase?.geometry.shape[1] || 1) - 1, 0) }}</span><el-slider v-model="currentY" :min="0" :max="Math.max((currentCase?.geometry.shape[1] || 1) - 1, 0)" :disabled="!currentCase || busy" aria-label="冠状面 Y 层" /></div>
-          <div v-if="coronalPreviewUrl" class="placeholder-image" :class="{ 'flip-content': viewFlipped.coronal }"><img :src="coronalPreviewUrl" alt="当前病例冠状面 MPR 预览" /></div>
-          <el-empty v-else description="导入影像后显示" :image-size="70" />
-          <p>冠状面 MPR · 保留源影像 RAS/mm 空间。</p>
-          </div>
-        </section>
-        <section class="view-tile view-placeholder view-placeholder-sagittal" :class="viewTileClass('sagittal')" aria-label="矢状面视图">
-          <div class="view-label"><strong>矢状面</strong><span>Sagittal</span><span class="view-actions"><button type="button" title="放大视窗" @click.stop="toggleViewFocus('sagittal')">＋</button><button type="button" title="收起视窗" @click.stop="toggleViewCollapsed('sagittal')">−</button><button type="button" title="左右翻转" @click.stop="toggleViewFlip('sagittal')">⇋</button></span></div>
-          <div class="view-tile-body">
-          <div class="mpr-toolbar"><span>X 层 {{ currentX }} / {{ Math.max((currentCase?.geometry.shape[0] || 1) - 1, 0) }}</span><el-slider v-model="currentX" :min="0" :max="Math.max((currentCase?.geometry.shape[0] || 1) - 1, 0)" :disabled="!currentCase || busy" aria-label="矢状面 X 层" /></div>
-          <div v-if="sagittalPreviewUrl" class="placeholder-image placeholder-muted" :class="{ 'flip-content': viewFlipped.sagittal }"><img :src="sagittalPreviewUrl" alt="当前病例矢状面 MPR 预览" /></div>
-          <el-empty v-else description="导入影像后显示" :image-size="70" />
-          <p>矢状面 MPR · 保留源影像 RAS/mm 空间。</p>
-          </div>
-        </section>
-        <section class="view-tile" :class="viewTileClass('model')" aria-label="三维模型视图">
-        <el-card shadow="never" class="custom-card">
-          <template #header><div class="card-header view-card-header"><span>三维表面模型与导出</span><span class="view-actions"><button type="button" title="放大视窗" @click.stop="toggleViewFocus('model')">＋</button><button type="button" title="收起视窗" @click.stop="toggleViewCollapsed('model')">−</button><button type="button" title="左右翻转" @click.stop="toggleViewFlip('model')">⇋</button></span></div></template>
-          <el-alert v-if="qualityFailure" title="表面质量检查未通过，正式模型未生成" description="当前分割表面存在异常连接或其他网格质量问题。下方仅供观察；STL 和报告导出仍被阻止。请检查分割掩膜及重建算法。" type="warning" show-icon :closable="false" />
-          <p v-if="surfaceLoading" role="status">正在生成三维观察预览…</p>
-          <p v-if="surfaceError" class="error-text">{{ surfaceError }} <el-button size="small" @click="loadSurfacePreview(activeTask, generation)">重试预览</el-button></p>
-          <el-empty v-if="!reconstruction && !surface && !surfaceLoading && !tissues && !centerline" :description="staleCase ? '病例版本已变化，请刷新病例状态' : qualityFailure ? '重建未通过质检，当前没有可显示的观察预览' : busy ? '正在处理，请等待任务完成' : segmentation ? '当前分割尚未生成三维模型' : '完成分割后可生成三维模型'">
-            <el-button v-if="segmentation && !staleCase && !qualityFailure" type="primary" @click="startReconstruction" :disabled="!selectedTarget?.voxel_count || busy || uploading || pending.length > 0">重建当前标签模型</el-button>
-          </el-empty>
-          <template v-if="reconstruction || surface || tissues || centerline">
-            <template v-if="tissues"><label>显示内容</label><el-select v-model="tissueChoice" aria-label="分离组织预览" placeholder="当前标签模型 / 中心线" :empty-values="[null, undefined]" :disabled="busy"><el-option label="当前标签模型 / 中心线" value="" /><el-option v-for="t in tissues.manifest.tissues" :key="t.label_id" :value="t.label_id" :label="`${organName(t.name)} · ${(t.volume_mm3 / 1000).toFixed(2)} mL`" /></el-select></template>
+        <el-card v-if="activePanel === 'model'" shadow="never" class="custom-card">
+          <template #header><div class="card-header">三维重建与显示</div></template>
+                    <details class="settings-section">
+          <summary>重建参数 · {{ smoothing === 0 ? '保留原始表面' : `平滑 ${smoothing} 次` }}</summary>
+          <label>Taubin 平滑迭代次数（0 关闭）</label>
+          <el-input-number v-model="smoothing" :min="0" :max="100" :disabled="busy" aria-label="平滑迭代次数" />
+          <p class="hint">平滑仅调整重建表面，不会提高分割精度。导出保留源影像 RAS/mm 坐标。</p>
+          </details>
+          <el-button type="primary" class="action-btn" @click="startReconstruction" :disabled="!selectedTarget?.voxel_count || busy || uploading || pending.length > 0" :loading="activeTask?.kind === 'reconstruction' && busy">生成三维模型</el-button>
+          <p class="hint">生成三档 STL 模型及 Word 报告。</p>
+
+          <template v-if="reconstruction || surface || tissues || centerline">            <template v-if="tissues"><label>显示内容</label><el-select v-model="tissueChoice" aria-label="分离组织预览" placeholder="当前标签模型 / 中心线" :empty-values="[null, undefined]" :disabled="busy"><el-option label="当前标签模型 / 中心线" value="" /><el-option v-for="t in tissues.manifest.tissues" :key="t.label_id" :value="t.label_id" :label="`${organName(t.name)} · ${(t.volume_mm3 / 1000).toFixed(2)} mL`" /></el-select></template>
             <div class="render-controls">
               <el-select v-if="reconstruction && !chosenTissue" v-model="lod" aria-label="模型细节等级"><el-option v-for="(_, level) in manifest.lods" :key="level" :value="level" :label="level.toUpperCase()" /></el-select>
               <el-tag v-else-if="chosenTissue" type="info">独立组织 · MID · 已通过所列检查</el-tag>
@@ -177,8 +147,21 @@
               <span>透明度</span><el-slider v-model="opacity" :min="0.1" :max="1" :step="0.1" aria-label="模型透明度" /><el-switch v-model="wireframe" active-text="线框" aria-label="线框" />
               <el-checkbox v-if="centerline" v-model="showCenterline">中心线叠加</el-checkbox>
             </div>
-            <div class="model-view-body" :class="{ 'flip-content': viewFlipped.model }"><MeshViewer ref="meshViewer" :src="displayMeshUrl" :surface="chosenTissue ? null : surface" :centerline="displayCenterline" :opacity="opacity" :wireframe="wireframe" /></div>
-            <details v-if="tissues || centerline" class="settings-section"><summary>组织与中心线分析成果</summary><p v-if="centerline" class="hint">{{ centerline.analysis.voxel_count.toLocaleString() }} 个骨架点 · 图总长 {{ centerline.analysis.total_graph_length_mm.toFixed(2) }} mm（所有分支之和，不是单根血管长度）。半径为距离估计；各向异性与分叉簇会影响结果。</p><div class="download-row"><a v-if="centerline" :href="centerline.downloads['centerline.json']" download>中心线与分支记录</a><a v-if="tissues" :href="tissues.downloads['tissues.json']" download>组织分离清单</a><template v-if="chosenTissue"><a :href="tissues.downloads[chosenTissue.mask]" download>组织掩膜</a><a :href="tissues.downloads[chosenTissue.model]" download>组织 STL</a><a :href="tissues.downloads[chosenTissue.manifest]" download>组织质检清单</a></template></div></details>
+</template>
+                    <details class="settings-section">
+          <summary>多组织分离与中心线</summary>
+          <label>待分离组织</label>
+          <el-select v-if="segmentation" v-model="tissueLabels" multiple aria-label="待分离组织" :disabled="busy || pending.length > 0"><el-option v-for="target in targets.filter(t => t.voxel_count)" :key="target.label_id" :value="target.label_id" :label="organName(target.name)" /></el-select>
+          <el-button class="action-btn" @click="startAnalysis('tissues')" :disabled="!tissueLabels.length || busy || pending.length > 0">分离已有组织并重建</el-button>
+          <el-button class="action-btn" @click="startAnalysis('centerline')" :disabled="!selectedTarget?.voxel_count || busy || pending.length > 0">提取当前标签中心线</el-button>
+          <p class="hint">组织分离使用当前已有标签，不自动识别新器官。中心线为三维体素骨架，适用于管状结构观察，不作为临床测量。</p>
+          </details>
+
+        </el-card>
+        <el-card v-if="activePanel === 'export'" shadow="never" class="custom-card">
+          <template #header><div class="card-header">成果与导出</div></template>
+                      <div v-if="segmentation" class="download-row"><a :href="segmentation.downloads['mask.nii.gz']" download>下载掩膜</a><a :href="segmentation.downloads['run.json']" download>分割记录</a><a :href="segmentation.downloads['label.json']" download>标签字典</a></div>
+          <template v-if="reconstruction || surface || tissues || centerline">            <details v-if="tissues || centerline" class="settings-section"><summary>组织与中心线分析成果</summary><p v-if="centerline" class="hint">{{ centerline.analysis.voxel_count.toLocaleString() }} 个骨架点 · 图总长 {{ centerline.analysis.total_graph_length_mm.toFixed(2) }} mm（所有分支之和，不是单根血管长度）。半径为距离估计；各向异性与分叉簇会影响结果。</p><div class="download-row"><a v-if="centerline" :href="centerline.downloads['centerline.json']" download>中心线与分支记录</a><a v-if="tissues" :href="tissues.downloads['tissues.json']" download>组织分离清单</a><template v-if="chosenTissue"><a :href="tissues.downloads[chosenTissue.mask]" download>组织掩膜</a><a :href="tissues.downloads[chosenTissue.model]" download>组织 STL</a><a :href="tissues.downloads[chosenTissue.manifest]" download>组织质检清单</a></template></div></details>
             <p v-if="surface" class="hint">{{ surface.coordinate_system }} / {{ surface.unit }} · {{ surface.n_faces.toLocaleString() }} 面。保留所有分割结构，未删除碎片或修改原始掩膜。全局自相交未检查，正式导出受质检约束。</p>
             <template v-if="reconstruction && !chosenTissue">
             <el-alert v-if="manifest.mask_unchanged" title="当前为编辑后的三维表面，分割掩膜未改变" type="warning" :closable="false" />
@@ -197,10 +180,32 @@
             <div class="download-row"><a :href="meshUrl" download>下载 {{ lod.toUpperCase() }} STL</a><a :href="reconstruction.downloads['model_manifest.json']" download>模型清单</a><a :href="reconstruction.downloads[manifest.report_file]" download>Word 报告</a></div>
             <el-button class="capture-report" @click="downloadScreenshotReport" :loading="reporting" :disabled="busy || pending.length > 0">下载含当前三维截图的报告</el-button>
             <details class="mesh-edit-controls settings-section"><summary>局部模型编辑（高级）</summary><p class="hint">使用当前模型拓扑索引。仅修改三维表面，不改变影像和掩膜；编辑后重新质检，失败时保留原模型。合并精度按坐标小数位取整近似，不代表欧氏距离焊接。</p><div class="download-row"><a :href="`/api/tasks/${currentCase.reconstruction_task_id}/topology`" target="_blank" rel="noopener">查看顶点与面索引</a></div><label>顶点索引（JSON 数组）</label><el-input v-model="meshVertices" aria-label="模型编辑顶点索引" placeholder="[0,1,2]" :disabled="busy" /><label>位移（RAS mm，JSON 数组）</label><el-input v-model="meshTranslation" aria-label="模型编辑位移" placeholder="[0,0,0]" :disabled="busy" /><label>删除的面索引（JSON 数组，可选）</label><el-input v-model="meshFaces" aria-label="模型编辑面索引" placeholder="[]" :disabled="busy" /><el-button @click="startMeshEdit" :disabled="busy || pending.length > 0">编辑模型并另存新版本</el-button></details>
-            </template>
-          </template>
+            </template></template>
+          <p v-if="!segmentation" class="hint">完成分割后可查看与下载成果。</p>
         </el-card>
-        </section>
+      </aside>
+      <main class="viewport-main">
+        <div class="view-grid" :class="{ 'has-focus': focusedView }">
+          <ViewPane v-show="!focusedView || focusedView === 'axial'" title="Z 向切片" mirror :flipped="viewFlipped.axial" :expanded="focusedView === 'axial'" @expand="toggleViewFocus('axial')" @flip="toggleViewFlip('axial')">
+            <div class="slice-view-body" :class="{ 'flip-content': viewFlipped.axial }">
+              <SliceEditor v-if="previewImageUrl" :key="currentCase.case_id" :src="previewImageUrl" :geometry="currentCase.geometry" :z="currentZ" :label-id="selectedLabel" :tool="panelOpen && activePanel === 'edit' ? editTool : 'inspect'" :radius="editRadius" :pending="pending" :disabled="!segmentation || busy || !showOverlay || previewLoading || previewFailed || viewFlipped.axial" @stroke="queueStroke" @invalid-stroke="message => ElMessage.warning(message)" @error="previewFailed = true; previewLoading = false" @load="previewFailed = false; previewLoading = false" />
+            </div>
+            <div v-if="!previewImageUrl || previewFailed" class="viewport-message" role="status">{{ previewFailed ? '切片加载失败，请刷新病例' : previewLoading ? '正在加载切片…' : currentCase ? '等待影像' : '从顶部导入影像或选择病例' }}</div>
+            <template #footer><span>Z {{ currentZ + 1 }} / {{ maxZ + 1 }}</span><el-slider v-model="currentZ" :min="0" :max="maxZ" :disabled="!currentCase || pending.length > 0 || busy" aria-label="Z 层切片" /><span v-if="pending.length" class="view-warning">{{ pending.length }} 笔未保存</span></template>
+          </ViewPane>
+          <ViewPane v-show="!focusedView || focusedView === 'coronal'" title="Y 向切片" mirror :flipped="viewFlipped.coronal" :expanded="focusedView === 'coronal'" @expand="toggleViewFocus('coronal')" @flip="toggleViewFlip('coronal')">
+            <SlicePreview :src="coronalPreviewUrl" title="源 Y 层切片" :flipped="viewFlipped.coronal" @stale="markCaseStale" />
+            <template #footer><span>Y {{ currentY + 1 }} / {{ currentCase?.geometry.shape[1] || 1 }}</span><el-slider v-model="currentY" :min="0" :max="Math.max((currentCase?.geometry.shape[1] || 1) - 1, 0)" :disabled="!currentCase || busy" aria-label="冠状面 Y 层" /></template>
+          </ViewPane>
+          <ViewPane v-show="!focusedView || focusedView === 'sagittal'" title="X 向切片" mirror :flipped="viewFlipped.sagittal" :expanded="focusedView === 'sagittal'" @expand="toggleViewFocus('sagittal')" @flip="toggleViewFlip('sagittal')">
+            <SlicePreview :src="sagittalPreviewUrl" title="源 X 层切片" :flipped="viewFlipped.sagittal" @stale="markCaseStale" />
+            <template #footer><span>X {{ currentX + 1 }} / {{ currentCase?.geometry.shape[0] || 1 }}</span><el-slider v-model="currentX" :min="0" :max="Math.max((currentCase?.geometry.shape[0] || 1) - 1, 0)" :disabled="!currentCase || busy" aria-label="矢状面 X 层" /></template>
+          </ViewPane>
+          <ViewPane v-show="!focusedView || focusedView === 'model'" title="三维模型" :expanded="focusedView === 'model'" @expand="toggleViewFocus('model')" @reset="meshViewer?.resetView()">
+            <MeshViewer v-if="reconstruction || surface || tissues || centerline" ref="meshViewer" :src="displayMeshUrl" :surface="chosenTissue ? null : surface" :centerline="displayCenterline" :opacity="opacity" :wireframe="wireframe" />
+            <div v-else class="viewport-message" role="status">{{ surfaceError || (staleCase ? '病例版本已变化，请刷新病例' : surfaceLoading ? '正在加载三维预览…' : busy ? '正在处理…' : qualityFailure ? '未通过表面质检，请查看任务状态' : segmentation ? '从顶部「三维重建」生成模型' : '完成分割后可生成三维模型') }}</div>
+            <template #footer><span v-if="surface" class="view-warning">仅供观察 · 未通过质检</span><span v-else>拖动旋转 · 滚轮缩放 · 右键平移</span></template>
+          </ViewPane>
         </div>
       </main>
     </div>
@@ -213,6 +218,8 @@ import { ElMessage } from 'element-plus'
 const MeshViewer = defineAsyncComponent(() => import('./components/MeshViewer.vue'))
 import { api, errorMessage } from './api/client'
 import SliceEditor from './components/SliceEditor.vue'
+import ViewPane from './components/ViewPane.vue'
+import SlicePreview from './components/SlicePreview.vue'
 
 const isDark = ref(false), cases = ref([]), currentCase = ref(null)
 const capabilities = ref({ liver_ai_ready: false }), connectionError = ref('')
@@ -234,8 +241,16 @@ const tissues = shallowRef(null), centerline = shallowRef(null), tissueChoice = 
 const tissueLabels = ref([]), componentKeep = ref(1), componentMin = ref(0)
 const meshVertices = ref('[]'), meshTranslation = ref('[0,0,0]'), meshFaces = ref('[]')
 const panelOpen = ref(false), activePanel = ref('project')
+const workflowItems = [
+  { id: 'project', step: '1', label: '影像与病例' },
+  { id: 'view', step: '2', label: '阅片设置' },
+  { id: 'ai', step: '3', label: '分割设置' },
+  { id: 'edit', step: '4', label: '掩膜修正', requiresMask: true },
+  { id: 'model', step: '5', label: '三维重建' },
+  { id: 'export', step: '6', label: '成果导出' },
+  { id: 'status', step: '•', label: '任务状态' },
+]
 const focusedView = ref(null)
-const viewCollapsed = reactive({ axial: false, coronal: false, sagittal: false, model: false })
 const viewFlipped = reactive({ axial: false, coronal: false, sagittal: false, model: false })
 const versionTree = computed(() => {
   const nodes = new Map(versions.value.map(v => [v.task_id, { id: v.task_id, label: `${v.task_id === currentCase.value?.segmentation_task_id ? '当前 · ' : ''}${v.method} · ${v.task_id.slice(0, 8)}`, children: [] }]))
@@ -280,51 +295,16 @@ const addLog = (message) => { logs.value.unshift({ message, time: new Date().toL
 const caseLabel = (item) => `${item.display_name} · ${item.case_id.slice(0, 8)}`
 const fail = (error) => { const message = errorMessage(error); ElMessage.error(message); addLog(message) }
 
-function setRailTool(tool) {
-  if (tool === 'slice') {
-    panelOpen.value = false
-    document.querySelector('.view-grid')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    return
-  }
-  openPanel(tool === 'model' || tool === 'analysis' ? 'status' : tool === 'edit' ? 'ai' : 'project')
-  const target = tool === 'model' ? '.view-grid > .custom-card:last-child' : tool === 'edit' ? '.edit-toolbar' : tool === 'analysis' ? '.workspace-grid > aside .custom-card:last-child' : '.workspace-grid > aside'
-  document.querySelector(target)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
-
 function openPanel(panel) {
   activePanel.value = panel
   panelOpen.value = true
 }
 
-function viewTileClass(view) {
-  return { 'is-focused': focusedView.value === view, 'is-collapsed': viewCollapsed[view], 'is-flipped': viewFlipped[view] }
-}
-
 function toggleViewFocus(view) {
   focusedView.value = focusedView.value === view ? null : view
-  viewCollapsed[view] = false
 }
 
-function toggleViewCollapsed(view) {
-  if (focusedView.value === view) focusedView.value = null
-  viewCollapsed[view] = !viewCollapsed[view]
-}
-
-function toggleViewFlip(view) {
-  viewFlipped[view] = !viewFlipped[view]
-}
-
-function setEditTool(tool) {
-  editTool.value = tool
-  openPanel('ai')
-  document.querySelector('.edit-toolbar')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-}
-
-function openImport() {
-  openPanel('project')
-  const input = document.querySelector('.upload-control input')
-  input?.click()
-}
+function toggleViewFlip(view) { viewFlipped[view] = !viewFlipped[view] }
 
 async function refreshCases() { cases.value = (await api.get('/cases')).data.cases }
 
@@ -508,7 +488,7 @@ async function uploadCase(event) {
 }
 
 async function startSegmentation() {
-  openPanel('ai')
+  if (!currentCase.value || busy.value || uploading.value || pending.value.length) return
   const caseId = currentCase.value.case_id, token = generation
   submitting.value = true
   try {
@@ -525,6 +505,7 @@ async function startSegmentation() {
     const task = (await api.post(`/cases/${caseId}/segment`, parameters)).data
     if (token !== generation) return
     activeTask.value = task
+    openPanel('status')
     clearSurface()
     reconstruction.value = null
     addLog(`分割任务已进入计算队列：${task.task_id.slice(0, 8)}`)
@@ -534,13 +515,14 @@ async function startSegmentation() {
 }
 
 async function startReconstruction() {
-  openPanel('ai')
+  if (!selectedTarget.value?.voxel_count || busy.value || uploading.value || pending.value.length) return
   const caseId = currentCase.value.case_id, token = generation
   submitting.value = true
   try {
     const task = (await api.post(`/cases/${caseId}/reconstruct`, { smoothing_iterations: smoothing.value, source_task_id: currentCase.value.segmentation_task_id, label_id: selectedLabel.value })).data
     if (token !== generation) return
     activeTask.value = task
+    openPanel('status')
     clearSurface()
     reconstruction.value = null
     addLog('三维重建已进入计算队列')
@@ -715,61 +697,41 @@ onBeforeUnmount(() => { mounted = false; ++generation; clearTimeout(timer); wind
 :root { --el-color-primary: #3f7ca6; --el-color-success: #398c79; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif; color: #263746; background: #eef3f7; font-size: 14px; }
 * { box-sizing: border-box; }
 body { margin: 0; }
-.app-container { max-width: 2200px; min-height: 100vh; margin: 0 auto; padding: 12px 14px 18px; background: #eef3f7; }
-.ribbon-shell { display: grid; grid-template-columns: minmax(250px, 1fr) auto auto; align-items: stretch; gap: 14px; margin-bottom: 12px; padding: 8px 10px 0; border: 1px solid #c9d6e0; border-radius: 8px; background: linear-gradient(#f9fcfe, #e8f0f5); box-shadow: 0 2px 8px rgb(39 70 94 / 8%); }
-.ribbon-title { display: flex; align-items: center; gap: 18px; min-width: 0; padding-bottom: 8px; }
-.logo { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
-.logo h1 { margin: 0; color: #235575; font-size: 21px; letter-spacing: -.4px; }
-.badge { padding: 4px 10px; border-radius: 14px; color: #fff; background: #4c9ac9; font-size: 12px; white-space: nowrap; }
-.ribbon-case { overflow: hidden; color: #63798a; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.ribbon-bar { display: flex; align-items: stretch; gap: 4px; min-width: 0; }
-.ribbon-group { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: center; gap: 2px; min-width: 112px; padding: 0 8px 4px; border-right: 1px solid #cbd9e3; }
-.ribbon-group small { flex-basis: 100%; align-self: end; margin: 1px 0 0; color: #718795; font-size: 11px; line-height: 1.2; text-align: center; pointer-events: none; }
-.ribbon-button { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 58px; gap: 3px; padding: 4px 6px; border: 1px solid transparent; border-radius: 5px; color: #315a73; background: transparent; font-size: 18px; cursor: pointer; }
-.ribbon-button span { font-size: 11px; white-space: nowrap; }
-.ribbon-button:hover:not(:disabled), .ribbon-button:focus-visible { border-color: #91bbd2; background: #e1f0f8; outline: none; }
-.ribbon-button:disabled { opacity: .42; cursor: not-allowed; }
-.header-tools { display: flex; align-items: center; gap: 10px; padding: 0 4px 8px 0; white-space: nowrap; }
-.workspace-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(290px, 360px); gap: 12px; align-items: start; }
-.workspace-grid > aside { grid-column: 2; grid-row: 1; position: sticky; top: 12px; max-height: calc(100dvh - 88px); overflow-y: auto; padding-right: 3px; scrollbar-width: thin; }
-.viewport-main { grid-column: 1; grid-row: 1; min-width: 0; }
+.app-container { height: 100dvh; min-height: 400px; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #eef3f7; overflow: hidden; }
+.app-container > .el-alert { flex: 0 0 auto; }
+.case-bar { display: flex; flex: 0 0 auto; gap: 16px; min-width: 0; padding: 0 6px; color: #526b7e; font-size: 12px; }
+.case-bar span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.case-bar .research-notice { color: #8b6108; }
+.ribbon-shell { flex: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 10px 14px; border: 1px solid #ccd9e3; border-radius: 7px; background: #f8fbfd; }
+.ribbon-title { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.logo { display: flex; align-items: center; gap: 12px; }
+.logo h1 { font-size: 20px; color: #235575; margin: 0; }
+.badge, .ribbon-case { color: #63798a; font-size: 12px; }
+.ribbon-case { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.header-tools { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 10px; }
+.ribbon-bar { grid-column: 1 / -1; display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+.ribbon-button { display: flex; align-items: center; flex: 0 0 auto; gap: 7px; min-height: 36px; padding: 6px 12px; border: 1px solid #cbd8e1; border-radius: 5px; color: #37546a; background: white; cursor: pointer; font-size: 13px; }
+.ribbon-button:hover:not(:disabled), .ribbon-button.selected { border-color: #468db4; background: #e1f1fa; color: #18577f; }
+.ribbon-button:disabled { opacity: .45; cursor: not-allowed; }
+button:focus-visible, summary:focus-visible { outline: 2px solid #3d9ccc; outline-offset: 2px; }
+.step-number { font-size: 11px; color: #6b8b9e; }
+.layout-button { margin-left: auto; }
+.workspace-grid { display: grid; position: relative; flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr) 320px; gap: 8px; }
 .workspace-grid.inspector-hidden { grid-template-columns: minmax(0, 1fr); }
-.workspace-grid.inspector-hidden .viewport-main { grid-column: 1; }
-.inspector-head { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin-bottom: 8px; padding: 0 4px 0 8px; border: 1px solid #d1dde5; border-radius: 7px; color: #315870; background: #f8fbfd; font-size: 13px; }
-.view-grid { display: grid; height: calc(100dvh - 170px); min-height: 500px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
-.view-grid > * { min-width: 0; min-height: 0; }
-.view-tile { min-width: 0; min-height: 0; }
-.view-grid > .view-tile:nth-child(1) { grid-column: 1; grid-row: 1; }
-.view-grid > .view-placeholder-coronal { grid-column: 2; grid-row: 1; }
-.view-grid > .view-placeholder-sagittal { grid-column: 1; grid-row: 2; }
-.view-grid > .view-tile:nth-child(4) { grid-column: 2; grid-row: 2; }
-.view-tile > .custom-card { height: 100%; margin: 0; overflow: auto; }
+.workspace-grid > aside { grid-column: 2; grid-row: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; border: 1px solid #d1dde5; border-radius: 6px; background: var(--el-bg-color, #fff); }
+.inspector-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 6px 12px; background: #edf4f8; border-bottom: 1px solid #d1dde5; font-size: 14px; }
+.inspector-target { padding: 0 14px 12px; border-bottom: 1px solid #d1dde5; }
+.viewport-main { grid-column: 1; grid-row: 1; min-width: 0; min-height: 0; }
+.view-grid { display: grid; height: 100%; min-height: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .view-grid.has-focus { grid-template-columns: 1fr; grid-template-rows: 1fr; }
-.view-grid.has-focus > .view-tile:not(.is-focused) { display: none; }
-.view-grid.has-focus > .view-tile.is-focused { grid-column: 1 !important; grid-row: 1 !important; min-height: 0; }
-.view-tile.is-collapsed { min-height: 44px; }
-.view-tile.is-collapsed > .custom-card { height: auto; }
-.view-tile.is-collapsed > .custom-card > .el-card__body, .view-tile.is-collapsed > .view-tile-body { display: none; }
-.view-placeholder { display: flex; flex-direction: column; min-height: 0; padding: 12px; border: 1px solid #d1dde5; border-radius: 8px; background: #111820; color: #d7e2eb; overflow: hidden; }
-.view-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; color: #e9f2f8; }
-.view-label strong { font-size: 15px; }
-.view-label span { color: #8ba3b5; font-size: 11px; }
-.view-card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.view-actions { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; border-left: 1px solid #d7e2ea; padding-left: 6px; }
-.view-actions button { width: 24px; height: 22px; padding: 0; border: 1px solid transparent; border-radius: 4px; color: #527287; background: transparent; font-size: 16px; line-height: 18px; cursor: pointer; }
-.view-actions button:hover, .view-actions button:focus-visible { border-color: #8eb7cc; color: #1f638b; background: #e1f0f8; outline: none; }
-.view-label .view-actions span { color: inherit; font-size: inherit; }
-.view-tile-body { display: flex; flex: 1; min-height: 0; flex-direction: column; }
-.mpr-toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; color: #9cb0bf; font-size: 11px; }
-.mpr-toolbar .el-slider { flex: 1; min-width: 80px; }
-.placeholder-image { display: grid; flex: 1; place-items: center; min-height: 0; border-radius: 5px; background: #05080c; overflow: hidden; }
-.placeholder-image img { width: 100%; height: 100%; object-fit: contain; }
-.placeholder-muted { opacity: .72; }
-.view-placeholder > .view-tile-body > .el-empty { flex: 1; }
-.view-placeholder p { margin: 8px 0 0; color: #9cb0bf; font-size: 11px; line-height: 1.5; }
-.slice-view-body { min-height: 0; }
-.slice-view-body .slice-editor { min-height: 190px; height: 100%; }
-.model-view-body { min-height: 0; }
+.pane-footer > span { white-space: nowrap; }
+.pane-footer .el-slider { flex: 1; min-width: 30px; --el-slider-height: 3px; --el-slider-button-size: 12px; --el-slider-button-wrapper-size: 28px; --el-slider-button-wrapper-offset: -12.5px; }
+.slice-view-body { position: absolute; inset: 0; }
+.slice-view-body .slice-editor { display: block; width: 100%; height: 100%; min-height: 0; background: transparent; overflow: hidden; }
+.slice-view-body .slice-editor img { display: block; width: 100%; height: 100%; max-height: none; object-fit: contain; }
+.view-pane .pane-image .mesh-viewer { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+.viewport-message { position: absolute; inset: 0; display: grid; place-content: center; padding: 20px; text-align: center; color: #9cb0c1; font-size: 13px; }
+.view-warning { color: #f3cd77; }
 .flip-content { transform: scaleX(-1); }
 .custom-card { margin-bottom: 12px; border-color: #d1dde5; border-radius: 8px; }
 .custom-card > .el-card__header { padding: 12px 14px; background: #f8fbfd; }
@@ -799,8 +761,6 @@ label:not(.el-checkbox):not(.el-switch) { display: block; margin: 12px 0 6px; fo
 time { color: #8091a2; }
 .slice-toolbar, .render-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; font-size: 12px; }
 .window-controls { max-width: 360px; margin-bottom: 12px; }
-.img-container { display: grid; place-items: center; min-height: 250px; border-radius: 6px; background: #111820; overflow: hidden; }
-.img-container img { display: block; width: 100%; height: 340px; max-height: 400px; object-fit: contain; }
 .edit-toolbar, .history-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 10px 0; }
 .edit-toolbar .el-button + .el-button, .history-controls .el-button + .el-button { margin-left: 0; }
 .edit-toolbar .el-select { width: 145px; }
@@ -827,7 +787,16 @@ time { color: #8091a2; }
 .dark-mode .hint, .dark-mode .stat-box span { color: #a8bbcd; }
 .dark-mode .upload-control { color: #b4d4e7; background: #223344; }
 .dark-mode .download-row a, .dark-mode .stat-box strong { color: #8fc4e5; }
-@media (max-width: 1450px) { .ribbon-shell { grid-template-columns: 1fr auto; } .ribbon-bar { grid-column: 1 / -1; grid-row: 2; overflow-x: auto; } .header-tools { grid-column: 2; grid-row: 1; } }
-@media (max-width: 1120px) { .workspace-grid { grid-template-columns: 1fr; } .workspace-grid > aside { grid-column: 1; grid-row: 2; position: static; max-height: none; overflow: visible; } .viewport-main { grid-column: 1; grid-row: 1; } .view-grid { height: auto; min-height: 0; grid-template-columns: 1fr; grid-template-rows: auto; } .view-grid > * { grid-column: 1 !important; grid-row: auto !important; min-height: 340px; } }
-@media (max-width: 760px) { .app-container { padding: 8px; } .ribbon-shell { display: flex; flex-direction: column; gap: 6px; padding: 8px; } .ribbon-title { justify-content: space-between; } .ribbon-bar { width: 100%; } .header-tools { padding-bottom: 0; } .workspace-grid { display: flex; flex-direction: column; gap: 8px; } .workspace-grid > aside { position: static; width: 100%; max-height: none; overflow: visible; order: 3; } .viewport-main { width: 100%; order: 2; } .view-grid { display: flex; height: auto; flex-direction: column; } .view-grid > * { min-height: 320px; } .custom-card > .el-card__body { padding: 12px; } }
+@media (max-width: 1050px) {
+  .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+  .workspace-grid > aside { position: absolute; z-index: 5; top: 0; right: 0; bottom: 0; width: min(340px, 90%); box-shadow: -8px 0 24px #0004; }
+  .ribbon-case, .badge { display: none; }
+}
+@media (max-width: 600px) {
+  .app-container { padding: 4px; gap: 4px; }
+  .ribbon-shell { padding: 6px; gap: 5px; }
+  .ribbon-button { padding: 5px 8px; }
+  .view-grid { gap: 4px; }
+  .header-tools .el-tag { display: none; }
+}
 </style>

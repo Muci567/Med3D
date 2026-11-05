@@ -44,6 +44,14 @@ function fitBox(box) {
   controls.update()
 }
 
+function resetView() {
+  if (!camera || !controls) return
+  const box = new THREE.Box3()
+  if (mesh) box.expandByObject(mesh)
+  if (centerlineGroup) box.expandByObject(centerlineGroup)
+  if (!box.isEmpty()) fitBox(box)
+}
+
 function drawCenterline() {
   if (!scene || disposed) return
   disposeCenterline()
@@ -142,9 +150,16 @@ onMounted(() => {
     light.position.set(1, -1, 2)
     scene.add(light)
     const resize = () => {
-      const width = Math.max(container.value.clientWidth, 1)
-      const height = Math.max(container.value.clientHeight, 1)
+      const width = container.value.clientWidth
+      const height = container.value.clientHeight
+      if (!width || !height) return
+      // Retain the view direction and fit when a side panel narrows the viewport.
+      const halfFov = aspect => Math.min(camera.fov * Math.PI / 360, Math.atan(Math.tan(camera.fov * Math.PI / 360) * aspect))
+      const previousFov = halfFov(camera.aspect)
       camera.aspect = width / height
+      if (mesh || centerlineGroup) {
+        camera.position.sub(controls.target).multiplyScalar(Math.sin(previousFov) / Math.sin(halfFov(camera.aspect))).add(controls.target)
+      }
       camera.updateProjectionMatrix()
       renderer.setSize(width, height)
     }
@@ -171,6 +186,7 @@ watch([() => props.opacity, () => props.wireframe], () => {
   mesh.material.needsUpdate = true
 })
 defineExpose({
+  resetView,
   getScreenshot() {
     if (!renderer || !mesh || message.value || props.surface) throw new Error('模型尚未加载完成，或仅为观察预览。')
     renderer.render(scene, camera)
