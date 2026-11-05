@@ -6,7 +6,7 @@ import pytest
 from backend.algorithms.volume import ImageVolume, assert_same_grid
 from backend.cli import main
 from backend.io_formats.images import read_image, write_image
-from backend.pipeline import run_segmentation
+from backend.pipeline import run_segmentation, volume_digest
 
 
 def test_cli_full_pipeline_and_no_overwrite(tmp_path):
@@ -55,3 +55,19 @@ def test_preprocess_cli_preserves_normalization_history(tmp_path):
     assert metadata["intensity_unit"] == "normalized"
     assert metadata["history"][-1]["op"] == "normalize"
     assert main(command) == 2
+
+
+def test_segmentation_records_roi_digest_and_parameters(tmp_path):
+    image_data = np.zeros((5, 5, 5), dtype=np.float32)
+    image_data[1:4, 1:4, 1:4] = 500
+    image = ImageVolume(image_data, np.eye(4), "CT", "HU")
+    source = tmp_path / "source.nii.gz"
+    roi_path = tmp_path / "roi.nii.gz"
+    write_image(image, source)
+    roi_data = np.zeros((5, 5, 5), dtype=np.uint8)
+    roi_data[1:4, 1:4, 1:4] = 1
+    roi = ImageVolume(roi_data, np.eye(4), kind="label")
+    write_image(roi, roi_path)
+    report = run_segmentation(source, tmp_path / "run", modality="CT", lower=300, upper=800, roi_path=roi_path)
+    assert report["segmentation_parameters"]["roi_applied"] is True
+    assert report["segmentation_parameters"]["roi_volume_sha256"] == volume_digest(roi)

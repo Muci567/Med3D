@@ -90,6 +90,7 @@ def test_multi_label_pipeline_has_all_stats_and_dictionaries(fake_total, tmp_pat
     assert dictionary["labels"]["2"]["name"] == "kidney_left"
     assert dictionary["labels"]["3"]["name"] == "kidney_right"
     assert set(report["quality"]) == {"2", "3"}
+    assert report["segmentation_parameters"]["ai_targets"] == ["kidney_left", "kidney_right"]
     assert_same_grid(ct(), read_image(output / "mask.nii.gz", kind="label"))
     with pytest.raises(FileExistsError):
         run_segmentation(source, output, modality="CT", method="organs-ai", model_cache=tmp_path)

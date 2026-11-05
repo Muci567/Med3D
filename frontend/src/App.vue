@@ -57,7 +57,14 @@
             <div><label>阈值下限</label><el-input-number v-model="lower" :disabled="busy" controls-position="right" aria-label="阈值下限" /></div>
             <div><label>阈值上限</label><el-input-number v-model="upper" :disabled="busy" controls-position="right" aria-label="阈值上限" /></div>
           </div>
-          <div v-if="method === 'region-grow'"><label>种子坐标（RAS mm，JSON 数组）</label><el-input v-model="seedsText" type="textarea" placeholder="[[12, 20, 35]]" :disabled="busy" aria-label="区域增长种子" /></div>
+          <div v-if="method === 'region-grow'">
+            <label>种子坐标（RAS mm，JSON 数组）</label><el-input v-model="seedsText" type="textarea" placeholder="[[12, 20, 35]]" :disabled="busy" aria-label="区域增长种子" />
+            <label>排除种子（RAS mm，JSON 数组）</label><el-input v-model="excludeSeedsText" type="textarea" placeholder="[]" :disabled="busy" aria-label="区域增长排除种子" />
+            <div class="form-row">
+              <div><label>连通性</label><el-select v-model="connectivity" :disabled="busy" aria-label="区域增长连通性"><el-option :value="1" label="6 邻域" /><el-option :value="2" label="18 邻域" /><el-option :value="3" label="26 邻域" /></el-select></div>
+              <div><label>最大体积（mm³，可选）</label><el-input-number v-model="maxVolumeMm3" :min="1" :max="1000000" :disabled="busy" controls-position="right" aria-label="区域增长最大体积" /></div>
+            </div>
+          </div>
           <div v-if="method !== 'organs-ai'" class="form-row"><el-checkbox v-model="fillHoles" :disabled="busy">填充内部孔洞</el-checkbox><el-checkbox v-model="largestOnly" :disabled="busy">仅保留最大连通域</el-checkbox></div>
           <p v-if="!isAi && keepComponents > 1" class="hint">沿用原参数：保留前 {{ keepComponents }} 个连通域。</p>
           <el-button type="success" class="action-btn" @click="startSegmentation" :disabled="!currentCase || busy || uploading || pending.length > 0" :loading="activeTask?.kind === 'segmentation' && busy">开始分割</el-button>
@@ -180,7 +187,7 @@ const capabilities = ref({ liver_ai_ready: false }), connectionError = ref('')
 const uploadType = ref('nifti'), modality = ref('CT'), seriesUid = ref(''), uploading = ref(false)
 const sourceKind = ref('unverified'), sourceName = ref(''), sourceUrl = ref(''), sourceLicense = ref('')
 const aiTargets = ref(['kidney_left', 'kidney_right']), selectedLabel = ref(1)
-const method = ref('threshold'), lower = ref(300), upper = ref(3000), seedsText = ref('[]')
+const method = ref('threshold'), lower = ref(300), upper = ref(3000), seedsText = ref('[]'), excludeSeedsText = ref('[]'), connectivity = ref(1), maxVolumeMm3 = ref(null)
 const fillHoles = ref(false), keepComponents = ref(null), smoothing = ref(0), originalParameters = ref({})
 const largestOnly = computed({ get: () => keepComponents.value === 1, set: value => { keepComponents.value = value ? 1 : null } })
 const segmentation = ref(null), reconstruction = ref(null), activeTask = ref(null), submitting = ref(false), loadingCase = ref(false)
@@ -286,6 +293,9 @@ function restoreParameters(parameters) {
   fillHoles.value = parameters?.fill_holes ?? false
   keepComponents.value = parameters?.keep_components ?? null
   seedsText.value = JSON.stringify(parameters?.seeds_ras_mm || [])
+  excludeSeedsText.value = JSON.stringify(parameters?.exclude_seeds_ras_mm || [])
+  connectivity.value = parameters?.connectivity ?? 1
+  maxVolumeMm3.value = parameters?.max_volume_mm3 ?? null
   if (currentCase.value.geometry.modality !== 'CT' && isAi.value) method.value = 'threshold'
 }
 
@@ -418,7 +428,12 @@ async function startSegmentation() {
     if (!isAi.value) Object.assign(parameters, { lower: lower.value, upper: upper.value, label_id: originalParameters.value.label_id ?? 1, label_name: originalParameters.value.label_name || 'target' })
     else parameters.device = originalParameters.value.device || 'cpu'
     if (method.value === 'organs-ai') parameters.ai_targets = aiTargets.value
-    if (method.value === 'region-grow') parameters.seeds_ras_mm = JSON.parse(seedsText.value)
+    if (method.value === 'region-grow') {
+      parameters.seeds_ras_mm = JSON.parse(seedsText.value)
+      parameters.exclude_seeds_ras_mm = JSON.parse(excludeSeedsText.value)
+      parameters.connectivity = connectivity.value
+      if (maxVolumeMm3.value != null) parameters.max_volume_mm3 = maxVolumeMm3.value
+    }
     const task = (await api.post(`/cases/${caseId}/segment`, parameters)).data
     if (token !== generation) return
     activeTask.value = task

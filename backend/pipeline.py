@@ -132,6 +132,7 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
         **definitions,
     }})
     write_json(output / "quality.json", quality)
+    recorded_ai_targets = selected if method == "organs-ai" else ai_targets
     report = {
         "schema_version": "1.0", "run_id": str(uuid4()),
         "created_at_utc": datetime.now(timezone.utc).isoformat(), "method": method,
@@ -150,10 +151,11 @@ def run_segmentation(input_path, output_dir, *, modality="UNKNOWN", method="thre
             "label_id": label_id, "label_name": label_name,
             "keep_components": keep_components, "fill_holes": fill_holes,
             "min_volume_mm3": min_volume_mm3, "roi_applied": roi is not None,
+            "roi_volume_sha256": volume_digest(roi) if roi is not None else None,
             "spacing": list(spacing) if spacing is not None else None,
             "orient": orient, "denoise": denoise, "series_uid": series_uid,
             "device": device, "fast": fast,
-            "ai_targets": list(ai_targets) if ai_targets is not None else None,
+            "ai_targets": list(recorded_ai_targets) if recorded_ai_targets is not None else None,
         },
         "files": ["mask.nii.gz", "preprocessed.nii.gz", "label.json", "quality.json", "run.json"],
         "file_sha256": {name: sha256_file(output / name)
