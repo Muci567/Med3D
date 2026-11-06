@@ -1,0 +1,72 @@
+{
+  "package": "Med3D TotalSegmentator AI weights",
+  "created_for": "collaborator transfer",
+  "models": [
+    "Dataset297_TotalSegmentator_total_3mm_1559subj",
+    "Dataset298_TotalSegmentator_total_6mm_1559subj"
+  ],
+  "model_package_version": "TotalSegmentator 2.18.0 project configuration",
+  "archive_layout": "Extract at the Med3D project root; files will land under models/totalsegmentator/nnunet/results/",
+  "files": [
+    {
+      "archive_path": "models/totalsegmentator/nnunet/results/Dataset297_TotalSegmentator_total_3mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/dataset.json",
+      "bytes": 3796,
+      "sha256": "e804e08ad8912e3a6f541741c8c78799d75acbd3f4f3f18ff5f211bbd3da961a"
+    },
+    {
+      "archive_path": "models/totalsegmentator/nnunet/results/Dataset297_TotalSegmentator_total_3mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/dataset_fingerprint.json",
+      "bytes": 232834,
+      "sha256": "f1336cd0df44e0eeecfa69143226c05b246c550e690b7b12929f65ca9843260f"
+    },
+    {
+      "archive_path": "models/totalsegmentator/nnunet/results/Dataset297_TotalSegmentator_total_3mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/fold_0/checkpoint_final.pth",
+      "bytes": 164939235,
+      "sha256": "1e38e40356adc2706a662e365405a97f862d62a7da65f6bf81d025aee1b979ac"
+    },
+    {
+      "archive_path": "models/totalsegmentator/nnunet/results/Dataset297_TotalSegmentator_total_3mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/fold_0/debug.json",
+      "bytes": 18789,
+      "sha256": "43567a34b1bc755d66ce2cbbf171f1d18d0da44067e7c38810774da781ddd7f4"
+    },
+    {
+      "archive_path": "models/totalsegmentator/nnunet/results/Dataset297_TotalSegmentator_total_3mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/fold_0/progress.png",
+      "bytes": 498861,
+      "sha256": "69eb4c93cd35411d39763d0759e29cbf83cfa1fca880c5c0de988f1caea1199e"
+    },
+    {
+      "archive_path": "models/totalsegmentator/nnunet/results/Dataset297_TotalSegmentator_total_3mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/plans.json",
+      "bytes": 7110,
+      "sha256": "d1cb3c15f53dc36fdb618e0f9082573d1f50b74a9b5fa73094ac8680845839f1"
+    },
+    {
+      "archive_path": "models/totalsegmentator/nnunet/results/Dataset298_TotalSegmentator_total_6mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/dataset.json",
+      "bytes": 3796,
+      "sha256": "e804e08ad8912e3a6f541741c8c78799d75acbd3f4f3f18ff5f211bbd3da961a"
+    },
+    {
+      "archive_path": "models/totalsegmentator/nnunet/results/Dataset298_TotalSegmentator_total_6mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/dataset_fingerprint.json",
+      "bytes": 229805,
+      "sha256": "703afc1b58d440a031f61ac61fd90d5672027fe531ea8ce7693a2a73bd041b1c"
+    },
+    {
+      "archive_path": "models/totalsegmentator/nnunet/results/Dataset298_TotalSegmentator_total_6mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/fold_0/checkpoint_final.pth",
+      "bytes": 164951587,
+      "sha256": "3489323a4b759506ab46b489eb78b72142f2143aea6e6d828604d754bd7a9270"
+    },
+    {
+      "archive_path": "models/totalsegmentator/nnunet/results/Dataset298_TotalSegmentator_total_6mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/fold_0/debug.json",
+      "bytes": 18718,
+      "sha256": "557737622576c6e067eead7c8499d965b1403742a6a0bd31ee37b1fec2464f58"
+    },
+    {
+      "archive_path": "models/totalsegmentator/nnunet/results/Dataset298_TotalSegmentator_total_6mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/fold_0/progress.png",
+      "bytes": 554960,
+      "sha256": "6d4e0d701e0b74efe36a967d724e422d67d56e36c4fb04d5f113279f4be0006c"
+    },
+    {
+      "archive_path": "models/totalsegmentator/nnunet/results/Dataset298_TotalSegmentator_total_6mm_1559subj/nnUNetTrainer_4000epochs_NoMirroring__nnUNetPlans__3d_fullres/plans.json",
+      "bytes": 6898,
+      "sha256": "bfd9ab6cfc0e094ced3aff7d7ad23e00e4d50376110b9fdfce0fbca5564c8ca8"
+    }
+  ]
+}

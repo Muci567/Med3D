@@ -45,16 +45,58 @@ def task_or_404(request, task_id):
 def capabilities(request: Request):
     cache = manager(request).model_cache
     try:
-        installed = version("TotalSegmentator") == "2.18.0"
+        totalsegmentator_version = version("TotalSegmentator")
     except PackageNotFoundError:
-        installed = False
-    weights = all(any((cache / "nnunet/results").glob(f"Dataset{identifier}_*/**/checkpoint_final.pth")) for identifier in (297, 298))
+        totalsegmentator_version = None
+    try:
+        torch_version = version("torch")
+        import torch
+        cpu_available = True
+        cuda_available = bool(torch.cuda.is_available())
+    except (PackageNotFoundError, ImportError):
+        torch_version = None
+        cpu_available = False
+        cuda_available = False
+    expected_version = "2.18.0"
+    package_ready = totalsegmentator_version == expected_version and cpu_available
+    weight_status = {
+        str(identifier): bool(any((cache / "nnunet/results").glob(
+            f"Dataset{identifier}_*/**/checkpoint_final.pth")))
+        for identifier in (297, 298)
+    }
+    weights_ready = all(weight_status.values())
+    if not package_ready:
+        if totalsegmentator_version is None:
+            readiness_message = "未安装 TotalSegmentator 或 PyTorch CPU 运行时。"
+        elif totalsegmentator_version != expected_version:
+            readiness_message = f"TotalSegmentator 版本不匹配：需要 {expected_version}，当前 {totalsegmentator_version}。"
+        else:
+            readiness_message = "未检测到 PyTorch CPU 运行时。"
+    elif not weights_ready:
+        missing = ", ".join(f"Dataset{identifier}" for identifier, ready in weight_status.items() if not ready)
+        readiness_message = f"依赖已就绪，但缺少模型权重：{missing}。"
+    else:
+        readiness_message = "CPU 推理依赖和 Dataset297/298 权重均已就绪。"
     return {
         "methods": ["liver-ai", "organs-ai", "threshold", "region-grow"],
         "ai_targets": [{"name": name, **definition} for name, definition in AI_TARGETS.items()],
-        "organs_ai_ready": installed and weights,
-        "liver_ai_ready": installed and weights,
-        "liver_ai_message": "TotalSegmentator 2.18.0，肝脏，3 mm fast" if installed and weights else "请安装 ai 依赖并下载 Dataset297/298 权重，详见平台联调说明。",
+        "organs_ai_ready": package_ready and weights_ready,
+        "liver_ai_ready": package_ready and weights_ready,
+        "liver_ai_message": "TotalSegmentator 2.18.0，肝脏，3 mm fast，CPU 可运行。" if package_ready and weights_ready else readiness_message,
+        "ai_runtime": {
+            "package": "TotalSegmentator",
+            "required_version": expected_version,
+            "installed_version": totalsegmentator_version,
+            "torch_version": torch_version,
+            "cpu_available": cpu_available,
+            "cuda_available": cuda_available,
+            "package_ready": package_ready,
+            "weights": weight_status,
+            "weights_ready": weights_ready,
+            "model_cache": str(cache),
+            "ready": package_ready and weights_ready,
+            "message": readiness_message,
+        },
         "execution": "single_process_local_queue",
     }
 

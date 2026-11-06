@@ -285,7 +285,11 @@ const manifest = computed(() => reconstruction.value?.manifest)
 const lodQuality = computed(() => manifest.value?.lods[lod.value]?.quality_check)
 const meshUrl = computed(() => reconstruction.value?.downloads[manifest.value?.lods[lod.value]?.file])
 const isQualityFailure = (task) => task?.kind === 'reconstruction' && task.status === 'FAILED' && (task.error?.code === 'MESH_QUALITY_FAILED' || (task.error?.code === 'INVALID_INPUT' && task.error?.message?.startsWith('Mesh quality check failed:')))
-const taskErrorMessage = (task) => isQualityFailure(task) ? '三维表面未通过质量检查：存在异常连接或其他表面缺陷。可查看观察预览，正式导出暂不可用。' : task.error.message
+const taskErrorMessage = (task) => {
+  if (!isQualityFailure(task)) return task.error.message
+  const detail = task.error?.message?.replace(/^Mesh quality check failed:\s*/i, '').trim()
+  return `三维表面未通过质量检查：${detail || '存在异常连接或其他表面缺陷'}。可查看观察预览，正式导出暂不可用。`
+}
 const qualityFailure = computed(() => isQualityFailure(activeTask.value) && activeTask.value.source_task_id === currentCase.value?.segmentation_task_id && (activeTask.value.target_label_id || segmentation.value?.target.label_id) === selectedLabel.value)
 const previewUrl = computed(() => currentCase.value && !loadingCase.value && !staleCase.value ? `/cases/${currentCase.value.case_id}/preview?z=${currentZ.value}&overlay=${showOverlay.value}&window_center=${windowCenter.value ?? 40}&window_width=${windowWidth.value ?? 400}&run=${currentCase.value.segmentation_task_id || ''}${segmentation.value ? `&label_id=${selectedLabel.value}` : ''}` : '')
 const mprUrl = (plane, index) => currentCase.value && !loadingCase.value && !staleCase.value ? `/api/cases/${currentCase.value.case_id}/mpr?plane=${plane}&index=${index}&overlay=${showOverlay.value}&window_center=${windowCenter.value ?? 40}&window_width=${windowWidth.value ?? 400}&run=${currentCase.value.segmentation_task_id || ''}${segmentation.value ? `&label_id=${selectedLabel.value}` : ''}` : ''

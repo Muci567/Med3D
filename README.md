@@ -17,6 +17,18 @@ npm run dev
 
 打开 http://127.0.0.1:5173 。真实肝脏及注册多器官 AI 另需 `ai` 依赖和模型权重；阈值/区域增长不需要权重。平台当前为本地单进程任务队列，支持物理画笔、擦除、封闭区域填充与掩膜版本恢复；不支持多 ASGI worker、任务取消或多用户鉴权。2026-10-29 的隔离整合验收使用前端 5174、后端 8001 和原病例的独立副本，详见演示指南。
 
+CPU 环境启用 AI 时，建议在全新 `.venv` 中先安装 PyTorch CPU wheel，再安装项目 AI 依赖：
+
+```powershell
+py -3.11 -m venv .venv
+.venv/Scripts/python.exe -m pip install --upgrade pip
+.venv/Scripts/python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+.venv/Scripts/python.exe -m pip install -e ".[ai,dev,reconstruction,platform]"
+.venv/Scripts/python.exe scripts/check_environment.py
+```
+
+`TotalSegmentator` 只是 Python 包；肝脏 AI 还必须在 `MED3D_MODEL_CACHE`（默认 `models/totalsegmentator`）下具备 Dataset297 和 Dataset298 的 `checkpoint_final.pth` 权重。启动后访问 `/api/capabilities` 可看到缺失的是依赖、版本还是权重，不能仅凭 `/api/health` 判断 AI 已就绪。不要在已有包含 CUDA/不同 NumPy 的全局 Python 环境中直接覆盖安装。
+
 三人先阅读：[项目目录与分工说明](docs/team-architecture.md)。其中明确各目录负责人、交接文件、首个开发任务与 Git 协作方式。
 
 从这里开始：[影像与算法开发指南](docs/imaging-guide.md)。
