@@ -37,6 +37,18 @@ npm run dev
 .venv/Scripts/python.exe scripts/fetch_sample.py
 ```
 
+CPU 环境启用 AI 时，建议在全新 `.venv` 中先安装 PyTorch CPU wheel，再安装项目 AI 依赖：
+
+```powershell
+py -3.11 -m venv .venv
+.venv/Scripts/python.exe -m pip install --upgrade pip
+.venv/Scripts/python.exe -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+.venv/Scripts/python.exe -m pip install -e ".[ai,dev,reconstruction,platform]"
+.venv/Scripts/python.exe scripts/check_environment.py
+```
+
+`TotalSegmentator` 只是 Python 包；肝脏 AI 还必须在 `MED3D_MODEL_CACHE`（默认 `models/totalsegmentator`）下具备 Dataset297 和 Dataset298 的 `checkpoint_final.pth` 权重。启动后访问 `/api/capabilities` 可看到缺失的是依赖、版本还是权重，不能仅凭 `/api/health` 判断 AI 已就绪。不要在已有包含 CUDA/不同 NumPy 的全局 Python 环境中直接覆盖安装。
+
 PyTorch CPU/CUDA 环境安装细节见 [影像指南](imaging-guide.md)。缺包或缺 Dataset297/298 缓存时，页面禁用肝脏 AI 并提示准备模型；API 推理失败会登记 `FAILED`，不以阈值静默替代。页面默认为 CPU，API 可显式请求 `cpu/gpu/mps`，硬件不支持时任务失败。
 
 1. 选择 NIfTI 文件或 DICOM 文件夹并上传。NIfTI 的 CT/MR 由用户声明；DICOM 用源标签和 HU 校准。多序列文件夹需要填写 Series UID。

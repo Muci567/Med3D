@@ -16,5 +16,6 @@ affine[2,2] = 1.0
 
 # 保存为 nii.gz
 img = nib.Nifti1Image(data, affine)
+img.header.set_xyzt_units("mm")
 nib.save(img, "fake_patient.nii.gz")
 print("假数据生成成功：fake_patient.nii.gz")
