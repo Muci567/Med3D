@@ -10,7 +10,7 @@
 
 肝脏 AI 使用 `total` 任务、3 mm 快速模型及 liver ROI，CPU 推理成功，输出项目标签 1，共 41,660 个体素，体积 1,124.82 mL。已检查输出与输入 shape/affine 一致、标签集合为 `{0,1}`、体素计数和毫米体积计算一致；轴向、冠状、矢状预览已人工查看，确认输出区域与影像叠加。
 
-初次试跑文件位于 `outputs/liver_ai_smoke/`；代码提交后的确认运行位于 `outputs/liver_ai_verified/`：`mask.nii.gz`、`preprocessed.nii.gz`、`label.json`、`run.json`；额外验证预览为 `preview.png`。权重来源、实际检查点 SHA256 和依赖版本记在 `run.json`。下载的两个官方模型已通过 ZIP CRC，缓存位于 `models/totalsegmentator/`。
+初次试跑文件位于 `outputs/liver_ai_smoke/`；代码提交后的确认运行位于 `outputs/liver_ai_verified/`：`mask.nii.gz`、`preprocessed.nii.gz`、`label.json`、`run.json`。权重来源、实际检查点 SHA256 和依赖版本记在 `run.json`。下载的两个官方模型已通过 ZIP CRC，缓存位于 `models/totalsegmentator/`。
 
 这些结果只证明功能能运行，没有独立人工真值，不报告肝脏 Dice 达标或医学准确性。上游回归预测未被当作人工真值。
 
@@ -54,7 +54,7 @@ SimpleITK 导入有三个 SWIG 类型的弃用告警，未影响本次测试结�
 
 共 2 例完成，`ok=2`、`one_empty=0`、`both_empty=0`、`error=0`。病例宏平均 Dice **0.926034**，总体标准差 0.020509；IoU 0.862937，ASSD 1.874014 mm，HD95 7 mm；各指标有效样本数均为 2，最差病例均为 `msd_liver_45`。两例总耗时 110.023 秒，包含文件哈希、模型加载和导出，不是纯模型前向耗时。
 
-本地完整报告为 `outputs/liver_validation_20261017/report.json` 和 `cases.csv`；逐例 `run.json` 保留实际权重 SHA256。`annotation-preview.png` 提供两例轴向、冠状、矢状原图与人工/预测轮廓叠加，已查看，确认叠加坐标一致，同时可见病例 45 局部欠分割。预览使用无插值的 RAS 方向重排，未对源数据重新采样。抽样切面查看不等同于逐层人工审阅。
+本地完整报告为 `outputs/liver_validation_20261017/report.json` 和 `cases.csv`；逐例 `run.json` 保留实际权重 SHA256。复核两例轴向、冠状和矢状切面的人工与预测轮廓时，确认叠加坐标一致，同时可见病例 45 局部欠分割。预览使用无插值的 RAS 方向重排，未对源数据重新采样。抽样切面查看不等同于逐层人工审阅。
 
 下载脚本从空目录实际下载了数据集元信息和两份人工标签，HTTP 范围及固定哈希均通过；完整 CT 文件同样从固定镜像范围取得并逐文件核对哈希，二次执行下载脚本复用正确缓存。来源、成员偏移、字节数及固定哈希见 `scripts/liver_validation_sources.json`，数据使用说明见 [批量评测指南](batch-evaluation.md)。
 

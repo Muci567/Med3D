@@ -69,6 +69,6 @@
 
 ## 本地产物与回归检查
 
-完整批量结果在 `outputs/liver_validation_10_20261017/`，包括 `report.json`、`cases.csv` 和十例分割文件。最终分析在 `outputs/liver_analysis_10_20261017_review/`，包括 `analysis.json`、`diagnostics.csv`、`preview-01.png`（45）、`preview-02.png`（31）、`preview-03.png`（77）。早期六面板分析保留在 `outputs/liver_analysis_10_20261017/`，最终复核以 `review` 目录为准。源输入、完整报告和实际模型权重的哈希都记录在实验摘要中。
+完整批量结果在 `outputs/liver_validation_10_20261017/`，包括 `report.json`、`cases.csv` 和十例分割文件。最终分析在 `outputs/liver_analysis_10_20261017_review/`，包括 `analysis.json`、`diagnostics.csv` 和病例 45、31、77 的本地预览。早期六面板分析保留在 `outputs/liver_analysis_10_20261017/`，最终复核以 `review` 目录为准。源输入、完整报告和实际模型权重的哈希都记录在实验摘要中。
 
 73 项测试通过；业务代码覆盖率 88%，新增分割诊断模块 99%。覆盖漏分/误分的各向异性体积、标签并集、真实目标碎片被误删、填洞增加误分、空结果、哈希变化拒绝分析、失败病例保留、独立输出目录及两例/十例下载选择。最终九面板绘图通过三份实际预览运行并查看确认；此前三个 SimpleITK SWIG 弃用告警仍存在。

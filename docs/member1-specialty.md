@@ -64,7 +64,7 @@ python -m backend cohort-evaluate /server/manifest.json --output /server/NEW-EVA
 
 错误分析保持原始预测不变：`liver_0` 有 1066 个漏检体素、740 个误检体素，体素召回率 58.86%；`liver_45` 有 4280 个漏检体素、2225 个误检体素，召回率仅 5.71%，其中 753 个预测体素在人工全肝范围外。说明当前模型在这些病例上的漏检／误检均明显；这些数值不能确定具体临床原因，仍需核查影像域、训练覆盖和模型适用性。26 邻域连通分量只用于定位问题，不能解释为临床病灶数量，未按分数挑病例或删除结构。
 
-本次 CPU 实验复用本地原有两例数据，**没有新增本地影像数据集**；新增 008 权重在忽略提交的模型缓存中。运行环境为 TotalSegmentator 2.18.0、nnUNet 2.8.1、Torch 2.13.0，CPU 2 线程、上游全分辨率设置、关闭 Torch 编译；每患者独立进程释放内存。完整运行目录为 `outputs/member1-liver-tumour-cpu-20261103`，包括掩膜、标签、权重与输入哈希、逐例日志、人工标注清单、`evaluation/report.json`、`cases.csv`，以及 `diagnostics-v2/tumour-reference-comparison.png`。可提交的数值及审计哈希见 [肝肿瘤实测记录](experiments/member1-liver-tumour-20261103.json)。
+本次 CPU 实验复用本地原有两例数据，**没有新增本地影像数据集**；新增 008 权重在忽略提交的模型缓存中。运行环境为 TotalSegmentator 2.18.0、nnUNet 2.8.1、Torch 2.13.0，CPU 2 线程、上游全分辨率设置、关闭 Torch 编译；每患者独立进程释放内存。完整运行目录为 `outputs/member1-liver-tumour-cpu-20261103`，包括掩膜、标签、权重与输入哈希、逐例日志、人工标注清单、`evaluation/report.json` 和 `cases.csv`。可提交的数值及审计哈希见 [肝肿瘤实测记录](experiments/member1-liver-tumour-20261103.json)。
 
 复现使用已核对来源 SHA256 的既有数据及新输出目录：
 
